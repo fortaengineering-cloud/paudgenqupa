@@ -24,6 +24,7 @@ export type Database = {
           start_date: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date?: string | null
@@ -53,6 +54,7 @@ export type Database = {
           wa_template_penerimaan: string
           wa_template_tagihan: string
         }
+        ComputedFields: never
         Insert: {
           bank_info: string
           created_at?: string
@@ -71,6 +73,40 @@ export type Database = {
         }
         Relationships: []
       }
+      assessment_indicators: {
+        Row: {
+          category: string
+          id: string
+          is_active: boolean | null
+          scale_type: string | null
+          sort_order: number | null
+          sub_category: string
+          title_en: string
+          title_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          id?: string
+          is_active?: boolean | null
+          scale_type?: string | null
+          sort_order?: number | null
+          sub_category: string
+          title_en: string
+          title_id: string
+        }
+        Update: {
+          category?: string
+          id?: string
+          is_active?: boolean | null
+          scale_type?: string | null
+          sort_order?: number | null
+          sub_category?: string
+          title_en?: string
+          title_id?: string
+        }
+        Relationships: []
+      }
       banners: {
         Row: {
           created_at: string
@@ -82,6 +118,7 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -123,6 +160,7 @@ export type Database = {
           status: Database["public"]["Enums"]["registration_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           birth_date?: string | null
@@ -187,6 +225,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           academic_year_id?: string | null
           capacity?: number | null
@@ -227,6 +266,7 @@ export type Database = {
           student_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           academic_year_id?: string | null
           class_id: string
@@ -275,6 +315,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -295,6 +336,7 @@ export type Database = {
           id: string
           image_url: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           category_id: string
@@ -332,6 +374,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -374,6 +417,7 @@ export type Database = {
           updated_at: string
           year_code: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -404,6 +448,7 @@ export type Database = {
           receipt_url: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -451,6 +496,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -473,6 +519,45 @@ export type Database = {
         }
         Relationships: []
       }
+      report_terms: {
+        Row: {
+          academic_year_id: string | null
+          created_at: string | null
+          id: string
+          is_published: boolean | null
+          published_at: string | null
+          semester: number | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          academic_year_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_published?: boolean | null
+          published_at?: string | null
+          semester?: number | null
+          title: string
+        }
+        Update: {
+          academic_year_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_published?: boolean | null
+          published_at?: string | null
+          semester?: number | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_terms_academic_year_id_fkey"
+            columns: ["academic_year_id"]
+            isOneToOne: false
+            referencedRelation: "academic_years"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_content: {
         Row: {
           content: string
@@ -481,6 +566,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           id?: string
@@ -497,6 +583,154 @@ export type Database = {
         }
         Relationships: []
       }
+      student_anthropometry: {
+        Row: {
+          extra_metrics: Json | null
+          head_circumference_cm: number | null
+          height_cm: number | null
+          id: string
+          measured_at: string
+          notes: string | null
+          student_id: string | null
+          term_id: string | null
+          weight_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          extra_metrics?: Json | null
+          head_circumference_cm?: number | null
+          height_cm?: number | null
+          id?: string
+          measured_at?: string
+          notes?: string | null
+          student_id?: string | null
+          term_id?: string | null
+          weight_kg?: number | null
+        }
+        Update: {
+          extra_metrics?: Json | null
+          head_circumference_cm?: number | null
+          height_cm?: number | null
+          id?: string
+          measured_at?: string
+          notes?: string | null
+          student_id?: string | null
+          term_id?: string | null
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_anthropometry_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_anthropometry_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "report_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_checklist_items: {
+        Row: {
+          id: string
+          indicator_id: string | null
+          note: string | null
+          score: string
+          session_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          indicator_id?: string | null
+          note?: string | null
+          score: string
+          session_id?: string | null
+        }
+        Update: {
+          id?: string
+          indicator_id?: string | null
+          note?: string | null
+          score?: string
+          session_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_checklist_items_indicator_id_fkey"
+            columns: ["indicator_id"]
+            isOneToOne: false
+            referencedRelation: "assessment_indicators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_checklist_items_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "student_checklist_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_checklist_sessions: {
+        Row: {
+          assessment_date: string
+          created_at: string | null
+          follow_up_notes: string | null
+          id: string
+          include_in_report: boolean | null
+          student_id: string | null
+          teacher_id: string | null
+          term_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_date?: string
+          created_at?: string | null
+          follow_up_notes?: string | null
+          id?: string
+          include_in_report?: boolean | null
+          student_id?: string | null
+          teacher_id?: string | null
+          term_id?: string | null
+        }
+        Update: {
+          assessment_date?: string
+          created_at?: string | null
+          follow_up_notes?: string | null
+          id?: string
+          include_in_report?: boolean | null
+          student_id?: string | null
+          teacher_id?: string | null
+          term_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_checklist_sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_checklist_sessions_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_checklist_sessions_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "report_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_guardians: {
         Row: {
           created_at: string
@@ -505,6 +739,7 @@ export type Database = {
           is_primary: boolean
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           guardian_id: string
@@ -536,6 +771,184 @@ export type Database = {
           },
         ]
       }
+      student_portfolios: {
+        Row: {
+          activity_date: string | null
+          aspect_tag: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          include_in_report: boolean | null
+          photo_path: string
+          student_id: string | null
+          term_id: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_date?: string | null
+          aspect_tag?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          include_in_report?: boolean | null
+          photo_path: string
+          student_id?: string | null
+          term_id?: string | null
+          title: string
+        }
+        Update: {
+          activity_date?: string | null
+          aspect_tag?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          include_in_report?: boolean | null
+          photo_path?: string
+          student_id?: string | null
+          term_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_portfolios_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_portfolios_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "report_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_report_scores: {
+        Row: {
+          id: string
+          indicator_id: string | null
+          report_id: string | null
+          score_value: string
+          teacher_note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          indicator_id?: string | null
+          report_id?: string | null
+          score_value: string
+          teacher_note?: string | null
+        }
+        Update: {
+          id?: string
+          indicator_id?: string | null
+          report_id?: string | null
+          score_value?: string
+          teacher_note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_report_scores_indicator_id_fkey"
+            columns: ["indicator_id"]
+            isOneToOne: false
+            referencedRelation: "assessment_indicators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_report_scores_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "student_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_reports: {
+        Row: {
+          attendance_absent: number | null
+          attendance_excused: number | null
+          attendance_present: number | null
+          attendance_sick: number | null
+          class_id: string | null
+          grooming_status: Json | null
+          health_notes: string | null
+          id: string
+          islamic_notes: string | null
+          multiple_intelligences: Json | null
+          parent_feedback: string | null
+          parent_signed_at: string | null
+          status: string | null
+          student_id: string | null
+          teacher_prayers: string | null
+          term_id: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attendance_absent?: number | null
+          attendance_excused?: number | null
+          attendance_present?: number | null
+          attendance_sick?: number | null
+          class_id?: string | null
+          grooming_status?: Json | null
+          health_notes?: string | null
+          id?: string
+          islamic_notes?: string | null
+          multiple_intelligences?: Json | null
+          parent_feedback?: string | null
+          parent_signed_at?: string | null
+          status?: string | null
+          student_id?: string | null
+          teacher_prayers?: string | null
+          term_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          attendance_absent?: number | null
+          attendance_excused?: number | null
+          attendance_present?: number | null
+          attendance_sick?: number | null
+          class_id?: string | null
+          grooming_status?: Json | null
+          health_notes?: string | null
+          id?: string
+          islamic_notes?: string | null
+          multiple_intelligences?: Json | null
+          parent_feedback?: string | null
+          parent_signed_at?: string | null
+          status?: string | null
+          student_id?: string | null
+          teacher_prayers?: string | null
+          term_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_reports_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_reports_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_reports_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "report_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           address: string | null
@@ -546,7 +959,7 @@ export type Database = {
           full_name: string
           gender: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           nickname: string | null
           nis: string
           photo_url: string | null
@@ -554,6 +967,7 @@ export type Database = {
           status: Database["public"]["Enums"]["student_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           birth_date?: string | null
@@ -563,7 +977,7 @@ export type Database = {
           full_name: string
           gender: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           nickname?: string | null
           nis: string
           photo_url?: string | null
@@ -580,7 +994,7 @@ export type Database = {
           full_name?: string
           gender?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           nickname?: string | null
           nis?: string
           photo_url?: string | null
@@ -612,6 +1026,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -644,11 +1059,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_admin_tk: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_guardian_of: { Args: { _student_id: string }; Returns: boolean }
+      is_parent_of: { Args: { p_student_id: string }; Returns: boolean }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       owns_parent_ref: { Args: { _parent_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "parent"
+      app_role: "admin" | "parent" | "admin_ppdb" | "admin_tk" | "teacher"
       guardian_relation: "father" | "mother" | "other"
       registration_status: "pending" | "verified" | "rejected"
       selection_status: "unprocessed" | "passed" | "failed" | "waitlist"
@@ -668,12 +1086,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -697,11 +1115,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -722,11 +1140,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -747,11 +1165,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -764,11 +1182,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -780,7 +1198,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "parent"],
+      app_role: ["admin", "parent", "admin_ppdb", "admin_tk", "teacher"],
       guardian_relation: ["father", "mother", "other"],
       registration_status: ["pending", "verified", "rejected"],
       selection_status: ["unprocessed", "passed", "failed", "waitlist"],
