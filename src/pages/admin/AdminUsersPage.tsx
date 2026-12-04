@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
+  KeyRound,
   Link2,
   Loader2,
   Plus,
@@ -10,6 +11,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { resetParentPasswordToDefault } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +65,7 @@ export default function AdminUsersPage() {
   );
   const [submittingGuardian, setSubmittingGuardian] = useState(false);
   const [submittingLink, setSubmittingLink] = useState(false);
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null);
 
   const [guardianForm, setGuardianForm] = useState({
     full_name: "",
@@ -179,6 +182,33 @@ export default function AdminUsersPage() {
         description: err instanceof Error ? err.message : "Error",
         variant: "destructive",
       });
+    }
+  };
+
+  const handleResetPassword = async (userId: string, name: string) => {
+    if (
+      !window.confirm(
+        `Reset password akun orang tua "${name}" menjadi default "123456"?`
+      )
+    ) {
+      return;
+    }
+    setResettingUserId(userId);
+    try {
+      await resetParentPasswordToDefault(userId);
+      toast({
+        title: "Password Direset / Password Reset",
+        description: `Password ${name} berhasil direset ke default: 123456`,
+      });
+    } catch (err: unknown) {
+      console.error("[AdminUsersPage] Reset password error:", err);
+      toast({
+        title: "Gagal reset password / Reset failed",
+        description: err instanceof Error ? err.message : "Error",
+        variant: "destructive",
+      });
+    } finally {
+      setResettingUserId(null);
     }
   };
 
@@ -341,13 +371,32 @@ export default function AdminUsersPage() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Badge
                           variant="outline"
                           className="capitalize border-teal-200 bg-teal-50 text-teal-800"
                         >
                           {currentRole}
                         </Badge>
+                        {currentRole === "parent" && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={resettingUserId === profile.user_id}
+                            onClick={() =>
+                              handleResetPassword(profile.user_id, profile.name)
+                            }
+                            className="rounded-xl border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100 text-xs"
+                          >
+                            {resettingUserId === profile.user_id ? (
+                              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                            ) : (
+                              <KeyRound className="h-3.5 w-3.5 mr-1.5" />
+                            )}
+                            Reset Password
+                          </Button>
+                        )}
                         <Select
                           value={currentRole === "admin" ? "admin_tk" : currentRole}
                           onValueChange={(v) =>

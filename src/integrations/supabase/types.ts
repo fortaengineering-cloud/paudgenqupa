@@ -1060,6 +1060,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_reset_parent_password: {
+        Args: { target_user_id: string }
+        Returns: undefined
+      }
       get_profile_by_phone: {
         Args: { p_phone: string }
         Returns: {

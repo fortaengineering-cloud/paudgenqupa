@@ -10,7 +10,8 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Search, CheckCircle, XCircle, Clock, Users, Download, MessageSquare, Trash2, Edit, ExternalLink, FileText, Wallet, UploadCloud, Printer, GraduationCap } from "lucide-react";
+import { Search, CheckCircle, XCircle, Clock, Users, Download, MessageSquare, Trash2, Edit, ExternalLink, FileText, Wallet, UploadCloud, Printer, GraduationCap, KeyRound } from "lucide-react";
+import { resetParentPasswordToDefault } from "@/lib/auth";
 import { logActivity } from "@/lib/logger";
 import StudentProfilePrint from "./StudentProfilePrint";
 
@@ -25,6 +26,7 @@ interface Applicant {
   status: "pending" | "verified" | "rejected";
   created_at: string;
   profiles: {
+    user_id?: string;
     name: string;
     phone: string;
     address: string | null;
@@ -158,7 +160,7 @@ export default function ApplicantList() {
   const fetchApplicants = async () => {
     const { data, error } = await supabase
       .from("children" as any)
-      .select("*, profiles!children_parent_id_fkey(name, phone, address), payments(id, status, amount)")
+      .select("*, profiles!children_parent_id_fkey(user_id, name, phone, address), payments(id, status, amount)")
       .order("created_at", { ascending: false });
 
     if (data) setApplicants(data as unknown as Applicant[]);
@@ -178,6 +180,42 @@ export default function ApplicantList() {
       logActivity(`Verifikasi Pendaftar`, `Mengubah status ${applicant?.full_name} menjadi ${statusConfig[status].label}`);
       fetchApplicants();
       toast({ title: "Berhasil!", description: `Status diubah menjadi ${statusConfig[status].label}.` });
+    }
+  };
+
+  const handleResetParentPassword = async (applicant: Applicant) => {
+    const targetUserId = applicant.profiles?.user_id;
+    if (!targetUserId) {
+      toast({
+        title: "Tidak dapat mereset",
+        description: "ID akun orang tua tidak ditemukan.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const parentName = applicant.profiles?.name || applicant.full_name;
+    if (
+      !window.confirm(
+        `Reset password akun orang tua "${parentName}" menjadi default "123456"?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      await resetParentPasswordToDefault(targetUserId);
+      logActivity("Reset Password Ortu", `Reset password akun ${parentName} ke default 123456`);
+      toast({
+        title: "Password Direset!",
+        description: `Password akun ${parentName} sekarang: 123456`,
+      });
+    } catch (err: unknown) {
+      toast({
+        title: "Gagal Reset Password",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -573,6 +611,18 @@ export default function ApplicantList() {
                           <Button size="sm" variant="outline" title="Detail & Edit Data" className="text-blue-600 border-blue-200 hover:bg-blue-50 h-8 w-8 p-0 shrink-0" onClick={() => handleEditClick(applicant)}>
                             <Edit className="h-4 w-4" />
                           </Button>
+
+                          {applicant.profiles?.user_id && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              title="Reset Password Ortu (Default: 123456)"
+                              className="text-amber-700 border-amber-200 hover:bg-amber-50 h-8 w-8 p-0 shrink-0"
+                              onClick={() => handleResetParentPassword(applicant)}
+                            >
+                              <KeyRound className="h-4 w-4" />
+                            </Button>
+                          )}
 
                           <Button 
                             size="sm" 

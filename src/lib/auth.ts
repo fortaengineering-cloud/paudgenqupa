@@ -127,3 +127,10 @@ export async function isAdmin(userId: string): Promise<boolean> {
 export async function loginAdmin(email: string, password: string) {
   return loginStaffWithEmail(email, password);
 }
+
+export async function resetParentPasswordToDefault(targetUserId: string) {
+  const { error } = await supabase.rpc("admin_reset_parent_password", {
+    target_user_id: targetUserId,
+  });
+  if (error) throw error;
+}
