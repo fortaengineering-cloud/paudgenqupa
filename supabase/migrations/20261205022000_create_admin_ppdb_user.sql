@@ -63,3 +63,57 @@ BEGIN
   INSERT INTO public.user_roles (user_id, role)
   VALUES (v_user_id, 'admin_ppdb'::public.app_role);
 END $$;
+
+-- Allow admin_ppdb to access PPDB tables (children, payments, app_settings, banners, gallery, site_content)
+DROP POLICY IF EXISTS "Parents can view own children" ON public.children;
+CREATE POLICY "Parents can view own children" ON public.children
+FOR SELECT TO authenticated
+USING (
+  public.has_role(auth.uid(), 'admin')
+  OR public.has_role(auth.uid(), 'admin_ppdb')
+  OR parent_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid())
+);
+
+DROP POLICY IF EXISTS "Parents can update own children" ON public.children;
+CREATE POLICY "Parents can update own children" ON public.children
+FOR UPDATE TO authenticated
+USING (
+  public.has_role(auth.uid(), 'admin')
+  OR public.has_role(auth.uid(), 'admin_ppdb')
+  OR parent_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid())
+);
+
+DROP POLICY IF EXISTS "Parents can delete own children" ON public.children;
+CREATE POLICY "Parents can delete own children" ON public.children
+FOR DELETE TO authenticated
+USING (
+  public.has_role(auth.uid(), 'admin')
+  OR public.has_role(auth.uid(), 'admin_ppdb')
+  OR parent_id IN (SELECT id FROM public.profiles WHERE user_id = auth.uid())
+);
+
+DROP POLICY IF EXISTS "payments_select_own_or_admin" ON public.payments;
+CREATE POLICY "payments_select_own_or_admin" ON public.payments
+FOR SELECT TO authenticated
+USING (
+  public.has_role(auth.uid(), 'admin')
+  OR public.has_role(auth.uid(), 'admin_ppdb')
+  OR public.owns_parent_ref(parent_id)
+);
+
+DROP POLICY IF EXISTS "payments_update_admin" ON public.payments;
+CREATE POLICY "payments_update_admin" ON public.payments
+FOR UPDATE TO authenticated
+USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'admin_ppdb'))
+WITH CHECK (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'admin_ppdb'));
+
+DROP POLICY IF EXISTS "payments_delete_admin" ON public.payments;
+CREATE POLICY "payments_delete_admin" ON public.payments
+FOR DELETE TO authenticated
+USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'admin_ppdb'));
+
+DROP POLICY IF EXISTS "app_settings_admin_write" ON public.app_settings;
+CREATE POLICY "app_settings_admin_write" ON public.app_settings
+FOR ALL TO authenticated
+USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'admin_ppdb'))
+WITH CHECK (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'admin_ppdb'));
