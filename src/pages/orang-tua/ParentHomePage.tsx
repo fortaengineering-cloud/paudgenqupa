@@ -4,13 +4,16 @@ import { Link } from "react-router-dom";
 import {
   Activity,
   BookOpen,
+  BookOpenText,
   CalendarCheck,
   Camera,
   ClipboardList,
   Clock,
   Edit2,
+  ExternalLink,
   Ruler,
   Scale,
+  ShoppingBag,
   Sparkles,
 } from "lucide-react";
 import {
@@ -31,6 +34,7 @@ import {
   YAxis,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { useParentChildren } from "@/hooks/useParentChildren";
 import { cn, formatGenderFull } from "@/lib/utils";
 import { BilingualHeading, ScaleBadge } from "@/components/shared/BilingualHeading";
@@ -55,6 +59,7 @@ import {
 const ATTENDANCE_COLORS = ["#0D9488", "#F59E0B", "#3B82F6", "#EF4444"];
 
 export default function ParentHomePage() {
+  const { user, profile } = useAuth();
   const {
     children,
     selectedChild,
@@ -165,7 +170,18 @@ export default function ParentHomePage() {
       if (active) setChildPhotoUrl(data?.signedUrl ?? null);
     };
     resolvePhoto();
-    return () => {
+    const buildEcosystemUrl = (baseUrl: string) => {
+    const params = new URLSearchParams();
+    if (profile?.name) params.set("name", profile.name);
+    if (profile?.phone) params.set("phone", profile.phone);
+    if (user?.email) params.set("email", user.email);
+    if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
+    if (selectedChild?.nis) params.set("nis", selectedChild.nis);
+    params.set("source", "edu-tunas");
+    return `${baseUrl}?${params.toString()}`;
+  };
+
+  return () => {
       active = false;
     };
   }, [selectedChild?.photo_url]);
@@ -188,13 +204,35 @@ export default function ParentHomePage() {
       if (active) setSignedUrls(next);
     };
     loadSignedUrls();
-    return () => {
+    const buildEcosystemUrl = (baseUrl: string) => {
+    const params = new URLSearchParams();
+    if (profile?.name) params.set("name", profile.name);
+    if (profile?.phone) params.set("phone", profile.phone);
+    if (user?.email) params.set("email", user.email);
+    if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
+    if (selectedChild?.nis) params.set("nis", selectedChild.nis);
+    params.set("source", "edu-tunas");
+    return `${baseUrl}?${params.toString()}`;
+  };
+
+  return () => {
       active = false;
     };
   }, [childData?.portfolios]);
 
   if (loadingChildren) {
-    return (
+    const buildEcosystemUrl = (baseUrl: string) => {
+    const params = new URLSearchParams();
+    if (profile?.name) params.set("name", profile.name);
+    if (profile?.phone) params.set("phone", profile.phone);
+    if (user?.email) params.set("email", user.email);
+    if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
+    if (selectedChild?.nis) params.set("nis", selectedChild.nis);
+    params.set("source", "edu-tunas");
+    return `${baseUrl}?${params.toString()}`;
+  };
+
+  return (
       <div className="py-16 text-center text-sm text-slate-500">
         Memuat data ananda... / Loading student profile...
       </div>
@@ -202,7 +240,18 @@ export default function ParentHomePage() {
   }
 
   if (children.length === 0) {
-    return (
+    const buildEcosystemUrl = (baseUrl: string) => {
+    const params = new URLSearchParams();
+    if (profile?.name) params.set("name", profile.name);
+    if (profile?.phone) params.set("phone", profile.phone);
+    if (user?.email) params.set("email", user.email);
+    if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
+    if (selectedChild?.nis) params.set("nis", selectedChild.nis);
+    params.set("source", "edu-tunas");
+    return `${baseUrl}?${params.toString()}`;
+  };
+
+  return (
       <Card className="montessori-card p-8 text-center space-y-2">
         <p className="font-semibold text-slate-800">
           Belum Ada Data Siswa Tertaut / No Linked Student Found
@@ -247,6 +296,17 @@ export default function ParentHomePage() {
       }))
     : [];
 
+  const buildEcosystemUrl = (baseUrl: string) => {
+    const params = new URLSearchParams();
+    if (profile?.name) params.set("name", profile.name);
+    if (profile?.phone) params.set("phone", profile.phone);
+    if (user?.email) params.set("email", user.email);
+    if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
+    if (selectedChild?.nis) params.set("nis", selectedChild.nis);
+    params.set("source", "edu-tunas");
+    return `${baseUrl}?${params.toString()}`;
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -273,7 +333,18 @@ export default function ParentHomePage() {
         <div className="flex flex-wrap gap-2">
           {children.map((child) => {
             const active = child.id === selectedChildId;
-            return (
+            const buildEcosystemUrl = (baseUrl: string) => {
+    const params = new URLSearchParams();
+    if (profile?.name) params.set("name", profile.name);
+    if (profile?.phone) params.set("phone", profile.phone);
+    if (user?.email) params.set("email", user.email);
+    if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
+    if (selectedChild?.nis) params.set("nis", selectedChild.nis);
+    params.set("source", "edu-tunas");
+    return `${baseUrl}?${params.toString()}`;
+  };
+
+  return (
               <button
                 key={child.id}
                 type="button"
@@ -337,7 +408,18 @@ export default function ParentHomePage() {
                     const status = grooming[g.key];
                     const meta = GROOMING_STATUS_META[status];
                     if (!meta) return null;
-                    return (
+                    const buildEcosystemUrl = (baseUrl: string) => {
+    const params = new URLSearchParams();
+    if (profile?.name) params.set("name", profile.name);
+    if (profile?.phone) params.set("phone", profile.phone);
+    if (user?.email) params.set("email", user.email);
+    if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
+    if (selectedChild?.nis) params.set("nis", selectedChild.nis);
+    params.set("source", "edu-tunas");
+    return `${baseUrl}?${params.toString()}`;
+  };
+
+  return (
                       <Badge
                         key={g.key}
                         variant="outline"
@@ -693,6 +775,66 @@ export default function ParentHomePage() {
               ))}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Ekosistem GenQuPa: Pernik & Hifz Cycle */}
+      <Card className="montessori-card">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-bold text-slate-800">
+            Layanan Ekosistem GenQuPa / <span className="italic">GenQuPa Ecosystem</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <a
+            href={buildEcosystemUrl("https://pernik.genqupa.com/")}
+            target="_blank"
+            rel="noreferrer"
+            className="group p-4 rounded-2xl border border-teal-200/80 bg-gradient-to-br from-teal-50/70 to-white hover:border-teal-400 transition-all flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                <ShoppingBag className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900 truncate">
+                  Pernik GenQuPa
+                </p>
+                <p className="text-xs text-slate-600 truncate">
+                  Perlengkapan &amp; Seragam / <span className="italic">Merchandise</span>
+                </p>
+                <p className="text-[11px] text-teal-700 truncate mt-0.5">
+                  Akun: {profile?.name || "Wali"} ({profile?.phone || user?.email || "—"})
+                </p>
+              </div>
+            </div>
+            <ExternalLink className="h-4 w-4 text-slate-400 group-hover:text-teal-700 shrink-0" />
+          </a>
+
+          <a
+            href={buildEcosystemUrl("https://hifz-cycle.genqupa.com/")}
+            target="_blank"
+            rel="noreferrer"
+            className="group p-4 rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 to-white hover:border-amber-400 transition-all flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                <BookOpenText className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900 truncate">
+                  Hifz Cycle GenQuPa
+                </p>
+                <p className="text-xs text-slate-600 truncate">
+                  Pendampingan Hafalan / <span className="italic">Qur&apos;an Cycle</span>
+                </p>
+                <p className="text-[11px] text-amber-800 truncate mt-0.5">
+                  Akun: {profile?.name || "Wali"} ({profile?.phone || user?.email || "—"})
+                </p>
+              </div>
+            </div>
+            <ExternalLink className="h-4 w-4 text-slate-400 group-hover:text-amber-700 shrink-0" />
+          </a>
         </CardContent>
       </Card>
 

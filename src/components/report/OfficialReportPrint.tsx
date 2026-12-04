@@ -751,11 +751,19 @@ export default function OfficialReportPrint({
                     year: "numeric",
                   })
                 : "—";
+              const anakKeNum = meta.anakKe != null && String(meta.anakKe).trim() !== "" ? Number(meta.anakKe) : NaN;
+              const saudaraNum =
+                meta.jumlahSaudara != null && String(meta.jumlahSaudara).trim() !== ""
+                  ? Number(meta.jumlahSaudara)
+                  : NaN;
+              const totalBersaudara = !Number.isNaN(saudaraNum)
+                ? Math.max(saudaraNum + 1, !Number.isNaN(anakKeNum) ? anakKeNum : 1)
+                : NaN;
               const childOrderText =
-                meta.anakKe && meta.jumlahSaudara
-                  ? `Anak ke-${meta.anakKe} dari ${meta.jumlahSaudara} bersaudara`
-                  : meta.anakKe
-                  ? `Anak ke-${meta.anakKe}`
+                !Number.isNaN(anakKeNum) && !Number.isNaN(totalBersaudara)
+                  ? `Anak ke-${anakKeNum} dari ${totalBersaudara} bersaudara`
+                  : !Number.isNaN(anakKeNum)
+                  ? `Anak ke-${anakKeNum}`
                   : "—";
 
               return (
