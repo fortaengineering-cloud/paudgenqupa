@@ -33,7 +33,7 @@ import {
 const SCALES: AssessmentScale[] = ["BB", "MB", "BSH", "BSB"];
 
 export default function TeacherChecklistPage() {
-  const { user } = useAuth();
+  const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -81,8 +81,7 @@ export default function TeacherChecklistPage() {
 
   useEffect(() => {
     if (!selectedTermId && setupData?.terms.length) {
-      const active = setupData.terms.find((t) => t.is_active) ?? setupData.terms[0];
-      setSelectedTermId(active.id);
+      setSelectedTermId(setupData.terms[0].id);
     }
   }, [setupData, selectedTermId]);
 
@@ -110,7 +109,7 @@ export default function TeacherChecklistPage() {
         .from("student_checklist_sessions")
         .select("*")
         .eq("student_id", selectedStudentId)
-        .eq("session_date", sessionDate)
+        .eq("assessment_date", sessionDate)
         .maybeSingle();
 
       if (!session) return null;
@@ -134,7 +133,7 @@ export default function TeacherChecklistPage() {
         .from("student_checklist_sessions")
         .select("*")
         .eq("student_id", selectedStudentId)
-        .order("session_date", { ascending: false })
+        .order("assessment_date", { ascending: false })
         .limit(12);
       return (data ?? []) as StudentChecklistSession[];
     },
@@ -142,15 +141,15 @@ export default function TeacherChecklistPage() {
 
   useEffect(() => {
     if (existingSession) {
-      setFollowUpNotes(
-        existingSession.session.follow_up_notes ?? existingSession.session.notes ?? ""
-      );
+      setFollowUpNotes(existingSession.session.follow_up_notes ?? "");
       setIncludeInReport(existingSession.session.include_in_report ?? true);
       const scoreMap: Record<string, AssessmentScale> = {};
       const noteMap: Record<string, string> = {};
       for (const item of existingSession.items) {
-        scoreMap[item.indicator_id] = item.score as AssessmentScale;
-        if (item.notes) noteMap[item.indicator_id] = item.notes;
+        if (item.indicator_id) {
+          scoreMap[item.indicator_id] = item.score as AssessmentScale;
+          if (item.note) noteMap[item.indicator_id] = item.note;
+        }
       }
       setScores(scoreMap);
       setItemNotes(noteMap);
@@ -176,13 +175,11 @@ export default function TeacherChecklistPage() {
 
       const sessionPayload = {
         student_id: selectedStudentId,
-        class_id: selectedClassId !== "all" ? selectedClassId : null,
-        report_term_id: selectedTermId || null,
-        session_date: sessionDate,
+        term_id: selectedTermId || null,
+        assessment_date: sessionDate,
         follow_up_notes: followUpNotes.trim() || null,
-        notes: followUpNotes.trim() || null,
         include_in_report: includeInReport,
-        assessed_by: user?.id ?? null,
+        teacher_id: profile?.id ?? null,
       };
 
       if (sessionId) {
@@ -208,7 +205,7 @@ export default function TeacherChecklistPage() {
           session_id: sessionId!,
           indicator_id: ind.id,
           score: scores[ind.id],
-          notes: itemNotes[ind.id]?.trim() || null,
+          note: itemNotes[ind.id]?.trim() || null,
         }));
 
       if (itemsToInsert.length > 0) {
@@ -268,7 +265,7 @@ export default function TeacherChecklistPage() {
               <SelectContent>
                 {(setupData?.terms ?? []).map((t) => (
                   <SelectItem key={t.id} value={t.id}>
-                    {t.name}
+                    {t.title}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -462,12 +459,12 @@ export default function TeacherChecklistPage() {
               </p>
             ) : (
               sessionHistory.map((h) => {
-                const isSelected = h.session_date === sessionDate;
+                const isSelected = h.assessment_date === sessionDate;
                 return (
                   <button
                     key={h.id}
                     type="button"
-                    onClick={() => setSessionDate(h.session_date)}
+                    onClick={() => setSessionDate(h.assessment_date)}
                     className={cn(
                       "w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-2",
                       isSelected
@@ -478,7 +475,7 @@ export default function TeacherChecklistPage() {
                     <div className="flex items-center gap-2 min-w-0">
                       <CalendarDays className="h-3.5 w-3.5 text-teal-600 shrink-0" />
                       <span className="text-xs font-semibold truncate">
-                        {h.session_date}
+                        {h.assessment_date}
                       </span>
                     </div>
                     {h.include_in_report && (

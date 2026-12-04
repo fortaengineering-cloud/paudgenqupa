@@ -31,7 +31,6 @@ const ASPECT_TAGS = [
 ];
 
 export default function TeacherPortfolioPage() {
-  const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -56,7 +55,12 @@ export default function TeacherPortfolioPage() {
           .select("*")
           .eq("status", "active")
           .order("full_name", { ascending: true }),
-        supabase.from("report_terms").select("*").eq("is_active", true).maybeSingle(),
+        supabase
+          .from("report_terms")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
       ]);
       return {
         students: (studentsRes.data ?? []) as Student[],
@@ -92,7 +96,7 @@ export default function TeacherPortfolioPage() {
       for (const p of portfolios) {
         const { data } = await supabase.storage
           .from("student-portfolios")
-          .createSignedUrl(p.storage_path, 3600);
+          .createSignedUrl(p.photo_path, 3600);
         if (data?.signedUrl) entries[p.id] = data.signedUrl;
       }
       if (active) setSignedUrls(entries);
@@ -130,17 +134,13 @@ export default function TeacherPortfolioPage() {
 
       const { error: dbError } = await supabase.from("student_portfolios").insert({
         student_id: studentId,
-        report_term_id: setupData?.activeTerm?.id ?? null,
-        storage_path: storagePath,
-        title: title.trim() || null,
+        term_id: setupData?.activeTerm?.id ?? null,
+        photo_path: storagePath,
+        title: title.trim() || aspectTag || "Kegiatan Siswa",
         aspect_tag: aspectTag || null,
         activity_date: activityDate || null,
         description: description.trim() || null,
         include_in_report: includeInReport,
-        caption_id: title.trim() || null,
-        category: aspectTag || null,
-        taken_at: activityDate || null,
-        uploaded_by: user?.id ?? null,
       });
 
       if (dbError) throw dbError;
@@ -180,7 +180,7 @@ export default function TeacherPortfolioPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (item: StudentPortfolio) => {
-      await supabase.storage.from("student-portfolios").remove([item.storage_path]);
+      await supabase.storage.from("student-portfolios").remove([item.photo_path]);
       const { error } = await supabase
         .from("student_portfolios")
         .delete()
@@ -351,7 +351,7 @@ export default function TeacherPortfolioPage() {
                       {signedUrls[item.id] ? (
                         <img
                           src={signedUrls[item.id]}
-                          alt={item.title || item.caption_id || "Portfolio"}
+                          alt={item.title || "Portfolio"}
                           className="w-full h-full object-cover"
                         />
                       ) : (
@@ -367,14 +367,14 @@ export default function TeacherPortfolioPage() {
                             variant="outline"
                             className="text-[10px] border-teal-200 bg-teal-50 text-teal-800"
                           >
-                            {item.aspect_tag || item.category || "Portofolio"}
+                            {item.aspect_tag || "Portofolio"}
                           </Badge>
                           <span className="text-[10px] text-slate-400">
-                            {item.activity_date || item.taken_at || item.created_at.slice(0, 10)}
+                            {item.activity_date || (item.created_at ?? "").slice(0, 10)}
                           </span>
                         </div>
                         <p className="text-xs font-bold text-slate-900">
-                          {item.title || item.caption_id || "Kegiatan Siswa"}
+                          {item.title || "Kegiatan Siswa"}
                         </p>
                         {item.description && (
                           <p className="text-[11px] text-slate-500 line-clamp-2">

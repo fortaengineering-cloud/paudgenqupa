@@ -58,7 +58,8 @@ export default function AdminDashboardPage() {
         supabase
           .from("report_terms")
           .select("*")
-          .eq("is_active", true)
+          .order("created_at", { ascending: false })
+          .limit(1)
           .maybeSingle(),
         supabase
           .from("enrollments")
@@ -145,7 +146,7 @@ export default function AdminDashboardPage() {
           ) : null}
           {stats?.activeTerm ? (
             <Badge className="bg-amber-100 text-amber-900 border border-amber-200 hover:bg-amber-100 px-3 py-1 rounded-full text-xs">
-              {stats.activeTerm.name}
+              {stats.activeTerm.title}
             </Badge>
           ) : null}
         </div>

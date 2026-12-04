@@ -25,12 +25,17 @@ export default function TeacherDashboardPage() {
         await Promise.all([
           supabase.from("classes").select("*").order("name", { ascending: true }),
           supabase.from("enrollments").select("student_id, class_id").eq("status", "active"),
-          supabase.from("report_terms").select("*").eq("is_active", true).maybeSingle(),
-          supabase.from("student_reports").select("student_id, report_term_id, status"),
+          supabase
+            .from("report_terms")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          supabase.from("student_reports").select("student_id, term_id, status"),
           supabase
             .from("student_checklist_sessions")
-            .select("id, student_id, session_date, period_label, students(full_name)")
-            .order("session_date", { ascending: false })
+            .select("id, student_id, assessment_date, students(full_name)")
+            .order("assessment_date", { ascending: false })
             .limit(5),
         ]);
 
@@ -41,11 +46,13 @@ export default function TeacherDashboardPage() {
 
       const activeStudentIds = new Set(enrollments.map((e) => e.student_id));
       const termReports = activeTerm
-        ? reports.filter((r) => r.report_term_id === activeTerm.id)
+        ? reports.filter((r) => r.term_id === activeTerm.id)
         : reports;
 
       const publishedSet = new Set(
-        termReports.filter((r) => r.status === "published").map((r) => r.student_id)
+        termReports
+          .filter((r) => r.status === "published" && r.student_id)
+          .map((r) => r.student_id as string)
       );
       const pendingCount = Array.from(activeStudentIds).filter(
         (id) => !publishedSet.has(id)
@@ -65,9 +72,8 @@ export default function TeacherDashboardPage() {
         pendingCount,
         recentSessions: (sessionsRes.data ?? []) as Array<{
           id: string;
-          student_id: string;
-          session_date: string;
-          period_label: string | null;
+          student_id: string | null;
+          assessment_date: string;
           students?: { full_name: string } | null;
         }>,
       };
@@ -85,7 +91,7 @@ export default function TeacherDashboardPage() {
         />
         {data?.activeTerm && (
           <Badge className="bg-teal-100 text-teal-800 border border-teal-200 px-3 py-1 rounded-full text-xs w-fit">
-            {data.activeTerm.name}
+            {data.activeTerm.title}
           </Badge>
         )}
       </div>
@@ -225,7 +231,7 @@ export default function TeacherDashboardPage() {
                     <span className="truncate font-medium">
                       {s.students?.full_name || "Siswa"}
                     </span>
-                    <span className="text-slate-400 shrink-0 ml-2">{s.session_date}</span>
+                    <span className="text-slate-400 shrink-0 ml-2">{s.assessment_date}</span>
                   </div>
                 ))
               )}

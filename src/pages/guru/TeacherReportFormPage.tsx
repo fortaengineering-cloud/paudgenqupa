@@ -175,8 +175,7 @@ export default function TeacherReportFormPage() {
 
   useEffect(() => {
     if (!selectedTermId && setupData?.terms.length) {
-      const active = setupData.terms.find((t) => t.is_active) ?? setupData.terms[0];
-      setSelectedTermId(active.id);
+      setSelectedTermId(setupData.terms[0].id);
     }
   }, [setupData, selectedTermId]);
 
@@ -208,7 +207,7 @@ export default function TeacherReportFormPage() {
           .from("student_reports")
           .select("*")
           .eq("student_id", selectedStudentId)
-          .eq("report_term_id", selectedTermId)
+          .eq("term_id", selectedTermId)
           .maybeSingle(),
         supabase
           .from("student_anthropometry")
@@ -223,10 +222,9 @@ export default function TeacherReportFormPage() {
       ]);
 
       let reportScores: Array<{
-        indicator_id: string;
-        score: string;
-        narrative_id: string | null;
-        narrative_en: string | null;
+        indicator_id: string | null;
+        score_value: string;
+        teacher_note: string | null;
       }> = [];
 
       if (reportRes.data) {
@@ -253,7 +251,7 @@ export default function TeacherReportFormPage() {
       setAttendance({
         present: r.attendance_present ?? 0,
         sick: r.attendance_sick ?? 0,
-        permission: r.attendance_permission ?? 0,
+        permission: r.attendance_excused ?? 0,
         absent: r.attendance_absent ?? 0,
       });
       setGrooming(
@@ -261,14 +259,14 @@ export default function TeacherReportFormPage() {
       );
       setHealthNotes(r.health_notes ?? "");
       setIslamicNotes(r.islamic_notes ?? "");
-      setLifeSkillNotes(r.life_skill_notes ?? "");
-      setHolisticNotes(r.holistic_notes ?? "");
+      setLifeSkillNotes("");
+      setHolisticNotes("");
       setIntelligences(
         (r.multiple_intelligences as unknown as MultipleIntelligencesScores) ??
           DEFAULT_INTELLIGENCES
       );
-      setDoaHarapanId(r.doa_harapan_id ?? "");
-      setDoaHarapanEn(r.doa_harapan_en ?? "");
+      setDoaHarapanId(r.teacher_prayers ?? "");
+      setDoaHarapanEn("");
     } else {
       setPublishReport(false);
       setAttendance({ present: 0, sick: 0, permission: 0, absent: 0 });
@@ -287,11 +285,13 @@ export default function TeacherReportFormPage() {
       { score: string; narrative_id: string; narrative_en: string }
     > = {};
     for (const s of reportBundle?.scores ?? []) {
-      scoreMap[s.indicator_id] = {
-        score: s.score,
-        narrative_id: s.narrative_id ?? "",
-        narrative_en: s.narrative_en ?? "",
-      };
+      if (s.indicator_id) {
+        scoreMap[s.indicator_id] = {
+          score: s.score_value,
+          narrative_id: s.teacher_note ?? "",
+          narrative_en: "",
+        };
+      }
     }
     setScores(scoreMap);
   }, [reportBundle]);
@@ -304,7 +304,7 @@ export default function TeacherReportFormPage() {
       for (const p of list) {
         const { data } = await supabase.storage
           .from("student-portfolios")
-          .createSignedUrl(p.storage_path, 3600);
+          .createSignedUrl(p.photo_path, 3600);
         if (data?.signedUrl) next[p.id] = data.signedUrl;
       }
       if (active) setSignedUrls(next);
@@ -319,22 +319,21 @@ export default function TeacherReportFormPage() {
   const addAnthroMutation = useMutation({
     mutationFn: async () => {
       if (!selectedStudentId) throw new Error("Pilih siswa terlebih dahulu.");
-      const customMetrics =
+      const extraMetrics =
         newAnthro.custom_label.trim() && newAnthro.custom_value.trim()
           ? { [newAnthro.custom_label.trim()]: newAnthro.custom_value.trim() }
           : null;
 
       const { error } = await supabase.from("student_anthropometry").insert({
         student_id: selectedStudentId,
-        report_term_id: selectedTermId || null,
+        term_id: selectedTermId || null,
         measured_at: newAnthro.measured_at,
         weight_kg: newAnthro.weight_kg ? Number(newAnthro.weight_kg) : null,
         height_cm: newAnthro.height_cm ? Number(newAnthro.height_cm) : null,
         head_circumference_cm: newAnthro.head_circumference_cm
           ? Number(newAnthro.head_circumference_cm)
           : null,
-        custom_metrics: customMetrics,
-        recorded_by: user?.id ?? null,
+        extra_metrics: extraMetrics,
       });
       if (error) throw error;
     },
@@ -398,23 +397,19 @@ export default function TeacherReportFormPage() {
       const reportPayload = {
         student_id: selectedStudentId,
         class_id: selectedClassId !== "all" ? selectedClassId : null,
-        report_term_id: selectedTermId,
-        teacher_id: user?.id ?? null,
+        term_id: selectedTermId,
         status: targetStatus,
         attendance_present: Number(attendance.present) || 0,
         attendance_sick: Number(attendance.sick) || 0,
-        attendance_permission: Number(attendance.permission) || 0,
+        attendance_excused: Number(attendance.permission) || 0,
         attendance_absent: Number(attendance.absent) || 0,
         grooming_status: grooming as unknown as Record<string, string>,
         health_notes: healthNotes.trim() || null,
         islamic_notes: islamicNotes.trim() || null,
-        life_skill_notes: lifeSkillNotes.trim() || null,
-        holistic_notes: holisticNotes.trim() || null,
         multiple_intelligences: intelligences as unknown as Record<string, number>,
-        doa_harapan_id: doaHarapanId.trim() || null,
-        doa_harapan_en: doaHarapanEn.trim() || null,
-        published_at:
-          targetStatus === "published" ? new Date().toISOString() : null,
+        teacher_prayers:
+          [doaHarapanId.trim(), doaHarapanEn.trim()].filter(Boolean).join("\n\n") || null,
+        updated_at: new Date().toISOString(),
       };
 
       if (reportId) {
@@ -437,9 +432,10 @@ export default function TeacherReportFormPage() {
       const scoreRows = Object.entries(scores).map(([indicator_id, val]) => ({
         report_id: reportId!,
         indicator_id,
-        score: val.score,
-        narrative_id: val.narrative_id.trim() || null,
-        narrative_en: val.narrative_en.trim() || null,
+        score_value: val.score,
+        teacher_note:
+          [val.narrative_id.trim(), val.narrative_en.trim()].filter(Boolean).join(" / ") ||
+          null,
       }));
 
       if (scoreRows.length > 0) {
@@ -545,7 +541,7 @@ export default function TeacherReportFormPage() {
               <SelectContent>
                 {(setupData?.terms ?? []).map((t) => (
                   <SelectItem key={t.id} value={t.id}>
-                    {t.name}
+                    {t.title}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1239,7 +1235,7 @@ export default function TeacherReportFormPage() {
                         {signedUrls[p.id] && (
                           <img
                             src={signedUrls[p.id]}
-                            alt={p.title || p.caption_id || "Portfolio"}
+                            alt={p.title || "Portfolio"}
                             className="w-full h-full object-cover"
                           />
                         )}
@@ -1247,10 +1243,10 @@ export default function TeacherReportFormPage() {
                       <div className="p-3 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-slate-800 truncate">
-                            {p.title || p.caption_id || "Foto Kegiatan"}
+                            {p.title || "Foto Kegiatan"}
                           </p>
                           <p className="text-[11px] text-teal-700 truncate">
-                            {p.aspect_tag || p.category || "Portofolio"}
+                            {p.aspect_tag || "Portofolio"}
                           </p>
                         </div>
                         <Switch

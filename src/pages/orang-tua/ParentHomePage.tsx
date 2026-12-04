@@ -76,13 +76,13 @@ export default function ParentHomePage() {
           .from("student_reports")
           .select("*")
           .eq("student_id", selectedChildId)
-          .order("created_at", { ascending: false })
+          .order("updated_at", { ascending: false })
           .limit(1),
         supabase
           .from("student_checklist_sessions")
           .select("*")
           .eq("student_id", selectedChildId)
-          .order("session_date", { ascending: false })
+          .order("assessment_date", { ascending: false })
           .limit(1),
         supabase
           .from("student_portfolios")
@@ -127,7 +127,7 @@ export default function ParentHomePage() {
       for (const p of list) {
         const { data } = await supabase.storage
           .from("student-portfolios")
-          .createSignedUrl(p.storage_path, 3600);
+          .createSignedUrl(p.photo_path, 3600);
         if (data?.signedUrl) next[p.id] = data.signedUrl;
       }
       if (active) setSignedUrls(next);
@@ -171,10 +171,10 @@ export default function ParentHomePage() {
 
   const attendancePieData = latestReport
     ? [
-        { name: "Hadir / Present", value: latestReport.attendance_present },
-        { name: "Sakit / Sick", value: latestReport.attendance_sick },
-        { name: "Izin / Permit", value: latestReport.attendance_permission },
-        { name: "Alpa / Absent", value: latestReport.attendance_absent },
+        { name: "Hadir / Present", value: latestReport.attendance_present ?? 0 },
+        { name: "Sakit / Sick", value: latestReport.attendance_sick ?? 0 },
+        { name: "Izin / Permit", value: latestReport.attendance_excused ?? 0 },
+        { name: "Alpa / Absent", value: latestReport.attendance_absent ?? 0 },
       ].filter((d) => d.value > 0)
     : [];
 
@@ -457,9 +457,9 @@ export default function ParentHomePage() {
           <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
             <ClipboardList className="h-4 w-4 text-teal-700" />
             Perkembangan Pembiasaan / Habituation Progress
-            {childData?.latestSession?.session_date && (
+            {childData?.latestSession?.assessment_date && (
               <span className="text-xs font-normal text-slate-500 ml-auto">
-                {childData.latestSession.session_date}
+                {childData.latestSession.assessment_date}
               </span>
             )}
           </CardTitle>
@@ -486,9 +486,9 @@ export default function ParentHomePage() {
                       {item.indicator?.title_en && (
                         <p className="text-[11px] text-teal-700">{item.indicator.title_en}</p>
                       )}
-                      {item.notes && (
+                      {item.note && (
                         <p className="text-[11px] text-slate-500 mt-0.5 italic">
-                          Catatan: {item.notes}
+                          Catatan: {item.note}
                         </p>
                       )}
                     </div>
@@ -497,15 +497,13 @@ export default function ParentHomePage() {
                 ))}
               </div>
 
-              {(childData?.latestSession?.follow_up_notes ||
-                childData?.latestSession?.notes) && (
+              {childData?.latestSession?.follow_up_notes && (
                 <div className="p-3.5 rounded-xl bg-teal-50/60 border border-teal-200/70 space-y-1">
                   <p className="text-xs font-bold text-teal-900">
                     Catatan Tindak Lanjut Guru / Teacher&apos;s Follow-up Notes
                   </p>
                   <p className="text-xs text-slate-700">
-                    {childData.latestSession.follow_up_notes ||
-                      childData.latestSession.notes}
+                    {childData.latestSession.follow_up_notes}
                   </p>
                 </div>
               )}
@@ -538,7 +536,7 @@ export default function ParentHomePage() {
                     {signedUrls[p.id] ? (
                       <img
                         src={signedUrls[p.id]}
-                        alt={p.title || p.caption_id || "Portfolio"}
+                        alt={p.title || "Portfolio"}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -553,14 +551,14 @@ export default function ParentHomePage() {
                         variant="outline"
                         className="text-[10px] border-teal-200 bg-teal-50 text-teal-800"
                       >
-                        {p.aspect_tag || p.category || "Kegiatan"}
+                        {p.aspect_tag || "Kegiatan"}
                       </Badge>
                       <span className="text-[10px] text-slate-400">
-                        {p.activity_date || p.taken_at || p.created_at.slice(0, 10)}
+                        {p.activity_date || (p.created_at ?? "").slice(0, 10)}
                       </span>
                     </div>
                     <p className="text-xs font-semibold text-slate-800">
-                      {p.title || p.caption_id || "Dokumentasi"}
+                      {p.title || "Dokumentasi"}
                     </p>
                     {p.description && (
                       <p className="text-[11px] text-slate-500 line-clamp-2">

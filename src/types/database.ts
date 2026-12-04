@@ -128,16 +128,12 @@ export interface Enrollment {
 
 export interface ReportTerm {
   id: string;
-  academic_year_id: string;
-  name: string;
-  name_en: string | null;
-  semester: number;
-  start_date: string | null;
-  end_date: string | null;
-  report_date: string | null;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
+  academic_year_id: string | null;
+  title: string;
+  semester: number | null;
+  is_published: boolean | null;
+  published_at: string | null;
+  created_at: string | null;
   academic_year?: AcademicYear | null;
 }
 
@@ -159,31 +155,22 @@ export interface AssessmentIndicator {
 
 export interface StudentReport {
   id: string;
-  student_id: string;
+  student_id: string | null;
   class_id: string | null;
-  report_term_id: string;
-  teacher_id: string | null;
-  status: ReportStatus;
-  attendance_present: number;
-  attendance_sick: number;
-  attendance_permission: number;
-  attendance_absent: number;
-  grooming_status?: GroomingRecord | null;
-  health_notes?: string | null;
-  islamic_notes?: string | null;
-  life_skill_notes?: string | null;
-  holistic_notes?: string | null;
-  multiple_intelligences?: MultipleIntelligencesScores | null;
-  teacher_note_id: string | null;
-  teacher_note_en: string | null;
-  doa_harapan_id: string | null;
-  doa_harapan_en: string | null;
+  term_id: string | null;
+  status: string | null;
+  attendance_present: number | null;
+  attendance_sick: number | null;
+  attendance_excused: number | null;
+  attendance_absent: number | null;
+  grooming_status: GroomingRecord | Record<string, unknown> | null;
+  health_notes: string | null;
+  islamic_notes: string | null;
+  multiple_intelligences: MultipleIntelligencesScores | Record<string, unknown> | null;
+  teacher_prayers: string | null;
   parent_feedback: string | null;
-  parent_feedback_at: string | null;
-  parent_signed_at?: string | null;
-  published_at: string | null;
-  created_at: string;
-  updated_at: string;
+  parent_signed_at: string | null;
+  updated_at: string | null;
   student?: Student;
   class?: SchoolClass | null;
   report_term?: ReportTerm | null;
@@ -191,76 +178,57 @@ export interface StudentReport {
 
 export interface StudentReportScore {
   id: string;
-  report_id: string;
-  indicator_id: string;
-  score: string;
-  narrative_id: string | null;
-  narrative_en: string | null;
-  created_at: string;
-  updated_at: string;
+  report_id: string | null;
+  indicator_id: string | null;
+  score_value: string;
+  teacher_note: string | null;
   indicator?: AssessmentIndicator;
 }
 
 export interface StudentAnthropometry {
   id: string;
-  student_id: string;
-  report_term_id: string | null;
+  student_id: string | null;
+  term_id: string | null;
   measured_at: string;
   height_cm: number | null;
   weight_kg: number | null;
   head_circumference_cm: number | null;
-  arm_circumference_cm: number | null;
-  custom_metrics?: Record<string, string | number> | null;
+  extra_metrics: Record<string, unknown> | null;
   notes: string | null;
-  recorded_by: string | null;
-  created_at: string;
-  updated_at: string;
 }
 
 export interface StudentPortfolio {
   id: string;
-  student_id: string;
-  report_term_id: string | null;
-  storage_path: string;
-  title?: string | null;
-  aspect_tag?: string | null;
-  activity_date?: string | null;
-  description?: string | null;
-  include_in_report?: boolean;
-  caption_id: string | null;
-  caption_en: string | null;
-  category: string | null;
-  taken_at: string | null;
-  uploaded_by: string | null;
-  created_at: string;
-  updated_at: string;
+  student_id: string | null;
+  term_id: string | null;
+  photo_path: string;
+  title: string;
+  aspect_tag: string | null;
+  activity_date: string | null;
+  description: string | null;
+  include_in_report: boolean | null;
+  created_at: string | null;
 }
 
 export interface StudentChecklistSession {
   id: string;
-  student_id: string;
-  class_id: string | null;
-  report_term_id: string | null;
-  session_date: string;
-  period_label: string | null;
-  follow_up_notes?: string | null;
-  include_in_report?: boolean;
-  notes: string | null;
-  assessed_by: string | null;
-  created_at: string;
-  updated_at: string;
+  student_id: string | null;
+  teacher_id: string | null;
+  term_id: string | null;
+  assessment_date: string;
+  follow_up_notes: string | null;
+  include_in_report: boolean | null;
+  created_at: string | null;
   student?: Student;
   items?: StudentChecklistItem[];
 }
 
 export interface StudentChecklistItem {
   id: string;
-  session_id: string;
-  indicator_id: string;
-  score: AssessmentScale;
-  notes: string | null;
-  created_at: string;
-  updated_at: string;
+  session_id: string | null;
+  indicator_id: string | null;
+  score: string;
+  note: string | null;
   indicator?: AssessmentIndicator;
 }
 

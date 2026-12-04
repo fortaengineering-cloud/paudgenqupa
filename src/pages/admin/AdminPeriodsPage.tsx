@@ -44,13 +44,9 @@ export default function AdminPeriodsPage() {
 
   const [termForm, setTermForm] = useState({
     academic_year_id: "",
-    name: "",
-    name_en: "",
+    title: "",
     semester: 1,
-    start_date: "",
-    end_date: "",
-    report_date: "",
-    is_active: false,
+    is_published: false,
   });
 
   const [classForm, setClassForm] = useState({
@@ -114,13 +110,9 @@ export default function AdminPeriodsPage() {
     mutationFn: async () => {
       const { error } = await supabase.from("report_terms").insert({
         academic_year_id: termForm.academic_year_id,
-        name: termForm.name.trim(),
-        name_en: termForm.name_en.trim() || null,
+        title: termForm.title.trim(),
         semester: termForm.semester,
-        start_date: termForm.start_date || null,
-        end_date: termForm.end_date || null,
-        report_date: termForm.report_date || null,
-        is_active: termForm.is_active,
+        is_published: termForm.is_published,
       });
       if (error) throw error;
     },
@@ -169,7 +161,7 @@ export default function AdminPeriodsPage() {
     mutationFn: async (term: ReportTerm) => {
       const { error } = await supabase
         .from("report_terms")
-        .update({ is_active: !term.is_active })
+        .update({ is_published: !term.is_published })
         .eq("id", term.id);
       if (error) throw error;
     },
@@ -284,23 +276,20 @@ export default function AdminPeriodsPage() {
               <CardContent className="p-4 flex items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <p className="font-semibold text-slate-900">
-                      {t.name} {t.name_en ? `/ ${t.name_en}` : ""}
-                    </p>
-                    {t.is_active && (
+                    <p className="font-semibold text-slate-900">{t.title}</p>
+                    {t.is_published && (
                       <Badge className="bg-teal-100 text-teal-800 border border-teal-200">
-                        Aktif / Active
+                        Terbit / Published
                       </Badge>
                     )}
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    TA: {t.academic_year?.name || "—"} • Semester {t.semester} • Tgl Rapor:{" "}
-                    {t.report_date || "—"}
+                    TA: {t.academic_year?.name || "—"} • Semester {t.semester ?? 1}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Switch
-                    checked={t.is_active}
+                    checked={Boolean(t.is_published)}
                     onCheckedChange={() => toggleActiveTerm.mutate(t)}
                   />
                   <Button
@@ -446,50 +435,28 @@ export default function AdminPeriodsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Nama (ID) *</Label>
-                <Input
-                  value={termForm.name}
-                  onChange={(e) => setTermForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="Semester 1 (Ganjil)"
-                  required
-                  className="rounded-xl"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Name (EN)</Label>
-                <Input
-                  value={termForm.name_en}
-                  onChange={(e) => setTermForm((f) => ({ ...f, name_en: e.target.value }))}
-                  placeholder="First Semester"
-                  className="rounded-xl"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label>Judul Semester / Term Title *</Label>
+              <Input
+                value={termForm.title}
+                onChange={(e) => setTermForm((f) => ({ ...f, title: e.target.value }))}
+                placeholder="Semester 1 (Ganjil) / First Semester"
+                required
+                className="rounded-xl"
+              />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Semester</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={2}
-                  value={termForm.semester}
-                  onChange={(e) =>
-                    setTermForm((f) => ({ ...f, semester: Number(e.target.value) || 1 }))
-                  }
-                  className="rounded-xl"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Tanggal Rapor / Report Date</Label>
-                <Input
-                  type="date"
-                  value={termForm.report_date}
-                  onChange={(e) => setTermForm((f) => ({ ...f, report_date: e.target.value }))}
-                  className="rounded-xl"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label>Semester</Label>
+              <Input
+                type="number"
+                min={1}
+                max={2}
+                value={termForm.semester}
+                onChange={(e) =>
+                  setTermForm((f) => ({ ...f, semester: Number(e.target.value) || 1 }))
+                }
+                className="rounded-xl"
+              />
             </div>
             <DialogFooter>
               <Button

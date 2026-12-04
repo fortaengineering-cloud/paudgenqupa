@@ -535,45 +535,6 @@ export type Database = {
       }
       report_terms: {
         Row: {
-<<<<<<< HEAD
-          academic_year_id: string
-          created_at: string
-          end_date: string | null
-          id: string
-          is_active: boolean
-          name: string
-          name_en: string | null
-          report_date: string | null
-          semester: number
-          start_date: string | null
-          updated_at: string
-        }
-        Insert: {
-          academic_year_id: string
-          created_at?: string
-          end_date?: string | null
-          id?: string
-          is_active?: boolean
-          name: string
-          name_en?: string | null
-          report_date?: string | null
-          semester?: number
-          start_date?: string | null
-          updated_at?: string
-        }
-        Update: {
-          academic_year_id?: string
-          created_at?: string
-          end_date?: string | null
-          id?: string
-          is_active?: boolean
-          name?: string
-          name_en?: string | null
-          report_date?: string | null
-          semester?: number
-          start_date?: string | null
-          updated_at?: string
-=======
           academic_year_id: string | null
           created_at: string | null
           id: string
@@ -600,7 +561,6 @@ export type Database = {
           published_at?: string | null
           semester?: number | null
           title?: string
->>>>>>> c292d6c38ab07b2c9349e916fcafd6fc35179bbd
         }
         Relationships: [
           {
@@ -639,30 +599,12 @@ export type Database = {
       }
       student_anthropometry: {
         Row: {
-<<<<<<< HEAD
-          arm_circumference_cm: number | null
-          created_at: string
-          custom_metrics: Json | null
-=======
           extra_metrics: Json | null
->>>>>>> c292d6c38ab07b2c9349e916fcafd6fc35179bbd
           head_circumference_cm: number | null
           height_cm: number | null
           id: string
           measured_at: string
           notes: string | null
-<<<<<<< HEAD
-          recorded_by: string | null
-          report_term_id: string | null
-          student_id: string
-          updated_at: string
-          weight_kg: number | null
-        }
-        Insert: {
-          arm_circumference_cm?: number | null
-          created_at?: string
-          custom_metrics?: Json | null
-=======
           student_id: string | null
           term_id: string | null
           weight_kg: number | null
@@ -670,120 +612,22 @@ export type Database = {
         ComputedFields: never
         Insert: {
           extra_metrics?: Json | null
->>>>>>> c292d6c38ab07b2c9349e916fcafd6fc35179bbd
           head_circumference_cm?: number | null
           height_cm?: number | null
           id?: string
           measured_at?: string
           notes?: string | null
-<<<<<<< HEAD
-          recorded_by?: string | null
-          report_term_id?: string | null
-          student_id: string
-          updated_at?: string
-          weight_kg?: number | null
-        }
-        Update: {
-          arm_circumference_cm?: number | null
-          created_at?: string
-          custom_metrics?: Json | null
-=======
           student_id?: string | null
           term_id?: string | null
           weight_kg?: number | null
         }
         Update: {
           extra_metrics?: Json | null
->>>>>>> c292d6c38ab07b2c9349e916fcafd6fc35179bbd
           head_circumference_cm?: number | null
           height_cm?: number | null
           id?: string
           measured_at?: string
           notes?: string | null
-<<<<<<< HEAD
-          recorded_by?: string | null
-          report_term_id?: string | null
-          student_id?: string
-          updated_at?: string
-          weight_kg?: number | null
-        }
-        Relationships: []
-      }
-      student_checklist_items: {
-        Row: {
-          created_at: string
-          id: string
-          indicator_id: string
-          notes: string | null
-          score: string
-          session_id: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          indicator_id: string
-          notes?: string | null
-          score: string
-          session_id: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          indicator_id?: string
-          notes?: string | null
-          score?: string
-          session_id?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      student_checklist_sessions: {
-        Row: {
-          assessed_by: string | null
-          class_id: string | null
-          created_at: string
-          follow_up_notes: string | null
-          id: string
-          include_in_report: boolean
-          notes: string | null
-          period_label: string | null
-          report_term_id: string | null
-          session_date: string
-          student_id: string
-          updated_at: string
-        }
-        Insert: {
-          assessed_by?: string | null
-          class_id?: string | null
-          created_at?: string
-          follow_up_notes?: string | null
-          id?: string
-          include_in_report?: boolean
-          notes?: string | null
-          period_label?: string | null
-          report_term_id?: string | null
-          session_date?: string
-          student_id: string
-          updated_at?: string
-        }
-        Update: {
-          assessed_by?: string | null
-          class_id?: string | null
-          created_at?: string
-          follow_up_notes?: string | null
-          id?: string
-          include_in_report?: boolean
-          notes?: string | null
-          period_label?: string | null
-          report_term_id?: string | null
-          session_date?: string
-          student_id?: string
-          updated_at?: string
-        }
-        Relationships: []
-=======
           student_id?: string | null
           term_id?: string | null
           weight_kg?: number | null
@@ -900,7 +744,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
->>>>>>> c292d6c38ab07b2c9349e916fcafd6fc35179bbd
       }
       student_guardians: {
         Row: {
@@ -946,40 +789,6 @@ export type Database = {
         Row: {
           activity_date: string | null
           aspect_tag: string | null
-<<<<<<< HEAD
-          caption_en: string | null
-          caption_id: string | null
-          category: string | null
-          created_at: string
-          description: string | null
-          id: string
-          include_in_report: boolean
-          report_term_id: string | null
-          storage_path: string
-          student_id: string
-          taken_at: string | null
-          title: string | null
-          updated_at: string
-          uploaded_by: string | null
-        }
-        Insert: {
-          activity_date?: string | null
-          aspect_tag?: string | null
-          caption_en?: string | null
-          caption_id?: string | null
-          category?: string | null
-          created_at?: string
-          description?: string | null
-          id?: string
-          include_in_report?: boolean
-          report_term_id?: string | null
-          storage_path: string
-          student_id: string
-          taken_at?: string | null
-          title?: string | null
-          updated_at?: string
-          uploaded_by?: string | null
-=======
           created_at: string | null
           description: string | null
           id: string
@@ -1001,149 +810,10 @@ export type Database = {
           student_id?: string | null
           term_id?: string | null
           title: string
->>>>>>> c292d6c38ab07b2c9349e916fcafd6fc35179bbd
         }
         Update: {
           activity_date?: string | null
           aspect_tag?: string | null
-<<<<<<< HEAD
-          caption_en?: string | null
-          caption_id?: string | null
-          category?: string | null
-          created_at?: string
-          description?: string | null
-          id?: string
-          include_in_report?: boolean
-          report_term_id?: string | null
-          storage_path?: string
-          student_id?: string
-          taken_at?: string | null
-          title?: string | null
-          updated_at?: string
-          uploaded_by?: string | null
-        }
-        Relationships: []
-      }
-      student_report_scores: {
-        Row: {
-          created_at: string
-          id: string
-          indicator_id: string
-          narrative_en: string | null
-          narrative_id: string | null
-          report_id: string
-          score: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          indicator_id: string
-          narrative_en?: string | null
-          narrative_id?: string | null
-          report_id: string
-          score: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          indicator_id?: string
-          narrative_en?: string | null
-          narrative_id?: string | null
-          report_id?: string
-          score?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      student_reports: {
-        Row: {
-          attendance_absent: number
-          attendance_permission: number
-          attendance_present: number
-          attendance_sick: number
-          class_id: string | null
-          created_at: string
-          doa_harapan_en: string | null
-          doa_harapan_id: string | null
-          grooming_status: Json | null
-          health_notes: string | null
-          holistic_notes: string | null
-          id: string
-          islamic_notes: string | null
-          life_skill_notes: string | null
-          multiple_intelligences: Json | null
-          parent_feedback: string | null
-          parent_feedback_at: string | null
-          parent_signed_at: string | null
-          published_at: string | null
-          report_term_id: string
-          status: string
-          student_id: string
-          teacher_id: string | null
-          teacher_note_en: string | null
-          teacher_note_id: string | null
-          updated_at: string
-        }
-        Insert: {
-          attendance_absent?: number
-          attendance_permission?: number
-          attendance_present?: number
-          attendance_sick?: number
-          class_id?: string | null
-          created_at?: string
-          doa_harapan_en?: string | null
-          doa_harapan_id?: string | null
-          grooming_status?: Json | null
-          health_notes?: string | null
-          holistic_notes?: string | null
-          id?: string
-          islamic_notes?: string | null
-          life_skill_notes?: string | null
-          multiple_intelligences?: Json | null
-          parent_feedback?: string | null
-          parent_feedback_at?: string | null
-          parent_signed_at?: string | null
-          published_at?: string | null
-          report_term_id: string
-          status?: string
-          student_id: string
-          teacher_id?: string | null
-          teacher_note_en?: string | null
-          teacher_note_id?: string | null
-          updated_at?: string
-        }
-        Update: {
-          attendance_absent?: number
-          attendance_permission?: number
-          attendance_present?: number
-          attendance_sick?: number
-          class_id?: string | null
-          created_at?: string
-          doa_harapan_en?: string | null
-          doa_harapan_id?: string | null
-          grooming_status?: Json | null
-          health_notes?: string | null
-          holistic_notes?: string | null
-          id?: string
-          islamic_notes?: string | null
-          life_skill_notes?: string | null
-          multiple_intelligences?: Json | null
-          parent_feedback?: string | null
-          parent_feedback_at?: string | null
-          parent_signed_at?: string | null
-          published_at?: string | null
-          report_term_id?: string
-          status?: string
-          student_id?: string
-          teacher_id?: string | null
-          teacher_note_en?: string | null
-          teacher_note_id?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-=======
           created_at?: string | null
           description?: string | null
           id?: string
@@ -1292,7 +962,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
->>>>>>> c292d6c38ab07b2c9349e916fcafd6fc35179bbd
       }
       students: {
         Row: {
@@ -1411,11 +1080,7 @@ export type Database = {
       owns_parent_ref: { Args: { _parent_id: string }; Returns: boolean }
     }
     Enums: {
-<<<<<<< HEAD
-      app_role: "admin" | "admin_tk" | "admin_ppdb" | "teacher" | "parent"
-=======
       app_role: "admin" | "parent" | "admin_ppdb" | "admin_tk" | "teacher"
->>>>>>> c292d6c38ab07b2c9349e916fcafd6fc35179bbd
       guardian_relation: "father" | "mother" | "other"
       registration_status: "pending" | "verified" | "rejected"
       selection_status: "unprocessed" | "passed" | "failed" | "waitlist"
@@ -1547,11 +1212,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-<<<<<<< HEAD
-      app_role: ["admin", "admin_tk", "admin_ppdb", "teacher", "parent"],
-=======
       app_role: ["admin", "parent", "admin_ppdb", "admin_tk", "teacher"],
->>>>>>> c292d6c38ab07b2c9349e916fcafd6fc35179bbd
       guardian_relation: ["father", "mother", "other"],
       registration_status: ["pending", "verified", "rejected"],
       selection_status: ["unprocessed", "passed", "failed", "waitlist"],

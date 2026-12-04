@@ -152,8 +152,7 @@ export default function OfficialReportPrint({
 
   useEffect(() => {
     if (!selectedTermId && terms.length > 0) {
-      const active = terms.find((t) => t.is_active) ?? terms[0];
-      setSelectedTermId(active.id);
+      setSelectedTermId(terms[0].id);
     }
   }, [terms, selectedTermId]);
 
@@ -179,7 +178,7 @@ export default function OfficialReportPrint({
           .from("student_reports")
           .select("*, class:classes(name, level, homeroom_teacher)")
           .eq("student_id", activeStudentId)
-          .eq("report_term_id", selectedTermId)
+          .eq("term_id", selectedTermId)
           .maybeSingle(),
         supabase
           .from("student_anthropometry")
@@ -191,7 +190,7 @@ export default function OfficialReportPrint({
           .select("*")
           .eq("student_id", activeStudentId)
           .eq("include_in_report", true)
-          .order("session_date", { ascending: false })
+          .order("assessment_date", { ascending: false })
           .limit(1)
           .maybeSingle(),
         supabase
@@ -257,7 +256,7 @@ export default function OfficialReportPrint({
       for (const p of list) {
         const { data } = await supabase.storage
           .from("student-portfolios")
-          .createSignedUrl(p.storage_path, 3600);
+          .createSignedUrl(p.photo_path, 3600);
         if (data?.signedUrl) next[p.id] = data.signedUrl;
       }
       if (active) setSignedUrls(next);
@@ -277,7 +276,6 @@ export default function OfficialReportPrint({
         .from("student_reports")
         .update({
           parent_feedback: feedback.trim() || null,
-          parent_feedback_at: now,
           parent_signed_at: now,
         })
         .eq("id", bundle.report.id);
@@ -300,10 +298,14 @@ export default function OfficialReportPrint({
   const student = bundle?.student;
   const report = bundle?.report;
   const scoreMap = new Map(
-    (bundle?.reportScores ?? []).map((s) => [s.indicator_id, s.score])
+    (bundle?.reportScores ?? [])
+      .filter((s) => s.indicator_id)
+      .map((s) => [s.indicator_id as string, s.score_value])
   );
   const checklistScoreMap = new Map(
-    (bundle?.checklistItems ?? []).map((c) => [c.indicator_id, c])
+    (bundle?.checklistItems ?? [])
+      .filter((c) => c.indicator_id)
+      .map((c) => [c.indicator_id as string, c])
   );
 
   const checklistIndicators = (bundle?.indicators ?? []).filter(
@@ -339,10 +341,10 @@ export default function OfficialReportPrint({
 
   const attendancePieData = report
     ? [
-        { name: "Hadir", value: report.attendance_present },
-        { name: "Sakit", value: report.attendance_sick },
-        { name: "Izin", value: report.attendance_permission },
-        { name: "Alpa", value: report.attendance_absent },
+        { name: "Hadir", value: report.attendance_present ?? 0 },
+        { name: "Sakit", value: report.attendance_sick ?? 0 },
+        { name: "Izin", value: report.attendance_excused ?? 0 },
+        { name: "Alpa", value: report.attendance_absent ?? 0 },
       ].filter((d) => d.value > 0)
     : [];
 
@@ -397,7 +399,7 @@ export default function OfficialReportPrint({
               <SelectContent>
                 {terms.map((t) => (
                   <SelectItem key={t.id} value={t.id}>
-                    {t.name} {t.academic_year?.name ? `— ${t.academic_year.name}` : ""}
+                    {t.title} {t.academic_year?.name ? `— ${t.academic_year.name}` : ""}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -516,8 +518,7 @@ export default function OfficialReportPrint({
                 {currentTerm?.academic_year?.name || "Tahun Ajaran"}
               </p>
               <p className="font-semibold">
-                {currentTerm?.name || "Semester"}
-                {currentTerm?.name_en ? ` / ${currentTerm.name_en}` : ""}
+                {currentTerm?.title || "Semester"}
               </p>
               <p className="text-[11px] text-slate-500">
                 Status: {report?.status === "published" ? "Resmi / Published" : "Draf / Draft"}
@@ -614,7 +615,7 @@ export default function OfficialReportPrint({
                       <tr className="border-b border-slate-100">
                         <td className="py-1">Izin / Permission</td>
                         <td className="py-1 text-right font-semibold">
-                          {report?.attendance_permission ?? 0} hari
+                          {report?.attendance_excused ?? 0} hari
                         </td>
                       </tr>
                       <tr>
@@ -712,8 +713,8 @@ export default function OfficialReportPrint({
                           {a.head_circumference_cm ?? "—"}
                         </td>
                         <td className="border border-slate-300 px-2 py-1">
-                          {a.custom_metrics
-                            ? Object.entries(a.custom_metrics)
+                          {a.extra_metrics
+                            ? Object.entries(a.extra_metrics)
                                 .map(([k, v]) => `${k}: ${v}`)
                                 .join(", ")
                             : a.notes || "—"}
@@ -769,7 +770,7 @@ export default function OfficialReportPrint({
                       <CheckCell checked={sc === "BSH"} />
                       <CheckCell checked={sc === "BSB"} />
                       <td className="border border-slate-300 px-2 py-1.5 text-slate-600">
-                        {item?.notes || "—"}
+                        {item?.note || "—"}
                       </td>
                     </tr>
                   );
@@ -782,9 +783,7 @@ export default function OfficialReportPrint({
                 Catatan Tindak Lanjut / Follow-up Notes:
               </p>
               <p className="text-slate-700">
-                {bundle?.checklistSession?.follow_up_notes ||
-                  bundle?.checklistSession?.notes ||
-                  "—"}
+                {bundle?.checklistSession?.follow_up_notes || "—"}
               </p>
               <p className="text-[10px] text-slate-500 pt-1 border-t border-slate-200">
                 Keterangan / Legend:{" "}
@@ -1034,12 +1033,9 @@ export default function OfficialReportPrint({
                 <p className="font-bold text-amber-900">
                   Doa dan Harapan Guru / Teacher&apos;s Prayers &amp; Hopes
                 </p>
-                <p className="text-slate-700 leading-relaxed">
-                  {report?.doa_harapan_id || "—"}
+                <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+                  {report?.teacher_prayers || "—"}
                 </p>
-                {report?.doa_harapan_en && (
-                  <p className="text-slate-500 italic">{report.doa_harapan_en}</p>
-                )}
               </div>
 
               <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5">
@@ -1076,7 +1072,7 @@ export default function OfficialReportPrint({
                         )}
                       </div>
                       <p className="p-2 text-[11px] font-medium text-slate-700 truncate">
-                        {p.title || p.caption_id || "Kegiatan"}
+                        {p.title || "Kegiatan"}
                       </p>
                     </div>
                   ))}

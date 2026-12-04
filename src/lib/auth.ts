@@ -123,3 +123,7 @@ export async function isAdmin(userId: string): Promise<boolean> {
   const roles = await fetchUserRoles(userId);
   return roles.includes("admin") || roles.includes("admin_tk");
 }
+
+export async function loginAdmin(email: string, password: string) {
+  return loginStaffWithEmail(email, password);
+}
