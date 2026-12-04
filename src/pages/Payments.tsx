@@ -221,7 +221,7 @@ export default function Payments() {
           ? "Data disimpan & WhatsApp admin telah dibuka otomatis." 
           : "Data disimpan. Mohon klik tombol di samping untuk kirim WA ke admin.",
         action: (
-          <Button size="sm" variant="outline" className="bg-emerald-600 text-white hover:bg-emerald-700 border-none h-8 shadow-md" onClick={() => window.open(waUrl, "_blank")}>
+          <Button size="sm" variant="outline" className="bg-teal-600 text-white hover:bg-teal-700 border-none h-8 shadow-md" onClick={() => window.open(waUrl, "_blank")}>
             Kirim WhatsApp
           </Button>
         )
@@ -242,7 +242,7 @@ export default function Payments() {
   };
 
   if (authLoading) {
-    return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600" /></div>;
+    return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600" /></div>;
   }
 
   return (
@@ -253,9 +253,9 @@ export default function Payments() {
             <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")} className="p-0 h-10 w-10 rounded-full hover:bg-gray-100 transition-colors">
               <ArrowLeft className="h-5 w-5 text-gray-600" />
             </Button>
-            <h1 className="text-xl font-bold text-emerald-900">Sistem PPDB GenQuPa</h1>
+            <h1 className="text-xl font-bold text-teal-900">Sistem PPDB GenQuPa</h1>
           </div>
-          <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")} className="hidden sm:flex items-center gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+          <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")} className="hidden sm:flex items-center gap-2 border-teal-200 text-teal-700 hover:bg-teal-50">
             <LayoutDashboard className="h-4 w-4" />
             Dashboard Utama
           </Button>
@@ -265,12 +265,12 @@ export default function Payments() {
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         <Tabs defaultValue="form" className="space-y-6">
           <div className="flex items-center justify-center">
-            <TabsList className="bg-white border border-emerald-100 p-1 rounded-full shadow-sm w-full max-w-md h-12">
-              <TabsTrigger value="form" className="rounded-full data-[state=active]:bg-emerald-600 data-[state=active]:text-white transition-all duration-300 gap-2 h-10 flex-1">
+            <TabsList className="bg-white border border-teal-100 p-1 rounded-full shadow-sm w-full max-w-md h-12">
+              <TabsTrigger value="form" className="rounded-full data-[state=active]:bg-teal-600 data-[state=active]:text-white transition-all duration-300 gap-2 h-10 flex-1">
                 <Upload className="h-4 w-4" />
                 Form Konfirmasi
               </TabsTrigger>
-              <TabsTrigger value="history" className="rounded-full data-[state=active]:bg-emerald-600 data-[state=active]:text-white transition-all duration-300 gap-2 h-10 flex-1">
+              <TabsTrigger value="history" className="rounded-full data-[state=active]:bg-teal-600 data-[state=active]:text-white transition-all duration-300 gap-2 h-10 flex-1">
                 <FileText className="h-4 w-4" />
                 Riwayat Saya
               </TabsTrigger>
@@ -278,13 +278,13 @@ export default function Payments() {
           </div>
 
           <TabsContent value="form">
-            <Card className="border-none shadow-xl shadow-emerald-900/5 overflow-hidden">
-              <CardHeader className="bg-emerald-600 text-white p-6">
+            <Card className="border-none shadow-xl shadow-teal-900/5 overflow-hidden">
+              <CardHeader className="bg-teal-600 text-white p-6">
                 <CardTitle className="text-2xl flex items-center gap-3">
                   <Landmark className="h-7 w-7" />
                   Konfirmasi Pembayaran
                 </CardTitle>
-                <CardDescription className="text-emerald-50 text-base opacity-90 leading-relaxed">
+                <CardDescription className="text-teal-50 text-base opacity-90 leading-relaxed">
                   Unggah bukti transfer untuk mempercepat proses verifikasi pendaftaran ananda.
                 </CardDescription>
               </CardHeader>
@@ -294,16 +294,16 @@ export default function Payments() {
                     <div className="space-y-6">
                       <div className="space-y-2">
                         <Label htmlFor="child" className="text-gray-700 font-semibold flex items-center gap-2">
-                          <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                          <span className="w-1.5 h-1.5 bg-teal-500 rounded-full"></span>
                           Untuk Siswa
                         </Label>
                         <Select value={formData.child_id} onValueChange={(v) => setFormData({ ...formData, child_id: v })}>
-                          <SelectTrigger className="border-emerald-100 focus:ring-emerald-500 rounded-xl h-12 bg-white transition-all shadow-sm">
+                          <SelectTrigger className="border-teal-100 focus:ring-teal-500 rounded-xl h-12 bg-white transition-all shadow-sm">
                             <SelectValue placeholder="Pilih Anak" />
                           </SelectTrigger>
-                          <SelectContent className="rounded-xl border-emerald-100">
+                          <SelectContent className="rounded-xl border-teal-100">
                             {children.map((c) => (
-                              <SelectItem key={c.id} value={c.id} className="focus:bg-emerald-50 focus:text-emerald-900 cursor-pointer">
+                              <SelectItem key={c.id} value={c.id} className="focus:bg-teal-50 focus:text-teal-900 cursor-pointer">
                                 {c.full_name}
                               </SelectItem>
                             ))}
@@ -313,16 +313,16 @@ export default function Payments() {
 
                       <div className="space-y-2">
                         <Label htmlFor="category" className="text-gray-700 font-semibold flex items-center gap-2">
-                          <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                          <span className="w-1.5 h-1.5 bg-teal-500 rounded-full"></span>
                           Kategori Pembayaran
                         </Label>
                         <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
-                          <SelectTrigger className="border-emerald-100 focus:ring-emerald-500 rounded-xl h-12 bg-white transition-all shadow-sm">
+                          <SelectTrigger className="border-teal-100 focus:ring-teal-500 rounded-xl h-12 bg-white transition-all shadow-sm">
                             <SelectValue placeholder="Pilih Kategori" />
                           </SelectTrigger>
-                          <SelectContent className="rounded-xl border-emerald-100">
+                          <SelectContent className="rounded-xl border-teal-100">
                             {PAYMENT_CATEGORIES.map((cat) => (
-                              <SelectItem key={cat} value={cat} className="focus:bg-emerald-50 focus:text-emerald-900 cursor-pointer">{cat}</SelectItem>
+                              <SelectItem key={cat} value={cat} className="focus:bg-teal-50 focus:text-teal-900 cursor-pointer">{cat}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -330,18 +330,18 @@ export default function Payments() {
 
                       <div className="space-y-2">
                         <Label htmlFor="amount" className="text-gray-700 font-semibold flex items-center gap-2">
-                          <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                          <span className="w-1.5 h-1.5 bg-teal-500 rounded-full"></span>
                           Nominal Pembayaran
                         </Label>
                         <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-emerald-700 text-lg">Rp</span>
+                          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-teal-700 text-lg">Rp</span>
                           <Input
                             id="amount"
                             type="text"
                             value={displayAmount}
                             onChange={handleAmountChange}
                             placeholder="0"
-                            className="pl-12 border-emerald-100 focus:ring-emerald-500 rounded-xl h-12 bg-white font-bold text-lg text-emerald-900 transition-all shadow-sm"
+                            className="pl-12 border-teal-100 focus:ring-teal-500 rounded-xl h-12 bg-white font-bold text-lg text-teal-900 transition-all shadow-sm"
                           />
                         </div>
                         <p className="text-xs text-muted-foreground italic px-1">Gunakan format angka saja (contoh: 200000)</p>
@@ -349,7 +349,7 @@ export default function Payments() {
 
                       <div className="space-y-2">
                         <Label htmlFor="description" className="text-gray-700 font-semibold flex items-center gap-2">
-                          <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                          <span className="w-1.5 h-1.5 bg-teal-500 rounded-full"></span>
                           Keterangan Tambahan
                         </Label>
                         <Textarea
@@ -357,31 +357,31 @@ export default function Payments() {
                           value={formData.description}
                           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                           placeholder="Contoh: Pembayaran SPP bulan Juli 2024"
-                          className="border-emerald-100 focus:ring-emerald-500 rounded-xl min-h-[100px] bg-white transition-all shadow-sm"
+                          className="border-teal-100 focus:ring-teal-500 rounded-xl min-h-[100px] bg-white transition-all shadow-sm"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-4">
                       <Label className="text-gray-700 font-semibold flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                        <span className="w-1.5 h-1.5 bg-teal-500 rounded-full"></span>
                         Unggah Bukti Transfer
                       </Label>
-                      <div className="relative aspect-[4/5] w-full border-2 border-dashed border-emerald-200 rounded-2xl flex flex-col items-center justify-center bg-emerald-50/10 hover:bg-emerald-50/20 transition-all cursor-pointer group shadow-inner">
+                      <div className="relative aspect-[4/5] w-full border-2 border-dashed border-teal-200 rounded-2xl flex flex-col items-center justify-center bg-teal-50/10 hover:bg-teal-50/20 transition-all cursor-pointer group shadow-inner">
                         {previewUrl ? (
                           <>
                             <img src={previewUrl} alt="Preview" className="absolute inset-0 w-full h-full object-contain p-4 drop-shadow-xl" />
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity rounded-2xl">
-                              <p className="text-white text-sm font-medium bg-emerald-600 px-4 py-2 rounded-full shadow-lg">Ganti Foto</p>
+                              <p className="text-white text-sm font-medium bg-teal-600 px-4 py-2 rounded-full shadow-lg">Ganti Foto</p>
                             </div>
                           </>
                         ) : (
                           <div className="text-center p-6 space-y-4">
                             <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto shadow-md group-hover:scale-110 transition-transform">
-                              <Upload className="h-10 w-10 text-emerald-500" />
+                              <Upload className="h-10 w-10 text-teal-500" />
                             </div>
                             <div>
-                              <p className="text-emerald-700 font-bold text-lg mb-1">Klik atau drop file bukti transfer</p>
+                              <p className="text-teal-700 font-bold text-lg mb-1">Klik atau drop file bukti transfer</p>
                               <p className="text-gray-400 text-sm">Format: JPG, PNG (Maks 2MB)</p>
                             </div>
                           </div>
@@ -389,15 +389,15 @@ export default function Payments() {
                         <input type="file" className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" onChange={handleFileUpload} disabled={uploading} />
                         {uploading && (
                           <div className="absolute inset-0 bg-white/80 flex flex-col items-center justify-center rounded-2xl">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-emerald-600" />
-                            <p className="mt-4 font-bold text-emerald-800">Sedang Mengirim...</p>
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-teal-600" />
+                            <p className="mt-4 font-bold text-teal-800">Sedang Mengirim...</p>
                           </div>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  <Button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 py-7 text-xl font-bold shadow-xl shadow-emerald-500/20 rounded-2xl transition-all hover:translate-y-[-2px] active:scale-[0.98]" disabled={loading || uploading}>
+                  <Button type="submit" className="w-full bg-teal-600 hover:bg-teal-700 py-7 text-xl font-bold shadow-xl shadow-teal-500/20 rounded-2xl transition-all hover:translate-y-[-2px] active:scale-[0.98]" disabled={loading || uploading}>
                     {loading ? "Menyimpan Data..." : "Kirim Konfirmasi Pembayaran"}
                   </Button>
                 </form>
@@ -406,10 +406,10 @@ export default function Payments() {
           </TabsContent>
 
           <TabsContent value="history">
-            <Card className="border-none shadow-xl shadow-emerald-900/5">
+            <Card className="border-none shadow-xl shadow-teal-900/5">
               <CardHeader className="p-6 border-b">
                 <CardTitle className="text-xl flex items-center gap-3">
-                  <FileText className="h-6 w-6 text-emerald-600" />
+                  <FileText className="h-6 w-6 text-teal-600" />
                   Riwayat Pembayaran Anda
                 </CardTitle>
                 <CardDescription>Daftar seluruh pembayaran yang telah Anda laporkan melalui sistem.</CardDescription>
@@ -436,20 +436,20 @@ export default function Payments() {
                       </TableRow>
                     ) : (
                       payments.map((p) => (
-                        <TableRow key={p.id} className="hover:bg-emerald-50/30 transition-colors">
+                        <TableRow key={p.id} className="hover:bg-teal-50/30 transition-colors">
                           <TableCell className="text-xs font-mono text-gray-500">
                             {new Date(p.created_at).toLocaleDateString("id-ID", { day: 'numeric', month: 'short', year: 'numeric' })}
                           </TableCell>
                           <TableCell className="font-bold text-gray-800">{p.children?.full_name || "Ananda"}</TableCell>
                           <TableCell className="text-sm font-medium">{p.category}</TableCell>
-                          <TableCell className="font-bold text-emerald-700">Rp {p.amount.toLocaleString("id-ID")}</TableCell>
+                          <TableCell className="font-bold text-teal-700">Rp {p.amount.toLocaleString("id-ID")}</TableCell>
                           <TableCell>
                             {p.status === "pending" || !p.status ? (
                               <Badge variant="outline" className="text-amber-600 bg-amber-50 gap-1.5 border-amber-200 py-1 px-3 uppercase font-bold text-[10px]">
                                 <Clock className="h-3 w-3" /> AWAITING
                               </Badge>
                             ) : p.status === "verified" ? (
-                              <Badge variant="outline" className="text-emerald-700 bg-emerald-50 gap-1.5 border-emerald-200 py-1 px-3 uppercase font-bold text-[10px]">
+                              <Badge variant="outline" className="text-teal-700 bg-teal-50 gap-1.5 border-teal-200 py-1 px-3 uppercase font-bold text-[10px]">
                                 <CheckCircle2 className="h-3 w-3" /> VALIDATED
                               </Badge>
                             ) : (

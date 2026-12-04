@@ -420,7 +420,7 @@ export default function ApplicantList() {
     }, 0),
   };
 
-  const inputClass = "w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white";
+  const inputClass = "w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white";
 
   return (
     <div className="space-y-6">
@@ -433,7 +433,7 @@ export default function ApplicantList() {
         <h2 className="text-xl font-bold text-foreground">Daftar Pendaftar</h2>
         <p className="text-sm text-muted-foreground">Kelola dan verifikasi pendaftaran siswa baru</p>
       </div>
-      <Button onClick={exportToCSV} variant="outline" className="flex items-center gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+      <Button onClick={exportToCSV} variant="outline" className="flex items-center gap-2 border-teal-200 text-teal-700 hover:bg-teal-50">
         <Download className="h-4 w-4" />
         📥 Export CSV
       </Button>
@@ -443,7 +443,7 @@ export default function ApplicantList() {
         <Card><CardContent className="p-4 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-accent flex items-center justify-center"><Users className="h-5 w-5 text-primary" /></div><div><p className="text-2xl font-bold">{counts.total}</p><p className="text-xs text-muted-foreground">Total</p></div></CardContent></Card>
         <Card><CardContent className="p-4 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center"><GraduationCap className="h-5 w-5 text-blue-600" /></div><div><p className="text-2xl font-bold">{counts.tka}</p><p className="text-xs text-muted-foreground">TK-A</p></div></CardContent></Card>
         <Card><CardContent className="p-4 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-purple-50 flex items-center justify-center"><GraduationCap className="h-5 w-5 text-purple-600" /></div><div><p className="text-2xl font-bold">{counts.tkb}</p><p className="text-xs text-muted-foreground">TK-B</p></div></CardContent></Card>
-        <Card><CardContent className="p-4 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center"><Wallet className="h-5 w-5 text-emerald-600" /></div><div><p className="text-lg font-bold">Rp {counts.totalIncome.toLocaleString()}</p><p className="text-xs text-muted-foreground">Total Dana</p></div></CardContent></Card>
+        <Card><CardContent className="p-4 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-teal-50 flex items-center justify-center"><Wallet className="h-5 w-5 text-teal-600" /></div><div><p className="text-lg font-bold">Rp {counts.totalIncome.toLocaleString()}</p><p className="text-xs text-muted-foreground">Total Dana</p></div></CardContent></Card>
         <Card><CardContent className="p-4 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-secondary/20 flex items-center justify-center"><Clock className="h-5 w-5 text-secondary" /></div><div><p className="text-2xl font-bold">{counts.pending}</p><p className="text-xs text-muted-foreground">Menunggu</p></div></CardContent></Card>
         <Card><CardContent className="p-4 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center"><CheckCircle className="h-5 w-5 text-primary" /></div><div><p className="text-2xl font-bold">{counts.verified}</p><p className="text-xs text-muted-foreground">Verifikasi</p></div></CardContent></Card>
         <Card><CardContent className="p-4 flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center"><XCircle className="h-5 w-5 text-destructive" /></div><div><p className="text-2xl font-bold">{counts.rejected}</p><p className="text-xs text-muted-foreground">Ditolak</p></div></CardContent></Card>
@@ -497,7 +497,7 @@ export default function ApplicantList() {
                       {/* KOLOM: NAMA ANAK */}
                       <TableCell className="whitespace-nowrap">
                         <div className="leading-tight">
-                          <p className="text-sm font-medium text-emerald-950">{applicant.full_name}</p>
+                          <p className="text-sm font-medium text-teal-950">{applicant.full_name}</p>
                           <p className="text-[11px] text-muted-foreground mt-1">
                             {applicant.gender === 'male' ? 'Laki-laki' : applicant.gender === 'female' ? 'Perempuan' : applicant.gender}
                             {applicant.birth_date ? `, ${getAgeStr(applicant.birth_date)}` : ''}
@@ -544,7 +544,7 @@ export default function ApplicantList() {
                           if (!phone) return <span className="text-muted-foreground">-</span>;
                           const waLink = `https://wa.me/${formatPhoneForWA(phone)}`;
                           return (
-                            <a href={waLink} target="_blank" rel="noopener noreferrer" className="text-emerald-600 hover:text-emerald-800 hover:underline flex items-center gap-1 w-fit">
+                            <a href={waLink} target="_blank" rel="noopener noreferrer" className="text-teal-600 hover:text-teal-800 hover:underline flex items-center gap-1 w-fit">
                               {phone} <ExternalLink className="w-3 h-3" />
                             </a>
                           );
@@ -580,7 +580,7 @@ export default function ApplicantList() {
                             title={isPaymentVerified ? "Pembayaran Lunas & Terverifikasi" : hasPayment ? "Menunggu Verifikasi Admin" : "Input Bayar (WA)"} 
                             className={`h-8 w-8 p-0 shrink-0 transition-colors ${
                               isPaymentVerified 
-                                ? "bg-emerald-600 hover:bg-emerald-700 text-white border-none" 
+                                ? "bg-teal-600 hover:bg-teal-700 text-white border-none" 
                                 : hasPayment 
                                   ? "bg-amber-500 hover:bg-amber-600 text-white border-none" 
                                   : "text-indigo-600 border-indigo-200 hover:bg-indigo-50"
@@ -628,7 +628,7 @@ export default function ApplicantList() {
                             title={isTagihanSent ? "Pesan Tagihan WA Sudah Dikirim" : "Kirim Tagihan WA"} 
                             className={`h-8 px-2 gap-1 shrink-0 transition-colors ${
                               isTagihanSent 
-                                ? "bg-emerald-600 hover:bg-emerald-700 text-white border-none" 
+                                ? "bg-teal-600 hover:bg-teal-700 text-white border-none" 
                                 : "text-amber-600 border-amber-200 hover:bg-amber-50"
                             }`} 
                             onClick={() => sendWAMessage(applicant, "tagihan")}
@@ -643,8 +643,8 @@ export default function ApplicantList() {
                             title={isLulusSent ? "Pesan Kelulusan WA Sudah Dikirim" : "Kirim Kelulusan WA"} 
                             className={`h-8 px-2 gap-1 shrink-0 transition-colors ${
                               isLulusSent 
-                                ? "bg-emerald-600 hover:bg-emerald-700 text-white border-none" 
-                                : "text-emerald-600 border-emerald-200 hover:bg-emerald-50"
+                                ? "bg-teal-600 hover:bg-teal-700 text-white border-none" 
+                                : "text-teal-600 border-teal-200 hover:bg-teal-50"
                             }`} 
                             onClick={() => sendWAMessage(applicant, "penerimaan")}
                           >
@@ -727,7 +727,7 @@ export default function ApplicantList() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-gray-50 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
             <div className="p-5 border-b bg-white flex items-center justify-between">
-              <h3 className="text-xl font-bold text-emerald-800 flex items-center gap-2">
+              <h3 className="text-xl font-bold text-teal-800 flex items-center gap-2">
                 <Edit className="w-5 h-5" /> Detail & Edit Data Pendaftar
               </h3>
               <button onClick={() => setIsEditModalOpen(false)} className="text-gray-400 hover:text-red-500">
@@ -738,16 +738,16 @@ export default function ApplicantList() {
             <div className="p-6 overflow-y-auto space-y-6">
               
               {/* Seksi Dokumen Upload */}
-              <div className="bg-emerald-50 p-5 rounded-xl border border-emerald-100 shadow-sm">
-                <h4 className="font-bold text-emerald-800 mb-4 border-b border-emerald-200 pb-2 flex items-center gap-2">
+              <div className="bg-teal-50 p-5 rounded-xl border border-teal-100 shadow-sm">
+                <h4 className="font-bold text-teal-800 mb-4 border-b border-teal-200 pb-2 flex items-center gap-2">
                   <FileText className="w-4 h-4" /> Dokumen Lampiran (Bukti)
                 </h4>
                 <div className="flex flex-wrap gap-3">
-                  {editData.foto ? <a href={editData.foto} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-emerald-700 text-sm font-bold border hover:bg-emerald-100 flex items-center gap-2">Pas Foto <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">Foto ❌</span>}
-                  {editData.kk ? <a href={editData.kk} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-emerald-700 text-sm font-bold border hover:bg-emerald-100 flex items-center gap-2">Kartu Keluarga <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">KK ❌</span>}
-                  {editData.akte ? <a href={editData.akte} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-emerald-700 text-sm font-bold border hover:bg-emerald-100 flex items-center gap-2">Akte Lahir <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">Akte ❌</span>}
-                  {editData.ktp_ayah ? <a href={editData.ktp_ayah} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-emerald-700 text-sm font-bold border hover:bg-emerald-100 flex items-center gap-2">KTP Ayah <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">KTP Ayah ❌</span>}
-                  {editData.ktp_ibu ? <a href={editData.ktp_ibu} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-emerald-700 text-sm font-bold border hover:bg-emerald-100 flex items-center gap-2">KTP Ibu <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">KTP Ibu ❌</span>}
+                  {editData.foto ? <a href={editData.foto} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-teal-700 text-sm font-bold border hover:bg-teal-100 flex items-center gap-2">Pas Foto <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">Foto ❌</span>}
+                  {editData.kk ? <a href={editData.kk} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-teal-700 text-sm font-bold border hover:bg-teal-100 flex items-center gap-2">Kartu Keluarga <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">KK ❌</span>}
+                  {editData.akte ? <a href={editData.akte} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-teal-700 text-sm font-bold border hover:bg-teal-100 flex items-center gap-2">Akte Lahir <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">Akte ❌</span>}
+                  {editData.ktp_ayah ? <a href={editData.ktp_ayah} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-teal-700 text-sm font-bold border hover:bg-teal-100 flex items-center gap-2">KTP Ayah <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">KTP Ayah ❌</span>}
+                  {editData.ktp_ibu ? <a href={editData.ktp_ibu} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white rounded-lg shadow text-teal-700 text-sm font-bold border hover:bg-teal-100 flex items-center gap-2">KTP Ibu <ExternalLink className="w-3 h-3"/></a> : <span className="text-sm text-gray-400 border px-3 py-1 rounded">KTP Ibu ❌</span>}
                 </div>
               </div>
 
@@ -798,7 +798,7 @@ export default function ApplicantList() {
 
             <div className="p-4 border-t bg-gray-50 flex justify-end gap-3 rounded-b-2xl">
               <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>Tutup</Button>
-              <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8" onClick={handleSaveEdit} disabled={savingEdit}>
+              <Button className="bg-teal-600 hover:bg-teal-700 text-white font-bold px-8" onClick={handleSaveEdit} disabled={savingEdit}>
                 {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
               </Button>
             </div>

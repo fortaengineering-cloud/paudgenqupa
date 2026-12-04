@@ -1,0 +1,1276 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { Loader2, Plus, Printer, Save, Trash2 } from "lucide-react";
+import {
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+} from "recharts";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import { BilingualHeading } from "@/components/shared/BilingualHeading";
+import { StudentAvatar } from "@/components/shared/StudentAvatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  GROOMING_STATUS_META,
+  ISLAMIC_STAGE_META,
+  MASTERY_STAGE_META,
+  MULTIPLE_INTELLIGENCES_META,
+  type AssessmentIndicator,
+  type GroomingRecord,
+  type GroomingStatus,
+  type IslamicStage,
+  type MasteryStage,
+  type MultipleIntelligencesScores,
+  type ReportStatus,
+  type ReportTerm,
+  type SchoolClass,
+  type Student,
+  type StudentAnthropometry,
+  type StudentPortfolio,
+} from "@/types/database";
+
+const ISLAMIC_STAGES: IslamicStage[] = [
+  "listening",
+  "imitating",
+  "practicing",
+  "daily_habit",
+];
+
+const MASTERY_STAGES: MasteryStage[] = [
+  "needs_guidance",
+  "willing_to_try",
+  "self_initiated",
+];
+
+const GROOMING_OPTIONS: GroomingStatus[] = [
+  "well_maintained",
+  "fair",
+  "needs_attention",
+];
+
+const DEFAULT_GROOMING: GroomingRecord = {
+  hair: "well_maintained",
+  ears: "well_maintained",
+  nails: "well_maintained",
+  teeth: "well_maintained",
+};
+
+const DEFAULT_INTELLIGENCES: MultipleIntelligencesScores = {
+  linguistic: 3,
+  logical_mathematical: 3,
+  visual_spatial: 3,
+  kinesthetic: 3,
+  musical: 3,
+  interpersonal: 3,
+  intrapersonal: 3,
+  naturalist: 3,
+};
+
+function groupBySubCategory(items: AssessmentIndicator[]) {
+  const groups = new Map<string, AssessmentIndicator[]>();
+  for (const item of items) {
+    const key = item.sub_category || "umum";
+    const list = groups.get(key) ?? [];
+    list.push(item);
+    groups.set(key, list);
+  }
+  return Array.from(groups.entries());
+}
+
+export default function TeacherReportFormPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [selectedTermId, setSelectedTermId] = useState("");
+  const [selectedClassId, setSelectedClassId] = useState("all");
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [publishReport, setPublishReport] = useState(false);
+
+  const [attendance, setAttendance] = useState({
+    present: 0,
+    sick: 0,
+    permission: 0,
+    absent: 0,
+  });
+  const [grooming, setGrooming] = useState<GroomingRecord>(DEFAULT_GROOMING);
+  const [healthNotes, setHealthNotes] = useState("");
+
+  const [newAnthro, setNewAnthro] = useState({
+    measured_at: new Date().toISOString().slice(0, 10),
+    weight_kg: "",
+    height_cm: "",
+    head_circumference_cm: "",
+    custom_label: "",
+    custom_value: "",
+  });
+
+  const [scores, setScores] = useState<
+    Record<string, { score: string; narrative_id: string; narrative_en: string }>
+  >({});
+
+  const [islamicNotes, setIslamicNotes] = useState("");
+  const [lifeSkillNotes, setLifeSkillNotes] = useState("");
+  const [holisticNotes, setHolisticNotes] = useState("");
+  const [intelligences, setIntelligences] =
+    useState<MultipleIntelligencesScores>(DEFAULT_INTELLIGENCES);
+
+  const [doaHarapanId, setDoaHarapanId] = useState("");
+  const [doaHarapanEn, setDoaHarapanEn] = useState("");
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+
+  const { data: setupData } = useQuery({
+    queryKey: ["report-form-setup"],
+    queryFn: async () => {
+      const [termsRes, classesRes, studentsRes, enrollmentsRes, indicatorsRes] =
+        await Promise.all([
+          supabase.from("report_terms").select("*").order("created_at", { ascending: false }),
+          supabase.from("classes").select("*").order("name", { ascending: true }),
+          supabase
+            .from("students")
+            .select("*")
+            .eq("status", "active")
+            .order("full_name", { ascending: true }),
+          supabase.from("enrollments").select("student_id, class_id").eq("status", "active"),
+          supabase
+            .from("assessment_indicators")
+            .select("*")
+            .in("category", ["islamic", "life_skill", "holistic"])
+            .eq("is_active", true)
+            .order("sort_order", { ascending: true }),
+        ]);
+
+      return {
+        terms: (termsRes.data ?? []) as ReportTerm[],
+        classes: (classesRes.data ?? []) as SchoolClass[],
+        students: (studentsRes.data ?? []) as Student[],
+        enrollments: enrollmentsRes.data ?? [],
+        indicators: (indicatorsRes.data ?? []) as AssessmentIndicator[],
+      };
+    },
+  });
+
+  useEffect(() => {
+    if (!selectedTermId && setupData?.terms.length) {
+      const active = setupData.terms.find((t) => t.is_active) ?? setupData.terms[0];
+      setSelectedTermId(active.id);
+    }
+  }, [setupData, selectedTermId]);
+
+  const filteredStudents = (setupData?.students ?? []).filter((s) => {
+    if (selectedClassId === "all") return true;
+    return (setupData?.enrollments ?? []).some(
+      (e) => e.student_id === s.id && e.class_id === selectedClassId
+    );
+  });
+
+  useEffect(() => {
+    if (
+      filteredStudents.length > 0 &&
+      !filteredStudents.some((s) => s.id === selectedStudentId)
+    ) {
+      setSelectedStudentId(filteredStudents[0].id);
+    }
+  }, [filteredStudents, selectedStudentId]);
+
+  const selectedStudent =
+    filteredStudents.find((s) => s.id === selectedStudentId) ?? null;
+
+  const { data: reportBundle } = useQuery({
+    queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
+    enabled: Boolean(selectedStudentId && selectedTermId),
+    queryFn: async () => {
+      const [reportRes, anthroRes, portfolioRes] = await Promise.all([
+        supabase
+          .from("student_reports")
+          .select("*")
+          .eq("student_id", selectedStudentId)
+          .eq("report_term_id", selectedTermId)
+          .maybeSingle(),
+        supabase
+          .from("student_anthropometry")
+          .select("*")
+          .eq("student_id", selectedStudentId)
+          .order("measured_at", { ascending: false }),
+        supabase
+          .from("student_portfolios")
+          .select("*")
+          .eq("student_id", selectedStudentId)
+          .order("created_at", { ascending: false }),
+      ]);
+
+      let reportScores: Array<{
+        indicator_id: string;
+        score: string;
+        narrative_id: string | null;
+        narrative_en: string | null;
+      }> = [];
+
+      if (reportRes.data) {
+        const { data: scoreRows } = await supabase
+          .from("student_report_scores")
+          .select("*")
+          .eq("report_id", reportRes.data.id);
+        reportScores = scoreRows ?? [];
+      }
+
+      return {
+        report: reportRes.data,
+        anthroList: (anthroRes.data ?? []) as StudentAnthropometry[],
+        portfolios: (portfolioRes.data ?? []) as StudentPortfolio[],
+        scores: reportScores,
+      };
+    },
+  });
+
+  useEffect(() => {
+    const r = reportBundle?.report;
+    if (r) {
+      setPublishReport(r.status === "published");
+      setAttendance({
+        present: r.attendance_present ?? 0,
+        sick: r.attendance_sick ?? 0,
+        permission: r.attendance_permission ?? 0,
+        absent: r.attendance_absent ?? 0,
+      });
+      setGrooming(
+        (r.grooming_status as unknown as GroomingRecord) ?? DEFAULT_GROOMING
+      );
+      setHealthNotes(r.health_notes ?? "");
+      setIslamicNotes(r.islamic_notes ?? "");
+      setLifeSkillNotes(r.life_skill_notes ?? "");
+      setHolisticNotes(r.holistic_notes ?? "");
+      setIntelligences(
+        (r.multiple_intelligences as unknown as MultipleIntelligencesScores) ??
+          DEFAULT_INTELLIGENCES
+      );
+      setDoaHarapanId(r.doa_harapan_id ?? "");
+      setDoaHarapanEn(r.doa_harapan_en ?? "");
+    } else {
+      setPublishReport(false);
+      setAttendance({ present: 0, sick: 0, permission: 0, absent: 0 });
+      setGrooming(DEFAULT_GROOMING);
+      setHealthNotes("");
+      setIslamicNotes("");
+      setLifeSkillNotes("");
+      setHolisticNotes("");
+      setIntelligences(DEFAULT_INTELLIGENCES);
+      setDoaHarapanId("");
+      setDoaHarapanEn("");
+    }
+
+    const scoreMap: Record<
+      string,
+      { score: string; narrative_id: string; narrative_en: string }
+    > = {};
+    for (const s of reportBundle?.scores ?? []) {
+      scoreMap[s.indicator_id] = {
+        score: s.score,
+        narrative_id: s.narrative_id ?? "",
+        narrative_en: s.narrative_en ?? "",
+      };
+    }
+    setScores(scoreMap);
+  }, [reportBundle]);
+
+  useEffect(() => {
+    let active = true;
+    const loadUrls = async () => {
+      const list = reportBundle?.portfolios ?? [];
+      const next: Record<string, string> = {};
+      for (const p of list) {
+        const { data } = await supabase.storage
+          .from("student-portfolios")
+          .createSignedUrl(p.storage_path, 3600);
+        if (data?.signedUrl) next[p.id] = data.signedUrl;
+      }
+      if (active) setSignedUrls(next);
+    };
+    if ((reportBundle?.portfolios ?? []).length > 0) loadUrls();
+    else setSignedUrls({});
+    return () => {
+      active = false;
+    };
+  }, [reportBundle?.portfolios]);
+
+  const addAnthroMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedStudentId) throw new Error("Pilih siswa terlebih dahulu.");
+      const customMetrics =
+        newAnthro.custom_label.trim() && newAnthro.custom_value.trim()
+          ? { [newAnthro.custom_label.trim()]: newAnthro.custom_value.trim() }
+          : null;
+
+      const { error } = await supabase.from("student_anthropometry").insert({
+        student_id: selectedStudentId,
+        report_term_id: selectedTermId || null,
+        measured_at: newAnthro.measured_at,
+        weight_kg: newAnthro.weight_kg ? Number(newAnthro.weight_kg) : null,
+        height_cm: newAnthro.height_cm ? Number(newAnthro.height_cm) : null,
+        head_circumference_cm: newAnthro.head_circumference_cm
+          ? Number(newAnthro.head_circumference_cm)
+          : null,
+        custom_metrics: customMetrics,
+        recorded_by: user?.id ?? null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
+      });
+      setNewAnthro((prev) => ({
+        ...prev,
+        weight_kg: "",
+        height_cm: "",
+        head_circumference_cm: "",
+        custom_label: "",
+        custom_value: "",
+      }));
+      toast({ title: "Pengukuran Ditambahkan / Measurement Added" });
+    },
+    onError: (e: Error) =>
+      toast({ title: "Gagal / Failed", description: e.message, variant: "destructive" }),
+  });
+
+  const deleteAnthroMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("student_anthropometry")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
+      });
+    },
+  });
+
+  const togglePortfolioReportMutation = useMutation({
+    mutationFn: async ({ id, next }: { id: string; next: boolean }) => {
+      const { error } = await supabase
+        .from("student_portfolios")
+        .update({ include_in_report: next })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
+      });
+    },
+  });
+
+  const saveReportMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedStudentId || !selectedTermId) {
+        throw new Error("Pilih semester dan siswa terlebih dahulu.");
+      }
+
+      const targetStatus: ReportStatus = publishReport ? "published" : "draft";
+      let reportId = reportBundle?.report?.id;
+
+      const reportPayload = {
+        student_id: selectedStudentId,
+        class_id: selectedClassId !== "all" ? selectedClassId : null,
+        report_term_id: selectedTermId,
+        teacher_id: user?.id ?? null,
+        status: targetStatus,
+        attendance_present: Number(attendance.present) || 0,
+        attendance_sick: Number(attendance.sick) || 0,
+        attendance_permission: Number(attendance.permission) || 0,
+        attendance_absent: Number(attendance.absent) || 0,
+        grooming_status: grooming as unknown as Record<string, string>,
+        health_notes: healthNotes.trim() || null,
+        islamic_notes: islamicNotes.trim() || null,
+        life_skill_notes: lifeSkillNotes.trim() || null,
+        holistic_notes: holisticNotes.trim() || null,
+        multiple_intelligences: intelligences as unknown as Record<string, number>,
+        doa_harapan_id: doaHarapanId.trim() || null,
+        doa_harapan_en: doaHarapanEn.trim() || null,
+        published_at:
+          targetStatus === "published" ? new Date().toISOString() : null,
+      };
+
+      if (reportId) {
+        const { error } = await supabase
+          .from("student_reports")
+          .update(reportPayload)
+          .eq("id", reportId);
+        if (error) throw error;
+        await supabase.from("student_report_scores").delete().eq("report_id", reportId);
+      } else {
+        const { data: created, error } = await supabase
+          .from("student_reports")
+          .insert(reportPayload)
+          .select("id")
+          .single();
+        if (error) throw error;
+        reportId = created.id;
+      }
+
+      const scoreRows = Object.entries(scores).map(([indicator_id, val]) => ({
+        report_id: reportId!,
+        indicator_id,
+        score: val.score,
+        narrative_id: val.narrative_id.trim() || null,
+        narrative_en: val.narrative_en.trim() || null,
+      }));
+
+      if (scoreRows.length > 0) {
+        const { error } = await supabase
+          .from("student_report_scores")
+          .insert(scoreRows);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
+      });
+      toast({
+        title: publishReport
+          ? "Rapor Diterbitkan / Report Published"
+          : "Draf Rapor Tersimpan / Report Draft Saved",
+      });
+    },
+    onError: (e: Error) => {
+      toast({
+        title: "Gagal menyimpan / Save failed",
+        description: e.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const radarData = MULTIPLE_INTELLIGENCES_META.map((m) => ({
+    subject: m.id,
+    score: intelligences[m.key],
+    fullMark: 5,
+  }));
+
+  const islamicGroups = groupBySubCategory(
+    (setupData?.indicators ?? []).filter((i) => i.category === "islamic")
+  );
+  const lifeSkillGroups = groupBySubCategory(
+    (setupData?.indicators ?? []).filter((i) => i.category === "life_skill")
+  );
+  const holisticGroups = groupBySubCategory(
+    (setupData?.indicators ?? []).filter((i) => i.category === "holistic")
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <BilingualHeading
+          idText="Penilaian Rapor Semester"
+          enText="Semester Report Assessment"
+          subtitleId="Input lengkap kehadiran, antropometri, keislaman, life skill, holistik & doa"
+          subtitleEn="Complete semester assessment & multiple intelligences"
+        />
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-teal-900/15">
+            <Label htmlFor="publish-toggle" className="text-xs font-semibold cursor-pointer">
+              Terbitkan Rapor / Publish
+            </Label>
+            <Switch
+              id="publish-toggle"
+              checked={publishReport}
+              onCheckedChange={setPublishReport}
+            />
+          </div>
+
+          <Button
+            asChild
+            variant="outline"
+            className="rounded-xl border-teal-200 bg-white text-teal-800"
+          >
+            <Link to={`/guru/rapor-preview/${selectedStudentId}`}>
+              <Printer className="h-4 w-4 mr-2" />
+              Pratinjau / Print
+            </Link>
+          </Button>
+
+          <Button
+            type="button"
+            onClick={() => saveReportMutation.mutate()}
+            disabled={saveReportMutation.isPending || !selectedStudentId}
+            className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
+          >
+            {saveReportMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Simpan Rapor / Save
+          </Button>
+        </div>
+      </div>
+
+      {/* Top Selection Bar */}
+      <Card className="montessori-card">
+        <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs">Semester / Report Term</Label>
+            <Select value={selectedTermId} onValueChange={setSelectedTermId}>
+              <SelectTrigger className="rounded-xl">
+                <SelectValue placeholder="Pilih semester..." />
+              </SelectTrigger>
+              <SelectContent>
+                {(setupData?.terms ?? []).map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Kelas / Class</Label>
+            <Select value={selectedClassId} onValueChange={setSelectedClassId}>
+              <SelectTrigger className="rounded-xl">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Kelas / All</SelectItem>
+                {(setupData?.classes ?? []).map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Siswa / Student</Label>
+            <Select value={selectedStudentId} onValueChange={setSelectedStudentId}>
+              <SelectTrigger className="rounded-xl">
+                <SelectValue placeholder="Pilih siswa..." />
+              </SelectTrigger>
+              <SelectContent>
+                {filteredStudents.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.full_name} ({s.nis})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 5 Tabs */}
+      <Tabs defaultValue="tab1">
+        <TabsList className="flex flex-wrap h-auto p-1 bg-[#EFEAE0] rounded-2xl gap-1">
+          <TabsTrigger value="tab1" className="rounded-xl py-2 px-3 text-xs font-semibold">
+            1. Identitas, Kehadiran &amp; Antropometri
+          </TabsTrigger>
+          <TabsTrigger value="tab2" className="rounded-xl py-2 px-3 text-xs font-semibold">
+            2. Keislaman / Islamic
+          </TabsTrigger>
+          <TabsTrigger value="tab3" className="rounded-xl py-2 px-3 text-xs font-semibold">
+            3. Praktik Life Skill
+          </TabsTrigger>
+          <TabsTrigger value="tab4" className="rounded-xl py-2 px-3 text-xs font-semibold">
+            4. Holistik &amp; Kecerdasan Majemuk
+          </TabsTrigger>
+          <TabsTrigger value="tab5" className="rounded-xl py-2 px-3 text-xs font-semibold">
+            5. Doa, Harapan &amp; Portofolio
+          </TabsTrigger>
+        </TabsList>
+
+        {/* TAB 1 */}
+        <TabsContent value="tab1" className="mt-4 space-y-5">
+          {selectedStudent && (
+            <Card className="montessori-card">
+              <CardContent className="p-4 flex items-center gap-4">
+                <StudentAvatar
+                  name={selectedStudent.full_name}
+                  photoUrl={selectedStudent.photo_url}
+                  size="lg"
+                />
+                <div>
+                  <p className="font-bold text-slate-900">{selectedStudent.full_name}</p>
+                  <p className="text-xs text-slate-500">
+                    NIS: {selectedStudent.nis} • {selectedStudent.gender} •{" "}
+                    {selectedStudent.birth_place || "—"},{" "}
+                    {selectedStudent.birth_date || "—"}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card className="montessori-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-bold text-slate-800">
+                Rekap Kehadiran / Attendance Summary (Hari / Days)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Hadir / Present</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={attendance.present}
+                  onChange={(e) =>
+                    setAttendance((a) => ({ ...a, present: Number(e.target.value) || 0 }))
+                  }
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Sakit / Sick</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={attendance.sick}
+                  onChange={(e) =>
+                    setAttendance((a) => ({ ...a, sick: Number(e.target.value) || 0 }))
+                  }
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Izin / Permission</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={attendance.permission}
+                  onChange={(e) =>
+                    setAttendance((a) => ({
+                      ...a,
+                      permission: Number(e.target.value) || 0,
+                    }))
+                  }
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Tanpa Ket. / Absent</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={attendance.absent}
+                  onChange={(e) =>
+                    setAttendance((a) => ({ ...a, absent: Number(e.target.value) || 0 }))
+                  }
+                  className="rounded-xl"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Grooming Status Pills */}
+          <Card className="montessori-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-bold text-slate-800">
+                Kebersihan &amp; Kerapian Diri / Grooming Status
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(
+                [
+                  { key: "hair", label: "Rambut / Hair" },
+                  { key: "ears", label: "Telinga / Ears" },
+                  { key: "nails", label: "Kuku / Nails" },
+                  { key: "teeth", label: "Gigi / Teeth" },
+                ] as const
+              ).map((item) => (
+                <div
+                  key={item.key}
+                  className="p-3 rounded-xl border border-slate-200/80 bg-[#FAF8F3] space-y-2"
+                >
+                  <p className="text-xs font-bold text-slate-800">{item.label}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {GROOMING_OPTIONS.map((opt) => {
+                      const meta = GROOMING_STATUS_META[opt];
+                      const active = grooming[item.key] === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() =>
+                            setGrooming((g) => ({ ...g, [item.key]: opt }))
+                          }
+                          className={cn(
+                            "px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all",
+                            active
+                              ? meta.activeClass
+                              : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
+                          )}
+                        >
+                          {meta.id} / {meta.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          {/* Dynamic Anthropometry Table + Form */}
+          <Card className="montessori-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-bold text-slate-800">
+                Riwayat Antropometri &amp; Kesehatan / Anthropometry &amp; Health Notes
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end p-3.5 rounded-xl bg-[#FAF8F3] border border-slate-200/70">
+                <div className="space-y-1">
+                  <Label className="text-[11px]">Tanggal / Date</Label>
+                  <Input
+                    type="date"
+                    value={newAnthro.measured_at}
+                    onChange={(e) =>
+                      setNewAnthro((a) => ({ ...a, measured_at: e.target.value }))
+                    }
+                    className="rounded-xl bg-white text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px]">BB (kg) / Weight</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    placeholder="16.5"
+                    value={newAnthro.weight_kg}
+                    onChange={(e) =>
+                      setNewAnthro((a) => ({ ...a, weight_kg: e.target.value }))
+                    }
+                    className="rounded-xl bg-white text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px]">TB (cm) / Height</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    placeholder="105.0"
+                    value={newAnthro.height_cm}
+                    onChange={(e) =>
+                      setNewAnthro((a) => ({ ...a, height_cm: e.target.value }))
+                    }
+                    className="rounded-xl bg-white text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px]">LK (cm) / Head</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    placeholder="49.5"
+                    value={newAnthro.head_circumference_cm}
+                    onChange={(e) =>
+                      setNewAnthro((a) => ({
+                        ...a,
+                        head_circumference_cm: e.target.value,
+                      }))
+                    }
+                    className="rounded-xl bg-white text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px]">Metrik Lain / Custom</Label>
+                  <Input
+                    placeholder="LILA: 16 cm"
+                    value={
+                      newAnthro.custom_label
+                        ? `${newAnthro.custom_label}:${newAnthro.custom_value}`
+                        : ""
+                    }
+                    onChange={(e) => {
+                      const [lbl, val] = e.target.value.split(":");
+                      setNewAnthro((a) => ({
+                        ...a,
+                        custom_label: lbl ?? "",
+                        custom_value: val ?? "",
+                      }));
+                    }}
+                    className="rounded-xl bg-white text-xs"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => addAnthroMutation.mutate()}
+                  disabled={addAnthroMutation.isPending || !selectedStudentId}
+                  className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs"
+                >
+                  <Plus className="h-3.5 w-3.5 mr-1" />
+                  Tambah
+                </Button>
+              </div>
+
+              {(reportBundle?.anthroList ?? []).length > 0 && (
+                <div className="space-y-2">
+                  {(reportBundle?.anthroList ?? []).map((row) => (
+                    <div
+                      key={row.id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="font-semibold text-slate-800">
+                          {row.measured_at}
+                        </span>
+                        <span>BB: {row.weight_kg ?? "—"} kg</span>
+                        <span>TB: {row.height_cm ?? "—"} cm</span>
+                        <span>LK: {row.head_circumference_cm ?? "—"} cm</span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => deleteAnthroMutation.mutate(row.id)}
+                        className="text-red-600 hover:bg-red-50 rounded-lg h-7 px-2"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">
+                  Catatan Kesehatan / Health Notes
+                </Label>
+                <Textarea
+                  rows={2}
+                  value={healthNotes}
+                  onChange={(e) => setHealthNotes(e.target.value)}
+                  placeholder="Catatan kondisi kesehatan, alergi, atau perkembangan fisik..."
+                  className="rounded-xl bg-white"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 2: ISLAMIC */}
+        <TabsContent value="tab2" className="mt-4 space-y-4">
+          <Card className="montessori-card">
+            <CardContent className="p-5 space-y-6">
+              {islamicGroups.length === 0 ? (
+                <p className="text-sm text-slate-500 text-center py-6">
+                  Belum ada indikator kategori <code>islamic</code>.
+                </p>
+              ) : (
+                islamicGroups.map(([subCat, items]) => (
+                  <div key={subCat} className="space-y-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
+                      {subCat.replace(/_/g, " ")}
+                    </h3>
+                    <div className="space-y-3">
+                      {items.map((ind) => {
+                        const current = scores[ind.id] ?? {
+                          score: "practicing",
+                          narrative_id: "",
+                          narrative_en: "",
+                        };
+                        return (
+                          <div
+                            key={ind.id}
+                            className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] space-y-2.5"
+                          >
+                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                              <div>
+                                <p className="text-sm font-semibold text-slate-900">
+                                  {ind.title_id}
+                                </p>
+                                <p className="text-xs text-teal-700 font-medium">
+                                  {ind.title_en}
+                                </p>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5 shrink-0">
+                                {ISLAMIC_STAGES.map((st) => {
+                                  const meta = ISLAMIC_STAGE_META[st];
+                                  const active = scores[ind.id]?.score === st;
+                                  return (
+                                    <button
+                                      key={st}
+                                      type="button"
+                                      onClick={() =>
+                                        setScores((prev) => ({
+                                          ...prev,
+                                          [ind.id]: { ...current, score: st },
+                                        }))
+                                      }
+                                      className={cn(
+                                        "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all",
+                                        active
+                                          ? meta.activeClass
+                                          : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
+                                      )}
+                                    >
+                                      {meta.id} / {meta.en}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+
+              <div className="pt-2 space-y-1.5">
+                <Label className="text-xs font-semibold">
+                  Catatan Guru Keislaman / Teacher&apos;s Islamic Notes
+                </Label>
+                <Textarea
+                  rows={3}
+                  value={islamicNotes}
+                  onChange={(e) => setIslamicNotes(e.target.value)}
+                  placeholder="Catatan perkembangan ibadah, adab, dan hafalan ananda..."
+                  className="rounded-xl bg-white"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 3: LIFE SKILL */}
+        <TabsContent value="tab3" className="mt-4 space-y-4">
+          <Card className="montessori-card">
+            <CardContent className="p-5 space-y-6">
+              {lifeSkillGroups.length === 0 ? (
+                <p className="text-sm text-slate-500 text-center py-6">
+                  Belum ada indikator kategori <code>life_skill</code>.
+                </p>
+              ) : (
+                lifeSkillGroups.map(([subCat, items]) => (
+                  <div key={subCat} className="space-y-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
+                      {subCat.replace(/_/g, " ")}
+                    </h3>
+                    <div className="space-y-3">
+                      {items.map((ind) => {
+                        const current = scores[ind.id] ?? {
+                          score: "willing_to_try",
+                          narrative_id: "",
+                          narrative_en: "",
+                        };
+                        return (
+                          <div
+                            key={ind.id}
+                            className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                          >
+                            <div>
+                              <p className="text-sm font-semibold text-slate-900">
+                                {ind.title_id}
+                              </p>
+                              <p className="text-xs text-teal-700 font-medium">
+                                {ind.title_en}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 shrink-0">
+                              {MASTERY_STAGES.map((st) => {
+                                const meta = MASTERY_STAGE_META[st];
+                                const active = scores[ind.id]?.score === st;
+                                return (
+                                  <button
+                                    key={st}
+                                    type="button"
+                                    onClick={() =>
+                                      setScores((prev) => ({
+                                        ...prev,
+                                        [ind.id]: { ...current, score: st },
+                                      }))
+                                    }
+                                    className={cn(
+                                      "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all",
+                                      active
+                                        ? meta.activeClass
+                                        : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
+                                    )}
+                                  >
+                                    {meta.id} / {meta.en}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+
+              <div className="pt-2 space-y-1.5">
+                <Label className="text-xs font-semibold">
+                  Catatan Guru Life Skill / Practical Life Notes
+                </Label>
+                <Textarea
+                  rows={3}
+                  value={lifeSkillNotes}
+                  onChange={(e) => setLifeSkillNotes(e.target.value)}
+                  className="rounded-xl bg-white"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 4: HOLISTIC & MULTIPLE INTELLIGENCES */}
+        <TabsContent value="tab4" className="mt-4 space-y-6">
+          <Card className="montessori-card">
+            <CardContent className="p-5 space-y-6">
+              {holisticGroups.length === 0 ? (
+                <p className="text-sm text-slate-500 text-center py-6">
+                  Belum ada indikator kategori <code>holistic</code>.
+                </p>
+              ) : (
+                holisticGroups.map(([subCat, items]) => (
+                  <div key={subCat} className="space-y-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
+                      {subCat.replace(/_/g, " ")}
+                    </h3>
+                    <div className="space-y-3">
+                      {items.map((ind) => {
+                        const current = scores[ind.id] ?? {
+                          score: "willing_to_try",
+                          narrative_id: "",
+                          narrative_en: "",
+                        };
+                        return (
+                          <div
+                            key={ind.id}
+                            className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                          >
+                            <div>
+                              <p className="text-sm font-semibold text-slate-900">
+                                {ind.title_id}
+                              </p>
+                              <p className="text-xs text-teal-700 font-medium">
+                                {ind.title_en}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 shrink-0">
+                              {MASTERY_STAGES.map((st) => {
+                                const meta = MASTERY_STAGE_META[st];
+                                const active = scores[ind.id]?.score === st;
+                                return (
+                                  <button
+                                    key={st}
+                                    type="button"
+                                    onClick={() =>
+                                      setScores((prev) => ({
+                                        ...prev,
+                                        [ind.id]: { ...current, score: st },
+                                      }))
+                                    }
+                                    className={cn(
+                                      "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all",
+                                      active
+                                        ? meta.activeClass
+                                        : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
+                                    )}
+                                  >
+                                    {meta.id} / {meta.en}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+
+              <div className="pt-2 space-y-1.5">
+                <Label className="text-xs font-semibold">
+                  Catatan Guru Aspek Holistik / Holistic Notes
+                </Label>
+                <Textarea
+                  rows={2}
+                  value={holisticNotes}
+                  onChange={(e) => setHolisticNotes(e.target.value)}
+                  className="rounded-xl bg-white"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 8 Multiple Intelligences + Live Radar Preview */}
+          <Card className="montessori-card">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base font-bold text-slate-800">
+                Profil Kecerdasan Majemuk (1–5) / Multiple Intelligences Profile
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+              <div className="space-y-3.5">
+                {MULTIPLE_INTELLIGENCES_META.map((m) => (
+                  <div key={m.key} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-800">
+                        {m.id} / <span className="text-teal-700">{m.en}</span>
+                      </span>
+                      <Badge variant="outline" className="border-teal-200 text-teal-800">
+                        {intelligences[m.key]} / 5
+                      </Badge>
+                    </div>
+                    <Slider
+                      min={1}
+                      max={5}
+                      step={1}
+                      value={[intelligences[m.key]]}
+                      onValueChange={([val]) =>
+                        setIntelligences((prev) => ({ ...prev, [m.key]: val }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="72%" data={radarData}>
+                    <PolarGrid stroke="#CBD5E1" />
+                    <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: "#334155" }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 5]} tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Radar
+                      name="Skor / Score"
+                      dataKey="score"
+                      stroke="#0D9488"
+                      fill="#14B8A6"
+                      fillOpacity={0.35}
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 5: PRAYERS, HOPES & PORTFOLIO */}
+        <TabsContent value="tab5" className="mt-4 space-y-5">
+          <Card className="montessori-card">
+            <CardContent className="p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label>Doa dan Harapan Guru (Indonesia)</Label>
+                  <Textarea
+                    rows={4}
+                    value={doaHarapanId}
+                    onChange={(e) => setDoaHarapanId(e.target.value)}
+                    placeholder="Semoga ananda menjadi anak shalih/shalihah..."
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Teacher&apos;s Prayers &amp; Hopes (English)</Label>
+                  <Textarea
+                    rows={4}
+                    value={doaHarapanEn}
+                    onChange={(e) => setDoaHarapanEn(e.target.value)}
+                    placeholder="May Allah bless their curiosity and noble character..."
+                    className="rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] space-y-1">
+                <p className="text-xs font-bold text-slate-700">
+                  Tanggapan Orang Tua / Parents&apos; Feedback (Read-Only)
+                </p>
+                <p className="text-sm text-slate-600">
+                  {reportBundle?.report?.parent_feedback ||
+                    "Belum ada tanggapan dari orang tua / No parent feedback yet."}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="montessori-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-bold text-slate-800">
+                Pilih Foto Portofolio untuk Rapor / Select Portfolio Photos for Report
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {(reportBundle?.portfolios ?? []).length === 0 ? (
+                <p className="text-sm text-slate-500 text-center py-6">
+                  Belum ada foto portofolio untuk siswa ini. Unggah di menu Portofolio Foto.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  {(reportBundle?.portfolios ?? []).map((p) => (
+                    <div
+                      key={p.id}
+                      className="rounded-xl border border-slate-200 overflow-hidden bg-white"
+                    >
+                      <div className="aspect-video bg-slate-100">
+                        {signedUrls[p.id] && (
+                          <img
+                            src={signedUrls[p.id]}
+                            alt={p.title || p.caption_id || "Portfolio"}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                      </div>
+                      <div className="p-3 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-800 truncate">
+                            {p.title || p.caption_id || "Foto Kegiatan"}
+                          </p>
+                          <p className="text-[11px] text-teal-700 truncate">
+                            {p.aspect_tag || p.category || "Portofolio"}
+                          </p>
+                        </div>
+                        <Switch
+                          checked={Boolean(p.include_in_report)}
+                          onCheckedChange={(checked) =>
+                            togglePortfolioReportMutation.mutate({
+                              id: p.id,
+                              next: checked,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

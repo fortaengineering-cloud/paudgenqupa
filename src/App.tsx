@@ -2,17 +2,32 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
+import ProtectedRoute, { PpdbAccessNotice } from "@/components/auth/ProtectedRoute";
+import AdminLayout from "@/components/layouts/AdminLayout";
+import TeacherLayout from "@/components/layouts/TeacherLayout";
+import ParentLayout from "@/components/layouts/ParentLayout";
+
 import Index from "./pages/Index";
 import LoginPage from "./pages/LoginPage";
-import RegisterPage from "./pages/RegisterPage"; // <-- Ini diperbaiki agar ke halaman daftar akun Ortu
-import PPDBForm from "./pages/PPDBForm";         // <-- Ini ditambahkan untuk Form 3 Halaman
-import AdminLoginPage from "./pages/AdminLoginPage";
-import DashboardPage from "./pages/DashboardPage";
-import AdminPage from "./pages/AdminPage";
-import Payments from "./pages/Payments";
+import RegisterPage from "./pages/RegisterPage";
+import PPDBForm from "./pages/PPDBForm";
 import NotFound from "./pages/NotFound";
+
+import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import AdminCurriculumPage from "./pages/admin/AdminCurriculumPage";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminPeriodsPage from "./pages/admin/AdminPeriodsPage";
+
+import TeacherDashboardPage from "./pages/guru/TeacherDashboardPage";
+import TeacherChecklistPage from "./pages/guru/TeacherChecklistPage";
+import TeacherReportFormPage from "./pages/guru/TeacherReportFormPage";
+import TeacherPortfolioPage from "./pages/guru/TeacherPortfolioPage";
+import TeacherReportPreviewPage from "./pages/guru/TeacherReportPreviewPage";
+
+import ParentHomePage from "./pages/orang-tua/ParentHomePage";
+import ParentReportPage from "./pages/orang-tua/ParentReportPage";
 
 const queryClient = new QueryClient();
 
@@ -22,22 +37,54 @@ const App = () => (
       <AuthProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter 
-          future={{ 
-            v7_startTransition: true, 
-            v7_relativeSplatPath: true 
+        <BrowserRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true,
           }}
         >
           <Routes>
+            {/* Public Routes */}
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/admin/login" element={<Navigate to="/login" replace />} />
             <Route path="/register" element={<RegisterPage />} />
-            {/* Rute baru untuk Form PPDB ditambahkan di bawah ini */}
             <Route path="/daftar-ppdb" element={<PPDBForm />} />
-            <Route path="/admin/login" element={<AdminLoginPage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-            <Route path="/pembayaran" element={<Payments />} />
+            <Route path="/akses-ppdb" element={<PpdbAccessNotice />} />
+
+            {/* Admin Workspace (/admin/*) */}
+            <Route element={<ProtectedRoute allowedRoles={["admin", "admin_tk"]} />}>
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboardPage />} />
+                <Route path="kurikulum" element={<AdminCurriculumPage />} />
+                <Route path="pengguna" element={<AdminUsersPage />} />
+                <Route path="periode" element={<AdminPeriodsPage />} />
+              </Route>
+            </Route>
+
+            {/* Teacher Workspace (/guru/*) — accessible by teacher, admin_tk & admin */}
+            <Route element={<ProtectedRoute allowedRoles={["teacher", "admin_tk", "admin"]} />}>
+              <Route path="/guru" element={<TeacherLayout />}>
+                <Route index element={<Navigate to="/guru/dashboard" replace />} />
+                <Route path="dashboard" element={<TeacherDashboardPage />} />
+                <Route path="ceklis-asesmen" element={<TeacherChecklistPage />} />
+                <Route path="penilaian" element={<TeacherReportFormPage />} />
+                <Route path="portofolio" element={<TeacherPortfolioPage />} />
+                <Route path="rapor-preview" element={<TeacherReportPreviewPage />} />
+                <Route path="rapor-preview/:studentId" element={<TeacherReportPreviewPage />} />
+              </Route>
+            </Route>
+
+            {/* Parent Portal (/orang-tua/*) — accessible by parent, admin_tk & admin */}
+            <Route element={<ProtectedRoute allowedRoles={["parent", "admin_tk", "admin"]} />}>
+              <Route path="/orang-tua" element={<ParentLayout />}>
+                <Route index element={<Navigate to="/orang-tua/beranda" replace />} />
+                <Route path="beranda" element={<ParentHomePage />} />
+                <Route path="rapor" element={<ParentReportPage />} />
+              </Route>
+            </Route>
+
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
@@ -46,4 +93,4 @@ const App = () => (
   </QueryClientProvider>
 );
 
-export default App; 
+export default App;

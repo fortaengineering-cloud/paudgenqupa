@@ -84,7 +84,7 @@ export default function HeroSection() {
               </Link>
 
               <a href={waLink} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
-                <Button size="lg" variant="outline" className="border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 font-semibold text-base px-8 shadow-lg transition-all w-full flex items-center justify-center gap-2">
+                <Button size="lg" variant="outline" className="border-teal-200 text-teal-700 bg-white hover:bg-teal-50 font-semibold text-base px-8 shadow-lg transition-all w-full flex items-center justify-center gap-2">
                   <MessageCircle className="w-5 h-5" /> Tanya Info (WA)
                 </Button>
               </a>

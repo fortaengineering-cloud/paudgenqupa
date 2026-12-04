@@ -174,7 +174,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600" />
       </div>
     );
   }
@@ -192,7 +192,7 @@ export default function DashboardPage() {
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <LogoMark className="w-10 h-10" imageClassName="w-10 h-10" src="/logo.png" />
-            <span className="font-bold text-emerald-900">PAUD GenQuPa</span>
+            <span className="font-bold text-teal-900">PAUD GenQuPa</span>
           </Link>
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-600 hidden sm:block">
@@ -222,7 +222,7 @@ export default function DashboardPage() {
                 localStorage.removeItem('ppdbEditId');
                 navigate("/daftar-ppdb");
               }}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                className="bg-teal-600 hover:bg-teal-700 text-white shadow-sm"
               >
                 <Plus className="h-4 w-4 mr-1" /> Tambah Data Anak
               </Button>
@@ -234,7 +234,7 @@ export default function DashboardPage() {
                    </Button>
                 </Link>
 
-                <Button onClick={handleRegisterSibling} className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+                <Button onClick={handleRegisterSibling} className="bg-teal-600 hover:bg-teal-700 text-white shadow-sm">
                   <Users className="h-4 w-4 mr-1" /> Daftarkan Kakak/Adik
                 </Button>
                 
@@ -263,7 +263,7 @@ export default function DashboardPage() {
               placeholder="Cari nama anak atau status..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-white border-gray-200 focus:ring-emerald-500"
+              className="pl-10 bg-white border-gray-200 focus:ring-teal-500"
             />
           </div>
         )}
@@ -278,7 +278,7 @@ export default function DashboardPage() {
         ) : children.length === 0 ? (
           <Card className="border-dashed bg-transparent shadow-none border-2 border-gray-200">
             <CardContent className="py-16 text-center">
-              <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Baby className="h-8 w-8" />
               </div>
               <h3 className="text-lg font-semibold text-gray-800 mb-2">Belum ada data pendaftaran</h3>
@@ -289,16 +289,16 @@ export default function DashboardPage() {
           <div className="space-y-6">
             {/* RIWAYAT PEMBAYARAN */}
             {payments.length > 0 && (
-              <Card className="border-emerald-100 shadow-sm overflow-hidden bg-white">
-                <CardHeader className="bg-emerald-50/50 py-4 border-b">
-                  <CardTitle className="text-md flex items-center gap-2 text-emerald-900">
+              <Card className="border-teal-100 shadow-sm overflow-hidden bg-white">
+                <CardHeader className="bg-teal-50/50 py-4 border-b">
+                  <CardTitle className="text-md flex items-center gap-2 text-teal-900">
                     <Landmark className="h-4 w-4" /> Riwayat Konfirmasi Pembayaran
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="divide-y divide-gray-100">
                     {payments.map((p) => (
-                      <div key={p.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-emerald-50/20 transition-colors">
+                      <div key={p.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-teal-50/20 transition-colors">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-gray-800">Rp {p.amount.toLocaleString()}</span>
@@ -306,7 +306,7 @@ export default function DashboardPage() {
                             <span className="text-xs bg-gray-100 px-2 py-0.5 rounded text-gray-600 font-medium">{p.category}</span>
                           </div>
                           <p className="text-xs text-gray-500">
-                            Untuk: <span className="font-semibold text-emerald-700">{p.children?.full_name || "Ananda"}</span>
+                            Untuk: <span className="font-semibold text-teal-700">{p.children?.full_name || "Ananda"}</span>
                           </p>
                         </div>
                         <div className="flex items-center gap-3 justify-between sm:justify-end">
@@ -316,7 +316,7 @@ export default function DashboardPage() {
                            {p.status === "pending" || !p.status ? (
                              <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-200 text-[10px] uppercase font-bold py-0.5">Menunggu</Badge>
                            ) : p.status === "verified" ? (
-                             <Badge className="bg-emerald-600 text-white border-none shadow-sm text-[10px] uppercase font-bold py-0.5">Divalidasi</Badge>
+                             <Badge className="bg-teal-600 text-white border-none shadow-sm text-[10px] uppercase font-bold py-0.5">Divalidasi</Badge>
                            ) : (
                              <Badge variant="destructive" className="text-[10px] uppercase font-bold py-0.5">Ditolak</Badge>
                            )}
@@ -332,7 +332,7 @@ export default function DashboardPage() {
             <div className="grid sm:grid-cols-2 gap-4">
               {filteredChildren.map((child) => (
                 <Card key={child.id} className="hover:shadow-md transition-all border-gray-100 overflow-hidden flex flex-col">
-                  <div className={`h-2 w-full ${child.status === 'pending' ? 'bg-orange-400' : child.status === 'rejected' ? 'bg-red-500' : 'bg-emerald-500'}`}></div>
+                  <div className={`h-2 w-full ${child.status === 'pending' ? 'bg-orange-400' : child.status === 'rejected' ? 'bg-red-500' : 'bg-teal-500'}`}></div>
                   <CardHeader className="pb-3 bg-white">
                   <div className="flex flex-col gap-2">
                     <div className="flex justify-between items-start">
@@ -349,7 +349,7 @@ export default function DashboardPage() {
 
                       {/* Tombol Edit Data (Hanya untuk yang statusnya pending) */}
                       {child.status === 'pending' && (
-                        <Button variant="outline" size="sm" onClick={() => handleEdit(child)} className="text-emerald-700 border-emerald-200 hover:bg-emerald-50 h-8">
+                        <Button variant="outline" size="sm" onClick={() => handleEdit(child)} className="text-teal-700 border-teal-200 hover:bg-teal-50 h-8">
                           <Edit className="h-3.5 w-3.5 mr-1" /> Edit Formulir
                         </Button>
                       )}
@@ -359,16 +359,16 @@ export default function DashboardPage() {
                 </CardHeader>
                 <CardContent className="space-y-3 pt-4 text-sm text-gray-600 bg-gray-50/50 flex-grow">
                   <div className="flex items-center gap-3">
-                    <div className="p-1.5 bg-white rounded-md border border-gray-100 shadow-sm"><User className="h-4 w-4 text-emerald-600" /></div>
+                    <div className="p-1.5 bg-white rounded-md border border-gray-100 shadow-sm"><User className="h-4 w-4 text-teal-600" /></div>
                     <span>{child.gender === 'male' ? 'Laki-laki' : child.gender === 'female' ? 'Perempuan' : child.gender || "-"} — Anak ke-{child.child_order || "-"}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="p-1.5 bg-white rounded-md border border-gray-100 shadow-sm"><Calendar className="h-4 w-4 text-emerald-600" /></div>
+                    <div className="p-1.5 bg-white rounded-md border border-gray-100 shadow-sm"><Calendar className="h-4 w-4 text-teal-600" /></div>
                     <span>{child.birth_place || "-"}, {child.birth_date ? new Date(child.birth_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "-"}</span>
                   </div>
                   {child.address && (
                     <div className="flex items-start gap-3">
-                      <div className="p-1.5 bg-white rounded-md border border-gray-100 shadow-sm mt-0.5"><MapPin className="h-4 w-4 text-emerald-600" /></div>
+                      <div className="p-1.5 bg-white rounded-md border border-gray-100 shadow-sm mt-0.5"><MapPin className="h-4 w-4 text-teal-600" /></div>
                       <span className="line-clamp-2 leading-relaxed">{child.address}</span>
                     </div>
                   )}

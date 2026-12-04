@@ -1,0 +1,579 @@
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import {
+  Activity,
+  BookOpen,
+  CalendarCheck,
+  Camera,
+  ClipboardList,
+  Ruler,
+  Scale,
+  Sparkles,
+} from "lucide-react";
+import {
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { supabase } from "@/integrations/supabase/client";
+import { useParentChildren } from "@/hooks/useParentChildren";
+import { cn } from "@/lib/utils";
+import { BilingualHeading, ScaleBadge } from "@/components/shared/BilingualHeading";
+import { StudentAvatar } from "@/components/shared/StudentAvatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  GROOMING_STATUS_META,
+  MULTIPLE_INTELLIGENCES_META,
+  type AssessmentIndicator,
+  type GroomingRecord,
+  type MultipleIntelligencesScores,
+  type StudentAnthropometry,
+  type StudentChecklistItem,
+  type StudentChecklistSession,
+  type StudentPortfolio,
+  type StudentReport,
+} from "@/types/database";
+
+const ATTENDANCE_COLORS = ["#0D9488", "#F59E0B", "#3B82F6", "#EF4444"];
+
+export default function ParentHomePage() {
+  const {
+    children,
+    selectedChild,
+    selectedChildId,
+    setSelectedChildId,
+    isLoading: loadingChildren,
+  } = useParentChildren();
+
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+
+  const { data: childData, isLoading: loadingData } = useQuery({
+    queryKey: ["parent-child-overview", selectedChildId],
+    enabled: Boolean(selectedChildId),
+    queryFn: async () => {
+      const [anthroRes, reportsRes, sessionsRes, portfoliosRes] = await Promise.all([
+        supabase
+          .from("student_anthropometry")
+          .select("*")
+          .eq("student_id", selectedChildId)
+          .order("measured_at", { ascending: true }),
+        supabase
+          .from("student_reports")
+          .select("*")
+          .eq("student_id", selectedChildId)
+          .order("created_at", { ascending: false })
+          .limit(1),
+        supabase
+          .from("student_checklist_sessions")
+          .select("*")
+          .eq("student_id", selectedChildId)
+          .order("session_date", { ascending: false })
+          .limit(1),
+        supabase
+          .from("student_portfolios")
+          .select("*")
+          .eq("student_id", selectedChildId)
+          .order("created_at", { ascending: false })
+          .limit(8),
+      ]);
+
+      const latestSession = (sessionsRes.data?.[0] ?? null) as StudentChecklistSession | null;
+      let checklistItems: Array<StudentChecklistItem & { indicator?: AssessmentIndicator }> = [];
+
+      if (latestSession) {
+        const { data: items } = await supabase
+          .from("student_checklist_items")
+          .select("*, indicator:assessment_indicators(*)")
+          .eq("session_id", latestSession.id);
+        checklistItems = (items ?? []) as Array<
+          StudentChecklistItem & { indicator?: AssessmentIndicator }
+        >;
+      }
+
+      return {
+        anthropometry: (anthroRes.data ?? []) as StudentAnthropometry[],
+        latestReport: (reportsRes.data?.[0] ?? null) as StudentReport | null,
+        latestSession,
+        checklistItems,
+        portfolios: (portfoliosRes.data ?? []) as StudentPortfolio[],
+      };
+    },
+  });
+
+  useEffect(() => {
+    let active = true;
+    const loadSignedUrls = async () => {
+      const list = childData?.portfolios ?? [];
+      if (list.length === 0) {
+        if (active) setSignedUrls({});
+        return;
+      }
+      const next: Record<string, string> = {};
+      for (const p of list) {
+        const { data } = await supabase.storage
+          .from("student-portfolios")
+          .createSignedUrl(p.storage_path, 3600);
+        if (data?.signedUrl) next[p.id] = data.signedUrl;
+      }
+      if (active) setSignedUrls(next);
+    };
+    loadSignedUrls();
+    return () => {
+      active = false;
+    };
+  }, [childData?.portfolios]);
+
+  if (loadingChildren) {
+    return (
+      <div className="py-16 text-center text-sm text-slate-500">
+        Memuat data ananda... / Loading student profile...
+      </div>
+    );
+  }
+
+  if (children.length === 0) {
+    return (
+      <Card className="montessori-card p-8 text-center space-y-2">
+        <p className="font-semibold text-slate-800">
+          Belum Ada Data Siswa Tertaut / No Linked Student Found
+        </p>
+        <p className="text-sm text-slate-500">
+          Silakan hubungi Admin TK/PAUD Tunas GenQuPa untuk menautkan akun wali dengan data siswa.
+        </p>
+      </Card>
+    );
+  }
+
+  const latestAnthro =
+    childData?.anthropometry[childData.anthropometry.length - 1] ?? null;
+  const latestReport = childData?.latestReport ?? null;
+
+  const growthChartData = (childData?.anthropometry ?? []).map((a) => ({
+    date: a.measured_at,
+    height: a.height_cm ?? 0,
+    weight: a.weight_kg ?? 0,
+  }));
+
+  const attendancePieData = latestReport
+    ? [
+        { name: "Hadir / Present", value: latestReport.attendance_present },
+        { name: "Sakit / Sick", value: latestReport.attendance_sick },
+        { name: "Izin / Permit", value: latestReport.attendance_permission },
+        { name: "Alpa / Absent", value: latestReport.attendance_absent },
+      ].filter((d) => d.value > 0)
+    : [];
+
+  const grooming = latestReport?.grooming_status as GroomingRecord | null | undefined;
+  const miScores = latestReport?.multiple_intelligences as
+    | MultipleIntelligencesScores
+    | null
+    | undefined;
+
+  const radarData = miScores
+    ? MULTIPLE_INTELLIGENCES_META.map((m) => ({
+        subject: m.id,
+        score: miScores[m.key] ?? 0,
+        fullMark: 5,
+      }))
+    : [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <BilingualHeading
+          idText="Beranda Perkembangan Anak"
+          enText="Child Progress Home"
+          subtitleId="Pantau tumbuh kembang, pembiasaan, kecerdasan majemuk & portofolio"
+          subtitleEn="Monitor growth, habituation, multiple intelligences & portfolio"
+        />
+
+        <Button
+          asChild
+          className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white w-fit"
+        >
+          <Link to="/orang-tua/rapor">
+            <BookOpen className="h-4 w-4 mr-2" />
+            Lihat Rapor Digital / View Report Card
+          </Link>
+        </Button>
+      </div>
+
+      {/* Child Selector */}
+      {children.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {children.map((child) => {
+            const active = child.id === selectedChildId;
+            return (
+              <button
+                key={child.id}
+                type="button"
+                onClick={() => setSelectedChildId(child.id)}
+                className={cn(
+                  "flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border text-left transition-all",
+                  active
+                    ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                    : "bg-white text-slate-700 border-teal-900/10 hover:border-teal-300"
+                )}
+              >
+                <StudentAvatar name={child.full_name} photoUrl={child.photo_url} size="sm" />
+                <div>
+                  <p className="text-xs font-bold leading-tight">{child.full_name}</p>
+                  <p
+                    className={cn(
+                      "text-[11px]",
+                      active ? "text-teal-100" : "text-slate-500"
+                    )}
+                  >
+                    NIS: {child.nis}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Selected Student Banner + Grooming Badges */}
+      {selectedChild && (
+        <Card className="montessori-card bg-gradient-to-r from-teal-50/80 via-white to-amber-50/40">
+          <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <StudentAvatar
+                name={selectedChild.full_name}
+                photoUrl={selectedChild.photo_url}
+                size="lg"
+              />
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  {selectedChild.full_name}
+                </h2>
+                <p className="text-xs text-slate-600">
+                  NIS: {selectedChild.nis} • {selectedChild.gender}
+                </p>
+              </div>
+            </div>
+
+            {grooming && (
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { key: "hair", label: "Rambut" },
+                    { key: "ears", label: "Telinga" },
+                    { key: "nails", label: "Kuku" },
+                    { key: "teeth", label: "Gigi" },
+                  ] as const
+                ).map((g) => {
+                  const status = grooming[g.key];
+                  const meta = GROOMING_STATUS_META[status];
+                  if (!meta) return null;
+                  return (
+                    <Badge
+                      key={g.key}
+                      variant="outline"
+                      className={cn("text-[11px]", meta.badgeClass)}
+                    >
+                      {g.label}: {meta.id}
+                    </Badge>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Summary Cards: Weight, Height, Attendance Pie */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="montessori-card">
+          <CardContent className="p-5 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                Berat Badan Terakhir / Latest Weight
+              </p>
+              <p className="text-2xl font-bold text-slate-900 mt-1">
+                {latestAnthro?.weight_kg != null ? `${latestAnthro.weight_kg} kg` : "—"}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {latestAnthro?.measured_at || "Belum ada data"}
+              </p>
+            </div>
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center">
+              <Scale className="h-6 w-6" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="montessori-card">
+          <CardContent className="p-5 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                Tinggi Badan Terakhir / Latest Height
+              </p>
+              <p className="text-2xl font-bold text-slate-900 mt-1">
+                {latestAnthro?.height_cm != null ? `${latestAnthro.height_cm} cm` : "—"}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {latestAnthro?.measured_at || "Belum ada data"}
+              </p>
+            </div>
+            <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center">
+              <Ruler className="h-6 w-6" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="montessori-card">
+          <CardHeader className="pb-1 pt-4 px-5">
+            <CardTitle className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+              <CalendarCheck className="h-3.5 w-3.5 text-teal-700" />
+              Kehadiran / Attendance
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="h-28 px-4 pb-3">
+            {attendancePieData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={attendancePieData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={22}
+                    outerRadius={40}
+                    paddingAngle={3}
+                  >
+                    {attendancePieData.map((entry, idx) => (
+                      <Cell
+                        key={entry.name}
+                        fill={ATTENDANCE_COLORS[idx % ATTENDANCE_COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                Belum ada data kehadiran
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Growth Line Chart + Multiple Intelligences Radar Chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="montessori-card">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <Activity className="h-4 w-4 text-teal-700" />
+              Grafik Pertumbuhan / Anthropometry Growth
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="h-64">
+            {growthChartData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={growthChartData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Line
+                    type="monotone"
+                    dataKey="height"
+                    name="Tinggi (cm)"
+                    stroke="#0D9488"
+                    strokeWidth={2.5}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="weight"
+                    name="Berat (kg)"
+                    stroke="#D97706"
+                    strokeWidth={2.5}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-slate-500">
+                Belum ada riwayat antropometri / No growth records yet.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="montessori-card">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-teal-700" />
+              Kecerdasan Majemuk / Multiple Intelligences
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="h-64">
+            {radarData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                  <PolarGrid stroke="#CBD5E1" />
+                  <PolarAngleAxis dataKey="subject" tick={{ fontSize: 10, fill: "#334155" }} />
+                  <PolarRadiusAxis angle={30} domain={[0, 5]} tick={{ fontSize: 9 }} />
+                  <Tooltip />
+                  <Radar
+                    name="Skor / Score"
+                    dataKey="score"
+                    stroke="#0D9488"
+                    fill="#14B8A6"
+                    fillOpacity={0.35}
+                  />
+                </RadarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-slate-500">
+                Belum ada data kecerdasan majemuk / No intelligence profile yet.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Habituation Progress */}
+      <Card className="montessori-card">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
+            <ClipboardList className="h-4 w-4 text-teal-700" />
+            Perkembangan Pembiasaan / Habituation Progress
+            {childData?.latestSession?.session_date && (
+              <span className="text-xs font-normal text-slate-500 ml-auto">
+                {childData.latestSession.session_date}
+              </span>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {loadingData ? (
+            <p className="text-sm text-slate-500">Memuat...</p>
+          ) : (childData?.checklistItems ?? []).length === 0 ? (
+            <p className="text-sm text-slate-500 py-4 text-center">
+              Belum ada ceklis pembiasaan terbaru / No recent checklist sessions.
+            </p>
+          ) : (
+            <>
+              <div className="space-y-2">
+                {(childData?.checklistItems ?? []).map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-3 rounded-xl border border-slate-100 bg-[#FAF8F3] flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-semibold text-slate-800">
+                        {item.indicator?.title_id || "Indikator"}
+                      </p>
+                      {item.indicator?.title_en && (
+                        <p className="text-[11px] text-teal-700">{item.indicator.title_en}</p>
+                      )}
+                      {item.notes && (
+                        <p className="text-[11px] text-slate-500 mt-0.5 italic">
+                          Catatan: {item.notes}
+                        </p>
+                      )}
+                    </div>
+                    <ScaleBadge score={item.score} />
+                  </div>
+                ))}
+              </div>
+
+              {(childData?.latestSession?.follow_up_notes ||
+                childData?.latestSession?.notes) && (
+                <div className="p-3.5 rounded-xl bg-teal-50/60 border border-teal-200/70 space-y-1">
+                  <p className="text-xs font-bold text-teal-900">
+                    Catatan Tindak Lanjut Guru / Teacher&apos;s Follow-up Notes
+                  </p>
+                  <p className="text-xs text-slate-700">
+                    {childData.latestSession.follow_up_notes ||
+                      childData.latestSession.notes}
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Portfolio Gallery */}
+      <Card className="montessori-card">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
+            <Camera className="h-4 w-4 text-teal-700" />
+            Galeri Portofolio / Portfolio Gallery
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {(childData?.portfolios ?? []).length === 0 ? (
+            <p className="text-sm text-slate-500 py-6 text-center">
+              Belum ada foto kegiatan / No activity photos yet.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {(childData?.portfolios ?? []).map((p) => (
+                <div
+                  key={p.id}
+                  className="rounded-2xl border border-slate-200 overflow-hidden bg-white"
+                >
+                  <div className="aspect-video bg-slate-100">
+                    {signedUrls[p.id] ? (
+                      <img
+                        src={signedUrls[p.id]}
+                        alt={p.title || p.caption_id || "Portfolio"}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                        Memuat...
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] border-teal-200 bg-teal-50 text-teal-800"
+                      >
+                        {p.aspect_tag || p.category || "Kegiatan"}
+                      </Badge>
+                      <span className="text-[10px] text-slate-400">
+                        {p.activity_date || p.taken_at || p.created_at.slice(0, 10)}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-slate-800">
+                      {p.title || p.caption_id || "Dokumentasi"}
+                    </p>
+                    {p.description && (
+                      <p className="text-[11px] text-slate-500 line-clamp-2">
+                        {p.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

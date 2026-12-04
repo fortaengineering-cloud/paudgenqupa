@@ -94,7 +94,7 @@ export default function RegisterPage() {
                 <BackHomeNav />
             </div>
             <form onSubmit={handleRegister} className="w-full max-w-sm bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h2 className="text-2xl font-bold text-center text-emerald-700 mb-6">Daftar Akun Ortu</h2>
+                <h2 className="text-2xl font-bold text-center text-teal-700 mb-6">Daftar Akun Ortu</h2>
 
                 <div className="space-y-4">
                     <div>
@@ -103,7 +103,7 @@ export default function RegisterPage() {
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            className="w-full px-3 py-2 border rounded-md focus:ring-emerald-500 focus:border-emerald-500"
+                            className="w-full px-3 py-2 border rounded-md focus:ring-teal-500 focus:border-teal-500"
                             placeholder="Contoh: Budi Santoso"
                             required
                         />
@@ -115,7 +115,7 @@ export default function RegisterPage() {
                             type="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            className="w-full px-3 py-2 border rounded-md focus:ring-emerald-500 focus:border-emerald-500"
+                            className="w-full px-3 py-2 border rounded-md focus:ring-teal-500 focus:border-teal-500"
                             placeholder="08123456789"
                             required
                         />
@@ -127,7 +127,7 @@ export default function RegisterPage() {
                                 type={showPassword ? "text" : "password"}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full px-3 py-2 border rounded-md focus:ring-emerald-500 focus:border-emerald-500 pr-10"
+                                className="w-full px-3 py-2 border rounded-md focus:ring-teal-500 focus:border-teal-500 pr-10"
                                 placeholder="Minimal 6 karakter"
                                 required
                             />
@@ -141,14 +141,14 @@ export default function RegisterPage() {
                         </div>
                     </div>
                     
-                    <button type="submit" disabled={loading} className="w-full bg-emerald-600 text-white py-2.5 rounded-md hover:bg-emerald-700 font-medium mt-4 transition-colors">
+                    <button type="submit" disabled={loading} className="w-full bg-teal-600 text-white py-2.5 rounded-md hover:bg-teal-700 font-medium mt-4 transition-colors">
                         {loading ? "Memproses..." : "Buat Akun"}
                     </button>
                 </div>
 
                 <div className="mt-6 text-center text-sm text-gray-600">
                     Sudah punya akun?{" "}
-                    <Link to="/login" className="text-emerald-600 font-bold hover:underline">
+                    <Link to="/login" className="text-teal-600 font-bold hover:underline">
                         Login di sini
                     </Link>
                 </div>

@@ -1,0 +1,241 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  Camera,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  FileSpreadsheet,
+  School,
+  Users,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { BilingualHeading } from "@/components/shared/BilingualHeading";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import type { ReportTerm, SchoolClass } from "@/types/database";
+
+export default function TeacherDashboardPage() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["teacher-dashboard-overview"],
+    queryFn: async () => {
+      const [classesRes, enrollmentsRes, activeTermRes, reportsRes, sessionsRes] =
+        await Promise.all([
+          supabase.from("classes").select("*").order("name", { ascending: true }),
+          supabase.from("enrollments").select("student_id, class_id").eq("status", "active"),
+          supabase.from("report_terms").select("*").eq("is_active", true).maybeSingle(),
+          supabase.from("student_reports").select("student_id, report_term_id, status"),
+          supabase
+            .from("student_checklist_sessions")
+            .select("id, student_id, session_date, period_label, students(full_name)")
+            .order("session_date", { ascending: false })
+            .limit(5),
+        ]);
+
+      const classes = (classesRes.data ?? []) as SchoolClass[];
+      const enrollments = enrollmentsRes.data ?? [];
+      const activeTerm = activeTermRes.data as ReportTerm | null;
+      const reports = reportsRes.data ?? [];
+
+      const activeStudentIds = new Set(enrollments.map((e) => e.student_id));
+      const termReports = activeTerm
+        ? reports.filter((r) => r.report_term_id === activeTerm.id)
+        : reports;
+
+      const publishedSet = new Set(
+        termReports.filter((r) => r.status === "published").map((r) => r.student_id)
+      );
+      const pendingCount = Array.from(activeStudentIds).filter(
+        (id) => !publishedSet.has(id)
+      ).length;
+
+      const studentsPerClass: Record<string, number> = {};
+      for (const e of enrollments) {
+        studentsPerClass[e.class_id] = (studentsPerClass[e.class_id] || 0) + 1;
+      }
+
+      return {
+        classes,
+        studentsPerClass,
+        activeTerm,
+        totalEnrolled: activeStudentIds.size,
+        publishedCount: publishedSet.size,
+        pendingCount,
+        recentSessions: (sessionsRes.data ?? []) as Array<{
+          id: string;
+          student_id: string;
+          session_date: string;
+          period_label: string | null;
+          students?: { full_name: string } | null;
+        }>,
+      };
+    },
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <BilingualHeading
+          idText="Dasbor Guru"
+          enText="Teacher Dashboard"
+          subtitleId="Pantau kelas aktif, asesmen tertunda, dan akses cepat input nilai"
+          subtitleEn="Active classes, pending assessments & quick input actions"
+        />
+        {data?.activeTerm && (
+          <Badge className="bg-teal-100 text-teal-800 border border-teal-200 px-3 py-1 rounded-full text-xs w-fit">
+            {data.activeTerm.name}
+          </Badge>
+        )}
+      </div>
+
+      {/* Quick Action Buttons */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Link to="/guru/ceklis-asesmen" className="group">
+          <Card className="montessori-card hover:border-teal-400 transition-all h-full">
+            <CardContent className="p-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
+                  <ClipboardCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-slate-900 text-sm">Ceklis Asesmen</p>
+                  <p className="text-xs text-slate-500">15-Indicator Checklist</p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link to="/guru/penilaian" className="group">
+          <Card className="montessori-card hover:border-teal-400 transition-all h-full">
+            <CardContent className="p-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
+                  <FileSpreadsheet className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-slate-900 text-sm">Penilaian Rapor</p>
+                  <p className="text-xs text-slate-500">Full Semester Report</p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link to="/guru/portofolio" className="group">
+          <Card className="montessori-card hover:border-teal-400 transition-all h-full">
+            <CardContent className="p-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
+                  <Camera className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-slate-900 text-sm">Unggah Portofolio</p>
+                  <p className="text-xs text-slate-500">Student Photo Portfolio</p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
+
+      {/* Assessment Summary + Classes */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="montessori-card lg:col-span-2">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
+              <School className="h-4 w-4 text-teal-700" />
+              Kelas Aktif / Active Classes
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {isLoading ? (
+              <p className="text-sm text-slate-500">Memuat kelas... / Loading...</p>
+            ) : (data?.classes ?? []).length === 0 ? (
+              <p className="text-sm text-slate-500">Belum ada kelas aktif / No classes yet.</p>
+            ) : (
+              (data?.classes ?? []).map((cls) => (
+                <div
+                  key={cls.id}
+                  className="p-4 rounded-xl border border-teal-900/10 bg-[#FAF8F3] flex items-center justify-between"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-900 text-sm">{cls.name}</p>
+                    <p className="text-xs text-slate-500">
+                      {cls.level || "PAUD"} • {cls.homeroom_teacher || "Wali Kelas"}
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="bg-white border-teal-200 text-teal-800">
+                    <Users className="h-3 w-3 mr-1" />
+                    {data?.studentsPerClass[cls.id] ?? 0}
+                  </Badge>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="montessori-card">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-bold text-slate-800">
+              Status Penilaian / Assessment Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Clock className="h-4 w-4 text-amber-700" />
+                <div>
+                  <p className="text-xs font-semibold text-amber-900">Belum Terbit / Pending</p>
+                  <p className="text-[11px] text-amber-700">Rapor semester aktif</p>
+                </div>
+              </div>
+              <span className="text-xl font-bold text-amber-900">
+                {isLoading ? "—" : data?.pendingCount ?? 0}
+              </span>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="h-4 w-4 text-teal-700" />
+                <div>
+                  <p className="text-xs font-semibold text-teal-900">Sudah Terbit / Published</p>
+                  <p className="text-[11px] text-teal-700">Dari {data?.totalEnrolled ?? 0} siswa</p>
+                </div>
+              </div>
+              <span className="text-xl font-bold text-teal-900">
+                {isLoading ? "—" : data?.publishedCount ?? 0}
+              </span>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 space-y-2">
+              <p className="text-xs font-semibold text-slate-600">
+                Ceklis Terbaru / Recent Checklists
+              </p>
+              {(data?.recentSessions ?? []).length === 0 ? (
+                <p className="text-xs text-slate-400">Belum ada sesi ceklis / No sessions yet.</p>
+              ) : (
+                (data?.recentSessions ?? []).map((s) => (
+                  <div key={s.id} className="text-xs flex items-center justify-between text-slate-600">
+                    <span className="truncate font-medium">
+                      {s.students?.full_name || "Siswa"}
+                    </span>
+                    <span className="text-slate-400 shrink-0 ml-2">{s.session_date}</span>
+                  </div>
+                ))
+              )}
+              <Button asChild size="sm" variant="outline" className="w-full rounded-xl mt-2">
+                <Link to="/guru/ceklis-asesmen">Buka Ceklis / Open Checklist</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

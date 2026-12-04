@@ -71,6 +71,54 @@ export type Database = {
         }
         Relationships: []
       }
+      assessment_indicators: {
+        Row: {
+          age_group: string | null
+          category: string
+          code: string | null
+          created_at: string
+          description_en: string | null
+          description_id: string | null
+          id: string
+          is_active: boolean
+          sort_order: number
+          sub_category: string | null
+          title_en: string
+          title_id: string
+          updated_at: string
+        }
+        Insert: {
+          age_group?: string | null
+          category: string
+          code?: string | null
+          created_at?: string
+          description_en?: string | null
+          description_id?: string | null
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          sub_category?: string | null
+          title_en: string
+          title_id: string
+          updated_at?: string
+        }
+        Update: {
+          age_group?: string | null
+          category?: string
+          code?: string | null
+          created_at?: string
+          description_en?: string | null
+          description_id?: string | null
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          sub_category?: string | null
+          title_en?: string
+          title_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       banners: {
         Row: {
           created_at: string
@@ -473,6 +521,56 @@ export type Database = {
         }
         Relationships: []
       }
+      report_terms: {
+        Row: {
+          academic_year_id: string
+          created_at: string
+          end_date: string | null
+          id: string
+          is_active: boolean
+          name: string
+          name_en: string | null
+          report_date: string | null
+          semester: number
+          start_date: string | null
+          updated_at: string
+        }
+        Insert: {
+          academic_year_id: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          name_en?: string | null
+          report_date?: string | null
+          semester?: number
+          start_date?: string | null
+          updated_at?: string
+        }
+        Update: {
+          academic_year_id?: string
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          name_en?: string | null
+          report_date?: string | null
+          semester?: number
+          start_date?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_terms_academic_year_id_fkey"
+            columns: ["academic_year_id"]
+            isOneToOne: false
+            referencedRelation: "academic_years"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_content: {
         Row: {
           content: string
@@ -493,6 +591,129 @@ export type Database = {
           id?: string
           key?: string
           title?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      student_anthropometry: {
+        Row: {
+          arm_circumference_cm: number | null
+          created_at: string
+          custom_metrics: Json | null
+          head_circumference_cm: number | null
+          height_cm: number | null
+          id: string
+          measured_at: string
+          notes: string | null
+          recorded_by: string | null
+          report_term_id: string | null
+          student_id: string
+          updated_at: string
+          weight_kg: number | null
+        }
+        Insert: {
+          arm_circumference_cm?: number | null
+          created_at?: string
+          custom_metrics?: Json | null
+          head_circumference_cm?: number | null
+          height_cm?: number | null
+          id?: string
+          measured_at?: string
+          notes?: string | null
+          recorded_by?: string | null
+          report_term_id?: string | null
+          student_id: string
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Update: {
+          arm_circumference_cm?: number | null
+          created_at?: string
+          custom_metrics?: Json | null
+          head_circumference_cm?: number | null
+          height_cm?: number | null
+          id?: string
+          measured_at?: string
+          notes?: string | null
+          recorded_by?: string | null
+          report_term_id?: string | null
+          student_id?: string
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
+      student_checklist_items: {
+        Row: {
+          created_at: string
+          id: string
+          indicator_id: string
+          notes: string | null
+          score: string
+          session_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          indicator_id: string
+          notes?: string | null
+          score: string
+          session_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          indicator_id?: string
+          notes?: string | null
+          score?: string
+          session_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      student_checklist_sessions: {
+        Row: {
+          assessed_by: string | null
+          class_id: string | null
+          created_at: string
+          follow_up_notes: string | null
+          id: string
+          include_in_report: boolean
+          notes: string | null
+          period_label: string | null
+          report_term_id: string | null
+          session_date: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          assessed_by?: string | null
+          class_id?: string | null
+          created_at?: string
+          follow_up_notes?: string | null
+          id?: string
+          include_in_report?: boolean
+          notes?: string | null
+          period_label?: string | null
+          report_term_id?: string | null
+          session_date?: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          assessed_by?: string | null
+          class_id?: string | null
+          created_at?: string
+          follow_up_notes?: string | null
+          id?: string
+          include_in_report?: boolean
+          notes?: string | null
+          period_label?: string | null
+          report_term_id?: string | null
+          session_date?: string
+          student_id?: string
           updated_at?: string
         }
         Relationships: []
@@ -535,6 +756,183 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      student_portfolios: {
+        Row: {
+          activity_date: string | null
+          aspect_tag: string | null
+          caption_en: string | null
+          caption_id: string | null
+          category: string | null
+          created_at: string
+          description: string | null
+          id: string
+          include_in_report: boolean
+          report_term_id: string | null
+          storage_path: string
+          student_id: string
+          taken_at: string | null
+          title: string | null
+          updated_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          activity_date?: string | null
+          aspect_tag?: string | null
+          caption_en?: string | null
+          caption_id?: string | null
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          include_in_report?: boolean
+          report_term_id?: string | null
+          storage_path: string
+          student_id: string
+          taken_at?: string | null
+          title?: string | null
+          updated_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          activity_date?: string | null
+          aspect_tag?: string | null
+          caption_en?: string | null
+          caption_id?: string | null
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          include_in_report?: boolean
+          report_term_id?: string | null
+          storage_path?: string
+          student_id?: string
+          taken_at?: string | null
+          title?: string | null
+          updated_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      student_report_scores: {
+        Row: {
+          created_at: string
+          id: string
+          indicator_id: string
+          narrative_en: string | null
+          narrative_id: string | null
+          report_id: string
+          score: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          indicator_id: string
+          narrative_en?: string | null
+          narrative_id?: string | null
+          report_id: string
+          score: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          indicator_id?: string
+          narrative_en?: string | null
+          narrative_id?: string | null
+          report_id?: string
+          score?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      student_reports: {
+        Row: {
+          attendance_absent: number
+          attendance_permission: number
+          attendance_present: number
+          attendance_sick: number
+          class_id: string | null
+          created_at: string
+          doa_harapan_en: string | null
+          doa_harapan_id: string | null
+          grooming_status: Json | null
+          health_notes: string | null
+          holistic_notes: string | null
+          id: string
+          islamic_notes: string | null
+          life_skill_notes: string | null
+          multiple_intelligences: Json | null
+          parent_feedback: string | null
+          parent_feedback_at: string | null
+          parent_signed_at: string | null
+          published_at: string | null
+          report_term_id: string
+          status: string
+          student_id: string
+          teacher_id: string | null
+          teacher_note_en: string | null
+          teacher_note_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          attendance_absent?: number
+          attendance_permission?: number
+          attendance_present?: number
+          attendance_sick?: number
+          class_id?: string | null
+          created_at?: string
+          doa_harapan_en?: string | null
+          doa_harapan_id?: string | null
+          grooming_status?: Json | null
+          health_notes?: string | null
+          holistic_notes?: string | null
+          id?: string
+          islamic_notes?: string | null
+          life_skill_notes?: string | null
+          multiple_intelligences?: Json | null
+          parent_feedback?: string | null
+          parent_feedback_at?: string | null
+          parent_signed_at?: string | null
+          published_at?: string | null
+          report_term_id: string
+          status?: string
+          student_id: string
+          teacher_id?: string | null
+          teacher_note_en?: string | null
+          teacher_note_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attendance_absent?: number
+          attendance_permission?: number
+          attendance_present?: number
+          attendance_sick?: number
+          class_id?: string | null
+          created_at?: string
+          doa_harapan_en?: string | null
+          doa_harapan_id?: string | null
+          grooming_status?: Json | null
+          health_notes?: string | null
+          holistic_notes?: string | null
+          id?: string
+          islamic_notes?: string | null
+          life_skill_notes?: string | null
+          multiple_intelligences?: Json | null
+          parent_feedback?: string | null
+          parent_feedback_at?: string | null
+          parent_signed_at?: string | null
+          published_at?: string | null
+          report_term_id?: string
+          status?: string
+          student_id?: string
+          teacher_id?: string | null
+          teacher_note_en?: string | null
+          teacher_note_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       students: {
         Row: {
@@ -648,7 +1046,7 @@ export type Database = {
       owns_parent_ref: { Args: { _parent_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "parent"
+      app_role: "admin" | "admin_tk" | "admin_ppdb" | "teacher" | "parent"
       guardian_relation: "father" | "mother" | "other"
       registration_status: "pending" | "verified" | "rejected"
       selection_status: "unprocessed" | "passed" | "failed" | "waitlist"
@@ -780,7 +1178,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "parent"],
+      app_role: ["admin", "admin_tk", "admin_ppdb", "teacher", "parent"],
       guardian_relation: ["father", "mother", "other"],
       registration_status: ["pending", "verified", "rejected"],
       selection_status: ["unprocessed", "passed", "failed", "waitlist"],

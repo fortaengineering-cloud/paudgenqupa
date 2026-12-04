@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Menu, X, LogOut, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { logout } from "@/lib/auth";
+import { getDefaultRouteForRole, logout } from "@/lib/auth";
 import { useNavigate } from "react-router-dom";
 import InstallPWAButton from "@/components/InstallPWAButton";
 import LogoMark from "@/components/LogoMark";
@@ -19,7 +19,8 @@ const navItems = [
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const { user, isAdminUser } = useAuth();
+  const { user, primaryRole } = useAuth();
+  const dashboardPath = getDefaultRouteForRole(primaryRole);
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -40,7 +41,7 @@ export default function Navbar() {
             <LogoMark className="h-11 w-11" imageClassName="h-11 w-11" src="/logo.png" />
             <div className="leading-tight">
               <span className="font-bold text-base text-foreground">PAUD Tunas</span>
-              <span className="font-bold text-base text-emerald-600"> GenQuPa</span>
+              <span className="font-bold text-base text-teal-600"> GenQuPa</span>
             </div>
           </Link>
 
@@ -50,7 +51,7 @@ export default function Navbar() {
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-muted-foreground hover:text-emerald-600 transition-colors"
+                className="text-sm font-medium text-muted-foreground hover:text-teal-600 transition-colors"
               >
                 {item.label}
               </a>
@@ -62,8 +63,8 @@ export default function Navbar() {
             <InstallPWAButton />
             {user ? (
               <>
-                <Link to={isAdminUser ? "/admin" : "/dashboard"}>
-                  <Button size="sm" variant="outline" className="border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+                <Link to={dashboardPath}>
+                  <Button size="sm" variant="outline" className="border-teal-200 text-teal-700 hover:bg-teal-50">
                     <UserIcon className="h-4 w-4 mr-1" />
                     Dashboard
                   </Button>
@@ -75,10 +76,10 @@ export default function Navbar() {
             ) : (
               <>
                 <Link to="/login">
-                  <Button variant="ghost" size="sm" className="text-emerald-700 hover:bg-emerald-50">Masuk</Button>
+                  <Button variant="ghost" size="sm" className="text-teal-700 hover:bg-teal-50">Masuk</Button>
                 </Link>
                 <Link to="/register">
-                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm border-0">Daftar Sekarang</Button>
+                  <Button size="sm" className="bg-teal-600 hover:bg-teal-700 text-white shadow-sm border-0">Daftar Sekarang</Button>
                 </Link>
               </>
             )}
@@ -86,7 +87,7 @@ export default function Navbar() {
 
           {/* Mobile Toggle */}
           <button
-            className="md:hidden p-2 text-emerald-900"
+            className="md:hidden p-2 text-teal-900"
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Toggle menu"
           >
@@ -101,7 +102,7 @@ export default function Navbar() {
               <a
                 key={item.href}
                 href={item.href}
-                className="block py-3 px-4 text-sm font-medium text-gray-700 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg"
+                className="block py-3 px-4 text-sm font-medium text-gray-700 hover:text-teal-600 hover:bg-teal-50 rounded-lg"
                 onClick={() => setIsOpen(false)}
               >
                 {item.label}
@@ -110,8 +111,8 @@ export default function Navbar() {
             <div className="flex flex-col gap-3 mt-4 px-4 pt-4 border-t">
               {user ? (
                 <>
-                  <Link to={isAdminUser ? "/admin" : "/dashboard"} className="w-full" onClick={() => setIsOpen(false)}>
-                    <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 py-6 text-base">
+                  <Link to={dashboardPath} className="w-full" onClick={() => setIsOpen(false)}>
+                    <Button className="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold flex items-center justify-center gap-2 py-6 text-base">
                       <UserIcon className="h-5 w-5" />
                       Dashboard Saya
                     </Button>
@@ -132,7 +133,7 @@ export default function Navbar() {
                     </Button>
                   </Link>
                   <Link to="/register" className="w-full" onClick={() => setIsOpen(false)}>
-                    <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-6 text-base">
+                    <Button className="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-6 text-base">
                       Daftar Sekarang
                     </Button>
                   </Link>

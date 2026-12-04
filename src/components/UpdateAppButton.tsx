@@ -46,7 +46,7 @@ export default function UpdateAppButton() {
     <button
       onClick={handleForceUpdate}
       disabled={isUpdating}
-      className="fixed bottom-6 left-6 z-[9999] bg-white text-emerald-600 p-3.5 rounded-full shadow-2xl border border-emerald-100 hover:bg-emerald-50 hover:scale-110 transition-all group flex items-center justify-center"
+      className="fixed bottom-6 left-6 z-[9999] bg-white text-teal-600 p-3.5 rounded-full shadow-2xl border border-teal-100 hover:bg-teal-50 hover:scale-110 transition-all group flex items-center justify-center"
       title="Perbarui Aplikasi (Paksa Cache)"
     >
       <div className="hidden group-hover:block bg-gray-800 text-white text-[10px] font-bold px-2 py-1 rounded absolute left-14 whitespace-nowrap">

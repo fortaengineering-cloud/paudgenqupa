@@ -1,0 +1,420 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Camera, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { BilingualHeading } from "@/components/shared/BilingualHeading";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { ReportTerm, Student, StudentPortfolio } from "@/types/database";
+
+const ASPECT_TAGS = [
+  "Keislaman / Islamic Values",
+  "Life Skill Montessori",
+  "Sensorial & Kognitif",
+  "Bahasa & Literasi",
+  "Motorik & Prakarya",
+  "Sosial Emosional",
+];
+
+export default function TeacherPortfolioPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [studentId, setStudentId] = useState("");
+  const [title, setTitle] = useState("");
+  const [aspectTag, setAspectTag] = useState(ASPECT_TAGS[0]);
+  const [activityDate, setActivityDate] = useState(
+    new Date().toISOString().slice(0, 10)
+  );
+  const [description, setDescription] = useState("");
+  const [includeInReport, setIncludeInReport] = useState(true);
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+
+  const { data: setupData } = useQuery({
+    queryKey: ["portfolio-setup"],
+    queryFn: async () => {
+      const [studentsRes, termRes] = await Promise.all([
+        supabase
+          .from("students")
+          .select("*")
+          .eq("status", "active")
+          .order("full_name", { ascending: true }),
+        supabase.from("report_terms").select("*").eq("is_active", true).maybeSingle(),
+      ]);
+      return {
+        students: (studentsRes.data ?? []) as Student[],
+        activeTerm: termRes.data as ReportTerm | null,
+      };
+    },
+  });
+
+  useEffect(() => {
+    if (!studentId && setupData?.students.length) {
+      setStudentId(setupData.students[0].id);
+    }
+  }, [setupData, studentId]);
+
+  const { data: portfolios = [] } = useQuery({
+    queryKey: ["student-portfolios", studentId],
+    enabled: Boolean(studentId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("student_portfolios")
+        .select("*")
+        .eq("student_id", studentId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as StudentPortfolio[];
+    },
+  });
+
+  useEffect(() => {
+    let active = true;
+    const resolveUrls = async () => {
+      const entries: Record<string, string> = {};
+      for (const p of portfolios) {
+        const { data } = await supabase.storage
+          .from("student-portfolios")
+          .createSignedUrl(p.storage_path, 3600);
+        if (data?.signedUrl) entries[p.id] = data.signedUrl;
+      }
+      if (active) setSignedUrls(entries);
+    };
+    if (portfolios.length > 0) resolveUrls();
+    else setSignedUrls({});
+    return () => {
+      active = false;
+    };
+  }, [portfolios]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0] ?? null;
+    setFile(selected);
+    if (selected) setPreviewUrl(URL.createObjectURL(selected));
+    else setPreviewUrl(null);
+  };
+
+  const uploadMutation = useMutation({
+    mutationFn: async () => {
+      if (!studentId || !file) {
+        throw new Error("Pilih siswa dan foto terlebih dahulu / Select student & photo.");
+      }
+
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const storagePath = `${studentId}/${Date.now()}_${Math.random()
+        .toString(36)
+        .slice(2, 8)}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("student-portfolios")
+        .upload(storagePath, file, { upsert: false });
+
+      if (uploadError) throw uploadError;
+
+      const { error: dbError } = await supabase.from("student_portfolios").insert({
+        student_id: studentId,
+        report_term_id: setupData?.activeTerm?.id ?? null,
+        storage_path: storagePath,
+        title: title.trim() || null,
+        aspect_tag: aspectTag || null,
+        activity_date: activityDate || null,
+        description: description.trim() || null,
+        include_in_report: includeInReport,
+        caption_id: title.trim() || null,
+        category: aspectTag || null,
+        taken_at: activityDate || null,
+        uploaded_by: user?.id ?? null,
+      });
+
+      if (dbError) throw dbError;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["student-portfolios", studentId] });
+      setFile(null);
+      setPreviewUrl(null);
+      setTitle("");
+      setDescription("");
+      toast({
+        title: "Portofolio Diunggah / Portfolio Uploaded",
+        description: "Foto berhasil disimpan ke bucket privat.",
+      });
+    },
+    onError: (e: Error) => {
+      toast({
+        title: "Gagal Mengunggah / Upload Failed",
+        description: e.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleReportVisibility = useMutation({
+    mutationFn: async ({ id, next }: { id: string; next: boolean }) => {
+      const { error } = await supabase
+        .from("student_portfolios")
+        .update({ include_in_report: next })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["student-portfolios", studentId] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (item: StudentPortfolio) => {
+      await supabase.storage.from("student-portfolios").remove([item.storage_path]);
+      const { error } = await supabase
+        .from("student_portfolios")
+        .delete()
+        .eq("id", item.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["student-portfolios", studentId] });
+      toast({ title: "Foto Dihapus / Photo Deleted" });
+    },
+  });
+
+  return (
+    <div className="space-y-6">
+      <BilingualHeading
+        idText="Portofolio Foto Siswa"
+        enText="Student Photo Portfolio"
+        subtitleId="Unggah dokumentasi kegiatan anak ke penyimpanan privat"
+        subtitleEn="Upload student activity photos to private storage"
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="montessori-card">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Camera className="h-4 w-4 text-teal-700" />
+              Unggah Foto Baru / Upload Photo
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3.5">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Siswa / Student *</Label>
+              <Select value={studentId} onValueChange={setStudentId}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue placeholder="Pilih siswa..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {(setupData?.students ?? []).map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.full_name} ({s.nis})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <label className="block border-2 border-dashed border-teal-300 bg-teal-50/40 hover:bg-teal-50 transition-colors rounded-2xl p-4 text-center cursor-pointer">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              {previewUrl ? (
+                <img
+                  src={previewUrl}
+                  alt="Preview"
+                  className="w-full h-44 object-cover rounded-xl"
+                />
+              ) : (
+                <div className="py-5 space-y-2">
+                  <ImagePlus className="h-8 w-8 mx-auto text-teal-600" />
+                  <p className="text-xs font-semibold text-teal-900">
+                    Ketuk untuk pilih atau ambil foto
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Tap to choose or capture photo
+                  </p>
+                </div>
+              )}
+            </label>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Judul Kegiatan / Title *</Label>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Merangkai huruf hijaiyah..."
+                className="rounded-xl text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Aspek / Aspect Tag</Label>
+                <Select value={aspectTag} onValueChange={setAspectTag}>
+                  <SelectTrigger className="rounded-xl text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ASPECT_TAGS.map((tag) => (
+                      <SelectItem key={tag} value={tag}>
+                        {tag}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Tanggal / Activity Date</Label>
+                <Input
+                  type="date"
+                  value={activityDate}
+                  onChange={(e) => setActivityDate(e.target.value)}
+                  className="rounded-xl text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Deskripsi / Description</Label>
+              <Textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Deskripsi singkat capaian anak pada kegiatan ini..."
+                className="rounded-xl text-xs"
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
+              <div>
+                <p className="text-xs font-semibold text-slate-800">
+                  Tampilkan di Rapor / Include in Report
+                </p>
+              </div>
+              <Switch
+                checked={includeInReport}
+                onCheckedChange={setIncludeInReport}
+              />
+            </div>
+
+            <Button
+              type="button"
+              onClick={() => uploadMutation.mutate()}
+              disabled={uploadMutation.isPending || !file || !studentId}
+              className="w-full rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
+            >
+              {uploadMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Upload className="h-4 w-4 mr-2" />
+              )}
+              Unggah ke Portofolio / Upload
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="montessori-card lg:col-span-2">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">
+              Galeri Portofolio Siswa / Student Gallery ({portfolios.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {portfolios.length === 0 ? (
+              <div className="py-12 text-center text-sm text-slate-500">
+                Belum ada foto portofolio untuk siswa ini / No portfolio photos yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {portfolios.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-2xl border border-slate-200 overflow-hidden bg-white flex flex-col"
+                  >
+                    <div className="aspect-video bg-slate-100 relative">
+                      {signedUrls[item.id] ? (
+                        <img
+                          src={signedUrls[item.id]}
+                          alt={item.title || item.caption_id || "Portfolio"}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                          Memuat foto...
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] border-teal-200 bg-teal-50 text-teal-800"
+                          >
+                            {item.aspect_tag || item.category || "Portofolio"}
+                          </Badge>
+                          <span className="text-[10px] text-slate-400">
+                            {item.activity_date || item.taken_at || item.created_at.slice(0, 10)}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-slate-900">
+                          {item.title || item.caption_id || "Kegiatan Siswa"}
+                        </p>
+                        {item.description && (
+                          <p className="text-[11px] text-slate-500 line-clamp-2">
+                            {item.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={Boolean(item.include_in_report)}
+                            onCheckedChange={(checked) =>
+                              toggleReportVisibility.mutate({
+                                id: item.id,
+                                next: checked,
+                              })
+                            }
+                          />
+                          <span className="text-[11px] text-slate-600">
+                            Tampil di Rapor
+                          </span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => deleteMutation.mutate(item)}
+                          className="text-red-600 hover:bg-red-50 rounded-xl h-8 px-2"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -22,10 +22,10 @@ import LogoMark from "@/components/LogoMark";
 export default function AdminPage() {
   const { user, isAdminUser, loading } = useAuth();
   const navigate = useNavigate();
-  const [theme, setTheme] = useState(() => localStorage.getItem("app-theme") || "theme-emerald");
+  const [theme, setTheme] = useState(() => localStorage.getItem("app-theme") || "theme-teal");
 
   useEffect(() => {
-    document.body.classList.remove("theme-emerald", "theme-gold", "theme-minimalist");
+    document.body.classList.remove("theme-teal", "theme-gold", "theme-minimalist");
     document.body.classList.add(theme);
     localStorage.setItem("app-theme", theme);
   }, [theme]);
@@ -133,7 +133,7 @@ export default function AdminPage() {
                  <SelectValue placeholder="Pilih Tema" />
                </SelectTrigger>
                <SelectContent>
-                 <SelectItem value="theme-emerald">Emerald (Default)</SelectItem>
+                 <SelectItem value="theme-teal">teal (Default)</SelectItem>
                  <SelectItem value="theme-gold">Gold (Premium)</SelectItem>
                  <SelectItem value="theme-minimalist">Minimalist White</SelectItem>
                </SelectContent>

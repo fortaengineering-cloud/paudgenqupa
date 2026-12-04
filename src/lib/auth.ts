@@ -1,21 +1,102 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { AppRole } from "@/types/database";
 
 /**
- * Generate dummy email from parent name for Supabase Auth
- * Format: nama_parent@paud.genqupa.co.id
+ * Normalize Indonesian WhatsApp / phone numbers to 08xxxxxxxx format.
  */
-export function generateDummyEmail(name: string, phone: string): string {
-  const sanitized = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_|_$/g, "");
-  const phoneClean = phone.replace(/[^0-9]/g, "").slice(-4);
-  return `${sanitized}_${phoneClean}@paud.genqupa.co.id`;
+export function normalizePhoneNumber(phone: string): string {
+  let cleaned = phone.replace(/\D/g, "");
+  if (cleaned.startsWith("62")) {
+    cleaned = "0" + cleaned.slice(2);
+  } else if (cleaned.startsWith("8")) {
+    cleaned = "0" + cleaned;
+  }
+  return cleaned;
+}
+
+/**
+ * Map parent phone number to internal Supabase Auth email:
+ * ${phone}@parent.tunasgenqupa.sch.id
+ */
+export function parentPhoneToEmail(phone: string): string {
+  const normalized = normalizePhoneNumber(phone);
+  return `${normalized}@parent.tunasgenqupa.sch.id`;
+}
+
+const VALID_ROLES: AppRole[] = [
+  "admin",
+  "admin_tk",
+  "admin_ppdb",
+  "teacher",
+  "parent",
+];
+
+export async function fetchUserRoles(userId: string): Promise<AppRole[]> {
+  const { data, error } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId);
+
+  if (error || !data) return [];
+  return data
+    .map((row) => row.role as AppRole)
+    .filter((r): r is AppRole => VALID_ROLES.includes(r));
+}
+
+export function resolvePrimaryRole(roles: AppRole[]): AppRole | null {
+  if (roles.includes("admin")) return "admin";
+  if (roles.includes("admin_tk")) return "admin_tk";
+  if (roles.includes("teacher")) return "teacher";
+  if (roles.includes("parent")) return "parent";
+  if (roles.includes("admin_ppdb")) return "admin_ppdb";
+  return null;
+}
+
+export function getDefaultRouteForRole(role: AppRole | null): string {
+  switch (role) {
+    case "admin":
+    case "admin_tk":
+      return "/admin/dashboard";
+    case "teacher":
+      return "/guru/dashboard";
+    case "parent":
+      return "/orang-tua/beranda";
+    case "admin_ppdb":
+      return "/akses-ppdb";
+    default:
+      return "/login";
+  }
+}
+
+export async function loginParentWithPhone(phone: string, password: string) {
+  const normalized = normalizePhoneNumber(phone);
+  if (!/^08\d{7,14}$/.test(normalized)) {
+    throw new Error("Nomor WhatsApp/HP tidak valid. Gunakan format 08xx / Invalid phone format.");
+  }
+
+  const email = parentPhoneToEmail(normalized);
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) throw error;
+  return data;
+}
+
+export async function loginStaffWithEmail(email: string, password: string) {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+
+  if (error) throw error;
+  return data;
 }
 
 export async function registerParent(name: string, phone: string, password: string) {
-  const email = generateDummyEmail(name, phone);
+  const normalized = normalizePhoneNumber(phone);
+  const email = parentPhoneToEmail(normalized);
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -23,7 +104,7 @@ export async function registerParent(name: string, phone: string, password: stri
     options: {
       data: {
         name,
-        phone,
+        phone: normalized,
       },
       emailRedirectTo: window.location.origin,
     },
@@ -33,74 +114,12 @@ export async function registerParent(name: string, phone: string, password: stri
   return data;
 }
 
-export async function loginWithPhone(phone: string, password: string) {
-  // Lookup the real email for this phone via secure RPC
-  const { data: rows, error: rpcError } = await supabase.rpc("get_profile_by_phone", {
-    p_phone: phone,
-  });
-
-  if (rpcError) throw rpcError;
-  if (!rows || rows.length === 0 || !rows[0]?.email) {
-    throw new Error("Nomor HP tidak ditemukan. Silakan daftar terlebih dahulu.");
-  }
-
-  const email = rows[0].email;
-
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (error) throw error;
-  return data;
-}
-
-export async function loginAdmin(email: string, password: string) {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (error) throw error;
-
-  // Verify admin role via SECURITY DEFINER RPC (avoids RLS race conditions)
-  const { data: isAdminRole, error: roleError } = await supabase.rpc("has_role", {
-    _user_id: data.user.id,
-    _role: "admin",
-  });
-
-  if (roleError || !isAdminRole) {
-    await supabase.auth.signOut();
-    throw new Error("Anda tidak memiliki akses admin.");
-  }
-
-  return data;
-}
-
 export async function logout() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }
 
-export async function getCurrentProfile() {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  return profile;
-}
-
 export async function isAdmin(userId: string): Promise<boolean> {
-  const { data } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "admin");
-
-  return (data && data.length > 0) || false;
+  const roles = await fetchUserRoles(userId);
+  return roles.includes("admin") || roles.includes("admin_tk");
 }

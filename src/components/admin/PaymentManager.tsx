@@ -150,10 +150,10 @@ export default function PaymentManager() {
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-emerald-50/30 border-emerald-100">
+        <Card className="bg-teal-50/30 border-teal-100">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
-              <CheckCircle2 className="text-emerald-500 h-8 w-8" />
+              <CheckCircle2 className="text-teal-500 h-8 w-8" />
               <div>
                 <p className="text-2xl font-bold">{payments.filter(p => p.status === "verified").length}</p>
                 <p className="text-xs text-muted-foreground">Total Terverifikasi</p>
@@ -202,7 +202,7 @@ export default function PaymentManager() {
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           <div className="space-y-0.5">
-                            <p className="font-bold text-emerald-800 text-sm">{childFullName}</p>
+                            <p className="font-bold text-teal-800 text-sm">{childFullName}</p>
                             <p className="text-[10px] text-muted-foreground uppercase">ID: {p.child_id?.substring(0, 8)}...</p>
                           </div>
                         </TableCell>
@@ -215,7 +215,7 @@ export default function PaymentManager() {
                         <TableCell className="whitespace-nowrap">
                           <Dialog>
                             <DialogTrigger asChild>
-                              <Button size="sm" variant="outline" className="h-8 gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+                              <Button size="sm" variant="outline" className="h-8 gap-1.5 border-teal-200 text-teal-700 hover:bg-teal-50">
                                 <Eye className="h-3.5 w-3.5" />
                                 Lihat
                               </Button>
@@ -251,7 +251,7 @@ export default function PaymentManager() {
                           {p.status === "pending" || !p.status ? (
                             <Badge variant="outline" className="text-amber-600 bg-amber-50">Menunggu</Badge>
                           ) : p.status === "verified" ? (
-                            <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200">Terverifikasi</Badge>
+                            <Badge variant="outline" className="text-teal-700 bg-teal-50 border-teal-200">Terverifikasi</Badge>
                           ) : (
                             <Badge variant="outline" className="text-destructive bg-red-50 border-red-200">Ditolak</Badge>
                           )}
@@ -262,7 +262,7 @@ export default function PaymentManager() {
                               <>
                                 <Button
                                   size="sm"
-                                  className="bg-emerald-600 hover:bg-emerald-700 h-8 w-8 p-0"
+                                  className="bg-teal-600 hover:bg-teal-700 h-8 w-8 p-0"
                                   title="Verifikasi"
                                   onClick={() => updateStatus(p.id, "verified")}
                                 >

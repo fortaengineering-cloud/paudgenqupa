@@ -285,7 +285,7 @@ export default function RegistrationForm() {
     }
   };
 
-  const inputClass = "flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 transition-colors";
+  const inputClass = "flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 transition-colors";
 
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-6 lg:p-8 bg-gray-50 min-h-screen">
@@ -301,17 +301,17 @@ export default function RegistrationForm() {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="bg-orange-50/50 p-6 md:p-10 text-center border-b border-gray-100">
           <h1 className="text-2xl font-bold text-red-900 mb-2">Formulir Pendaftaran Siswa Baru</h1>
-          {isEditMode && <p className="text-emerald-700 font-bold flex items-center justify-center"><CheckCircle className="w-4 h-4 mr-1" /> Mode Edit Data</p>}
+          {isEditMode && <p className="text-teal-700 font-bold flex items-center justify-center"><CheckCircle className="w-4 h-4 mr-1" /> Mode Edit Data</p>}
 
           <div className="flex items-center justify-center space-x-4 mt-8">
             {[1, 2, 3, 4].map((num) => (
               <React.Fragment key={num}>
-                <div className={`flex items-center justify-center w-10 h-10 rounded-full text-white font-bold transition-all duration-300 ${step >= num ? 'bg-emerald-600 scale-110' : 'bg-gray-300'}`}>{num}</div>
-                {num !== 4 && <div className={`w-8 md:w-12 h-1 rounded ${step > num ? 'bg-emerald-600' : 'bg-gray-200'}`} />}
+                <div className={`flex items-center justify-center w-10 h-10 rounded-full text-white font-bold transition-all duration-300 ${step >= num ? 'bg-teal-600 scale-110' : 'bg-gray-300'}`}>{num}</div>
+                {num !== 4 && <div className={`w-8 md:w-12 h-1 rounded ${step > num ? 'bg-teal-600' : 'bg-gray-200'}`} />}
               </React.Fragment>
             ))}
           </div>
-          <p className="mt-4 font-bold text-emerald-900 uppercase tracking-wide text-sm">
+          <p className="mt-4 font-bold text-teal-900 uppercase tracking-wide text-sm">
             {step === 1 ? 'Identitas Anak' : step === 2 ? 'Identitas Ayah' : step === 3 ? 'Identitas Ibu' : 'Upload Dokumen'}
           </p>
         </div>
@@ -347,11 +347,11 @@ export default function RegistrationForm() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Jenis Kelamin *</label>
                 <div className="flex space-x-6 mt-1">
                   <label className="flex items-center cursor-pointer">
-                    <input type="radio" name="jenisKelamin" value="Laki-laki" onChange={handleInputChange} checked={formData.jenisKelamin === 'Laki-laki'} className="text-emerald-600 w-4 h-4" />
+                    <input type="radio" name="jenisKelamin" value="Laki-laki" onChange={handleInputChange} checked={formData.jenisKelamin === 'Laki-laki'} className="text-teal-600 w-4 h-4" />
                     <span className="ml-2 text-sm">Laki-laki</span>
                   </label>
                   <label className="flex items-center cursor-pointer">
-                    <input type="radio" name="jenisKelamin" value="Perempuan" onChange={handleInputChange} checked={formData.jenisKelamin === 'Perempuan'} className="text-emerald-600 w-4 h-4" />
+                    <input type="radio" name="jenisKelamin" value="Perempuan" onChange={handleInputChange} checked={formData.jenisKelamin === 'Perempuan'} className="text-teal-600 w-4 h-4" />
                     <span className="ml-2 text-sm">Perempuan</span>
                   </label>
                 </div>
@@ -492,7 +492,7 @@ export default function RegistrationForm() {
             <div className="flex items-center justify-between mb-6 border-b pb-2">
               <h2 className="text-lg font-bold text-gray-800">Identitas Ibu Kandung</h2>
               <label className="flex items-center bg-gray-100 px-3 py-1.5 rounded-md cursor-pointer border border-gray-200 hover:bg-gray-200 transition-colors">
-                <input type="checkbox" onChange={handleCopyAddress} className="w-4 h-4 text-emerald-600 rounded" />
+                <input type="checkbox" onChange={handleCopyAddress} className="w-4 h-4 text-teal-600 rounded" />
                 <span className="ml-2 text-xs font-bold text-gray-600 uppercase tracking-tighter">Samakan Alamat Ayah</span>
               </label>
             </div>
@@ -563,11 +563,11 @@ export default function RegistrationForm() {
 
           {/* ================= STEP 4: UPLOAD DOKUMEN ================= */}
           <div className={step === 4 ? 'space-y-8 animate-in' : 'hidden'}>
-            <div className="bg-emerald-50 p-5 rounded-xl border border-emerald-100 flex items-start">
-              <UploadCloud className="w-6 h-6 text-emerald-600 mr-3 shrink-0" />
+            <div className="bg-teal-50 p-5 rounded-xl border border-teal-100 flex items-start">
+              <UploadCloud className="w-6 h-6 text-teal-600 mr-3 shrink-0" />
               <div>
-                <h3 className="font-bold text-emerald-900 text-sm">Lampiran Dokumen (Opsional)</h3>
-                <p className="text-xs text-emerald-700 mt-1">Format JPG/PNG/PDF (Maks 2MB). Biarkan kosong jika tidak ingin mengubah file lama.</p>
+                <h3 className="font-bold text-teal-900 text-sm">Lampiran Dokumen (Opsional)</h3>
+                <p className="text-xs text-teal-700 mt-1">Format JPG/PNG/PDF (Maks 2MB). Biarkan kosong jika tidak ingin mengubah file lama.</p>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -578,7 +578,7 @@ export default function RegistrationForm() {
                 { id: 'ktp_ayah', label: 'Scan KTP Ayah' },
                 { id: 'ktp_ibu', label: 'Scan KTP Ibu' }
               ].map((doc) => (
-                <div key={doc.id} className="p-4 border-2 border-dashed border-gray-200 rounded-xl bg-white hover:border-emerald-400 transition-all flex flex-col items-center">
+                <div key={doc.id} className="p-4 border-2 border-dashed border-gray-200 rounded-xl bg-white hover:border-teal-400 transition-all flex flex-col items-center">
                   {previews[doc.id] ? (
                     <img src={previews[doc.id]} className="w-24 h-24 object-cover rounded-md mb-2 shadow-sm border" alt="Thumbnail" />
                   ) : (
@@ -587,8 +587,8 @@ export default function RegistrationForm() {
                     </div>
                   )}
                   <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-wide text-center">{doc.label}</label>
-                  <input type="file" accept="image/*,.pdf" onChange={(e) => handleFileChange(e, doc.id)} className="text-[10px] file:mr-2 file:py-1 file:px-3 file:rounded-full file:border-0 file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer w-full" />
-                  {files[doc.id] && <p className="text-[10px] text-emerald-600 mt-2 font-bold truncate w-full text-center">✓ {files[doc.id]?.name}</p>}
+                  <input type="file" accept="image/*,.pdf" onChange={(e) => handleFileChange(e, doc.id)} className="text-[10px] file:mr-2 file:py-1 file:px-3 file:rounded-full file:border-0 file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer w-full" />
+                  {files[doc.id] && <p className="text-[10px] text-teal-600 mt-2 font-bold truncate w-full text-center">✓ {files[doc.id]?.name}</p>}
                 </div>
               ))}
             </div>
@@ -605,15 +605,15 @@ export default function RegistrationForm() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="px-6 py-2.5 rounded-md border-2 border-emerald-600 text-emerald-700 bg-white font-bold hover:bg-emerald-50 shadow-sm active:scale-95 transition-all flex items-center"
+                      className="px-6 py-2.5 rounded-md border-2 border-teal-600 text-teal-700 bg-white font-bold hover:bg-teal-50 shadow-sm active:scale-95 transition-all flex items-center"
                     >
-                      {isSubmitting ? <><div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mr-2"></div> Menyimpan...</> : 'Simpan Perubahan'}
+                      {isSubmitting ? <><div className="w-4 h-4 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mr-2"></div> Menyimpan...</> : 'Simpan Perubahan'}
                     </button>
                   )}
-                  <button type="button" onClick={handleNext} className="px-10 py-2.5 rounded-md bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-md active:scale-95 transition-all">Selanjutnya</button>
+                  <button type="button" onClick={handleNext} className="px-10 py-2.5 rounded-md bg-teal-600 text-white font-bold hover:bg-teal-700 shadow-md active:scale-95 transition-all">Selanjutnya</button>
                 </>
               ) : (
-                <button type="submit" disabled={isSubmitting} className="px-10 py-2.5 rounded-md bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-md flex items-center active:scale-95 transition-all">
+                <button type="submit" disabled={isSubmitting} className="px-10 py-2.5 rounded-md bg-teal-600 text-white font-bold hover:bg-teal-700 shadow-md flex items-center active:scale-95 transition-all">
                   {isSubmitting ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div> Menyimpan...</> : (isEditMode ? 'Simpan Perubahan' : 'Kirim Pendaftaran')}
                 </button>
               )}
