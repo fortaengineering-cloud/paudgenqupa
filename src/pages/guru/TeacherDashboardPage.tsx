@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,13 +19,16 @@ import { Badge } from "@/components/ui/badge";
 import type { ReportTerm, SchoolClass } from "@/types/database";
 
 export default function TeacherDashboardPage() {
+  const { isRestrictedTeacher, filterClasses, filterStudents } = useTeacherScope();
+
   const { data, isLoading } = useQuery({
-    queryKey: ["teacher-dashboard-overview"],
+    queryKey: ["teacher-dashboard-overview", isRestrictedTeacher],
     queryFn: async () => {
-      const [classesRes, enrollmentsRes, activeTermRes, reportsRes, sessionsRes] =
+      const [classesRes, enrollmentsRes, studentsRes, activeTermRes, reportsRes, sessionsRes] =
         await Promise.all([
           supabase.from("classes").select("*").order("name", { ascending: true }),
           supabase.from("enrollments").select("student_id, class_id").eq("status", "active"),
+          supabase.from("students").select("*").eq("status", "active"),
           supabase
             .from("report_terms")
             .select("*")
@@ -36,22 +40,42 @@ export default function TeacherDashboardPage() {
             .from("student_checklist_sessions")
             .select("id, student_id, assessment_date, students(full_name)")
             .order("assessment_date", { ascending: false })
-            .limit(5),
+            .limit(10),
         ]);
 
-      const classes = (classesRes.data ?? []) as SchoolClass[];
-      const enrollments = enrollmentsRes.data ?? [];
+      const allClasses = (classesRes.data ?? []) as SchoolClass[];
+      const allEnrollments = enrollmentsRes.data ?? [];
+      const allStudents = studentsRes.data ?? [];
+
+      const classes = filterClasses(allClasses);
+      const allowedClassIds = new Set(classes.map((c) => c.id));
+      const enrollments = isRestrictedTeacher
+        ? allEnrollments.filter((e) => allowedClassIds.has(e.class_id))
+        : allEnrollments;
+
+      const scopedStudents = filterStudents(allStudents as never[], allEnrollments, classes);
+      const scopedStudentIds = new Set(scopedStudents.map((s) => s.id));
+
       const activeTerm = activeTermRes.data as ReportTerm | null;
       const reports = reportsRes.data ?? [];
 
-      const activeStudentIds = new Set(enrollments.map((e) => e.student_id));
+      const activeStudentIds = new Set(
+        enrollments
+          .map((e) => e.student_id)
+          .filter((id) => !isRestrictedTeacher || scopedStudentIds.has(id))
+      );
       const termReports = activeTerm
         ? reports.filter((r) => r.term_id === activeTerm.id)
         : reports;
 
       const publishedSet = new Set(
         termReports
-          .filter((r) => r.status === "published" && r.student_id)
+          .filter(
+            (r) =>
+              r.status === "published" &&
+              r.student_id &&
+              activeStudentIds.has(r.student_id)
+          )
           .map((r) => r.student_id as string)
       );
       const pendingCount = Array.from(activeStudentIds).filter(
@@ -63,6 +87,10 @@ export default function TeacherDashboardPage() {
         studentsPerClass[e.class_id] = (studentsPerClass[e.class_id] || 0) + 1;
       }
 
+      const filteredSessions = (sessionsRes.data ?? []).filter(
+        (s) => !isRestrictedTeacher || (s.student_id && scopedStudentIds.has(s.student_id))
+      );
+
       return {
         classes,
         studentsPerClass,
@@ -70,7 +98,7 @@ export default function TeacherDashboardPage() {
         totalEnrolled: activeStudentIds.size,
         publishedCount: publishedSet.size,
         pendingCount,
-        recentSessions: (sessionsRes.data ?? []) as Array<{
+        recentSessions: filteredSessions.slice(0, 5) as Array<{
           id: string;
           student_id: string | null;
           assessment_date: string;

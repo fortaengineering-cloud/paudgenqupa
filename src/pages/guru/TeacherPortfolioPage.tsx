@@ -4,6 +4,7 @@ import { Camera, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ const ASPECT_TAGS = [
 ];
 
 export default function TeacherPortfolioPage() {
+  const { isRestrictedTeacher, filterClasses, filterStudents } = useTeacherScope();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -47,14 +49,16 @@ export default function TeacherPortfolioPage() {
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
 
   const { data: setupData } = useQuery({
-    queryKey: ["portfolio-setup"],
+    queryKey: ["portfolio-setup", isRestrictedTeacher],
     queryFn: async () => {
-      const [studentsRes, termRes] = await Promise.all([
+      const [studentsRes, classesRes, enrollmentsRes, termRes] = await Promise.all([
         supabase
           .from("students")
           .select("*")
           .eq("status", "active")
           .order("full_name", { ascending: true }),
+        supabase.from("classes").select("*").order("name", { ascending: true }),
+        supabase.from("enrollments").select("student_id, class_id").eq("status", "active"),
         supabase
           .from("report_terms")
           .select("*")
@@ -62,8 +66,14 @@ export default function TeacherPortfolioPage() {
           .limit(1)
           .maybeSingle(),
       ]);
+      const classes = filterClasses((classesRes.data ?? []) as never[]);
+      const students = filterStudents(
+        (studentsRes.data ?? []) as Student[],
+        enrollmentsRes.data ?? [],
+        classes
+      );
       return {
-        students: (studentsRes.data ?? []) as Student[],
+        students,
         activeTerm: termRes.data as ReportTerm | null,
       };
     },

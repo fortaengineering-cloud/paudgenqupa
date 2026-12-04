@@ -15,6 +15,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useParentChildren } from "@/hooks/useParentChildren";
+import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import LogoMark from "@/components/LogoMark";
@@ -102,6 +103,7 @@ export default function OfficialReportPrint({
   initialStudentId,
 }: OfficialReportPrintProps) {
   const { primaryRole } = useAuth();
+  const { isRestrictedTeacher, filterClasses, filterStudents } = useTeacherScope();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -118,15 +120,24 @@ export default function OfficialReportPrint({
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
 
   const { data: staffStudents = [] } = useQuery({
-    queryKey: ["official-report-staff-students"],
+    queryKey: ["official-report-staff-students", isRestrictedTeacher],
     enabled: mode === "staff",
     queryFn: async () => {
-      const { data } = await supabase
-        .from("students")
-        .select("*")
-        .eq("status", "active")
-        .order("full_name", { ascending: true });
-      return (data ?? []) as Student[];
+      const [studentsRes, classesRes, enrollmentsRes] = await Promise.all([
+        supabase
+          .from("students")
+          .select("*")
+          .eq("status", "active")
+          .order("full_name", { ascending: true }),
+        supabase.from("classes").select("*").order("name", { ascending: true }),
+        supabase.from("enrollments").select("student_id, class_id").eq("status", "active"),
+      ]);
+      const classes = filterClasses((classesRes.data ?? []) as never[]);
+      return filterStudents(
+        (studentsRes.data ?? []) as Student[],
+        enrollmentsRes.data ?? [],
+        classes
+      );
     },
   });
 

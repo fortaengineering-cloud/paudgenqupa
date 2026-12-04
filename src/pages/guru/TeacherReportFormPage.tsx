@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
@@ -101,7 +102,7 @@ function groupBySubCategory(items: AssessmentIndicator[]) {
 }
 
 export default function TeacherReportFormPage() {
-  const { user } = useAuth();
+  const { isRestrictedTeacher, filterClasses, filterStudents } = useTeacherScope();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -163,15 +164,27 @@ export default function TeacherReportFormPage() {
             .order("sort_order", { ascending: true }),
         ]);
 
+      const allClasses = (classesRes.data ?? []) as SchoolClass[];
+      const allStudents = (studentsRes.data ?? []) as Student[];
+      const enrollments = enrollmentsRes.data ?? [];
+      const classes = filterClasses(allClasses);
+      const students = filterStudents(allStudents, enrollments, classes);
+
       return {
         terms: (termsRes.data ?? []) as ReportTerm[],
-        classes: (classesRes.data ?? []) as SchoolClass[],
-        students: (studentsRes.data ?? []) as Student[],
-        enrollments: enrollmentsRes.data ?? [],
+        classes,
+        students,
+        enrollments,
         indicators: (indicatorsRes.data ?? []) as AssessmentIndicator[],
       };
     },
   });
+
+  useEffect(() => {
+    if (isRestrictedTeacher && setupData?.classes.length && selectedClassId === "all") {
+      setSelectedClassId(setupData.classes[0].id);
+    }
+  }, [isRestrictedTeacher, setupData?.classes, selectedClassId]);
 
   useEffect(() => {
     if (!selectedTermId && setupData?.terms.length) {
@@ -554,7 +567,9 @@ export default function TeacherReportFormPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua Kelas / All</SelectItem>
+                {!isRestrictedTeacher && (
+                  <SelectItem value="all">Semua Kelas / All</SelectItem>
+                )}
                 {(setupData?.classes ?? []).map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.name}
