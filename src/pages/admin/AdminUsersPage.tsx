@@ -1,6 +1,14 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link2, Loader2, Plus, Search, Shield, Trash2, UserPlus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertCircle,
+  Link2,
+  Loader2,
+  Plus,
+  Search,
+  Shield,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
@@ -36,10 +44,25 @@ import type {
 
 export default function AdminUsersPage() {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [guardianDialogOpen, setGuardianDialogOpen] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+
+  const [accountsData, setAccountsData] = useState<
+    Array<{ profile: Profile; roles: AppRole[] }>
+  >([]);
+  const [loadingAccounts, setLoadingAccounts] = useState(true);
+
+  const [guardians, setGuardians] = useState<Guardian[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [links, setLinks] = useState<StudentGuardian[]>([]);
+  const [loadingGuardians, setLoadingGuardians] = useState(true);
+
+  const [fetchError, setFetchError] = useState<{ message: string; code?: string } | null>(
+    null
+  );
+  const [submittingGuardian, setSubmittingGuardian] = useState(false);
+  const [submittingLink, setSubmittingLink] = useState(false);
 
   const [guardianForm, setGuardianForm] = useState({
     full_name: "",
@@ -56,18 +79,18 @@ export default function AdminUsersPage() {
     is_primary: true,
   });
 
-  const { data: accountsData, isLoading: loadingAccounts } = useQuery({
-    queryKey: ["admin-users-roles"],
-    queryFn: async () => {
+  const loadAccounts = useCallback(async () => {
+    setLoadingAccounts(true);
+    try {
       const [profilesRes, rolesRes] = await Promise.all([
         supabase.from("profiles").select("*").order("name", { ascending: true }),
         supabase.from("user_roles").select("*"),
       ]);
-      if (profilesRes.error) {
-        console.error("[AdminUsersPage] profiles error:", profilesRes.error);
-      }
-      if (rolesRes.error) {
-        console.error("[AdminUsersPage] user_roles error:", rolesRes.error);
+
+      const err = profilesRes.error || rolesRes.error;
+      if (err) {
+        console.error("[AdminUsersPage] Accounts error:", err);
+        setFetchError({ message: err.message, code: err.code });
       }
 
       const rolesByUser = new Map<string, AppRole[]>();
@@ -77,84 +100,94 @@ export default function AdminUsersPage() {
         rolesByUser.set(r.user_id, list);
       }
 
-      return ((profilesRes.data ?? []) as Profile[]).map((p) => ({
-        profile: p,
-        roles: rolesByUser.get(p.user_id) ?? [],
-      }));
-    },
-  });
+      setAccountsData(
+        ((profilesRes.data ?? []) as Profile[]).map((p) => ({
+          profile: p,
+          roles: rolesByUser.get(p.user_id) ?? [],
+        }))
+      );
+    } catch (err: unknown) {
+      console.error("[AdminUsersPage] Unexpected accounts error:", err);
+      setFetchError({
+        message: err instanceof Error ? err.message : "Gagal memuat akun.",
+      });
+    } finally {
+      setLoadingAccounts(false);
+    }
+  }, []);
 
-  const { data: guardianData, isLoading: loadingGuardians } = useQuery({
-    queryKey: ["admin-guardians-links"],
-    queryFn: async () => {
+  const loadGuardiansAndStudents = useCallback(async () => {
+    setLoadingGuardians(true);
+    try {
       const [guardiansRes, studentsRes, linksRes] = await Promise.all([
         supabase.from("guardians").select("*").order("full_name", { ascending: true }),
-        supabase
-          .from("students")
-          .select("*")
-          .eq("status", "active")
-          .order("full_name", { ascending: true }),
+        supabase.from("students").select("*").order("nis"),
         supabase.from("student_guardians").select("*"),
       ]);
 
-      if (guardiansRes.error) {
-        console.error("[AdminUsersPage] guardians error:", guardiansRes.error);
-      }
-      if (studentsRes.error) {
-        console.error("[AdminUsersPage] students error:", studentsRes.error);
-      }
-      if (linksRes.error) {
-        console.error("[AdminUsersPage] student_guardians error:", linksRes.error);
+      const err = guardiansRes.error || studentsRes.error || linksRes.error;
+      if (err) {
+        console.error("[AdminUsersPage] Guardians/Students error:", err);
+        setFetchError({ message: err.message, code: err.code });
       }
 
-      const guardians = (guardiansRes.data ?? []) as Guardian[];
-      const students = (studentsRes.data ?? []) as Student[];
-      const guardianMap = new Map(guardians.map((g) => [g.id, g]));
-      const studentMap = new Map(students.map((s) => [s.id, s]));
+      const guardianRows = (guardiansRes.data ?? []) as Guardian[];
+      const studentRows = (studentsRes.data ?? []) as Student[];
+      const guardianMap = new Map(guardianRows.map((g) => [g.id, g]));
+      const studentMap = new Map(studentRows.map((s) => [s.id, s]));
 
-      const links: StudentGuardian[] = (linksRes.data ?? []).map((row) => ({
+      const mergedLinks: StudentGuardian[] = (linksRes.data ?? []).map((row) => ({
         ...row,
         student: studentMap.get(row.student_id),
         guardian: guardianMap.get(row.guardian_id),
       }));
 
-      return {
-        guardians,
-        students,
-        links,
-      };
-    },
-  });
+      setGuardians(guardianRows);
+      setStudents(studentRows);
+      setLinks(mergedLinks);
+    } catch (err: unknown) {
+      console.error("[AdminUsersPage] Unexpected guardians error:", err);
+      setFetchError({
+        message: err instanceof Error ? err.message : "Gagal memuat wali & siswa.",
+      });
+    } finally {
+      setLoadingGuardians(false);
+    }
+  }, []);
 
-  const assignRoleMutation = useMutation({
-    mutationFn: async ({ userId, role }: { userId: string; role: AppRole }) => {
+  useEffect(() => {
+    loadAccounts();
+    loadGuardiansAndStudents();
+  }, [loadAccounts, loadGuardiansAndStudents]);
+
+  const handleAssignRole = async (userId: string, role: AppRole) => {
+    try {
       await supabase.from("user_roles").delete().eq("user_id", userId);
       const { error } = await supabase
         .from("user_roles")
         .insert({ user_id: userId, role });
       if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-users-roles"] });
       toast({
         title: "Peran Diperbarui / Role Updated",
         description: "Hak akses akun berhasil diperbarui.",
       });
-    },
-    onError: (err: Error) => {
+      await loadAccounts();
+    } catch (err: unknown) {
+      console.error("[AdminUsersPage] Assign role error:", err);
       toast({
         title: "Gagal mengubah peran / Role update failed",
-        description: err.message,
+        description: err instanceof Error ? err.message : "Error",
         variant: "destructive",
       });
-    },
-  });
+    }
+  };
 
-  const createGuardianMutation = useMutation({
-    mutationFn: async () => {
+  const handleCreateGuardian = async () => {
+    setSubmittingGuardian(true);
+    try {
       const selectedProfile =
         guardianForm.profile_id !== "none"
-          ? accountsData?.find((a) => a.profile.id === guardianForm.profile_id)?.profile
+          ? accountsData.find((a) => a.profile.id === guardianForm.profile_id)?.profile
           : null;
 
       const { error } = await supabase.from("guardians").insert({
@@ -167,9 +200,7 @@ export default function AdminUsersPage() {
         user_id: selectedProfile?.user_id ?? null,
       });
       if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-guardians-links"] });
+
       setGuardianDialogOpen(false);
       setGuardianForm({
         full_name: "",
@@ -180,51 +211,61 @@ export default function AdminUsersPage() {
         profile_id: "none",
       });
       toast({ title: "Wali Ditambahkan / Guardian Added" });
-    },
-    onError: (err: Error) => {
+      await loadGuardiansAndStudents();
+    } catch (err: unknown) {
+      console.error("[AdminUsersPage] Create guardian error:", err);
       toast({
         title: "Gagal menambahkan wali / Failed",
-        description: err.message,
+        description: err instanceof Error ? err.message : "Error",
         variant: "destructive",
       });
-    },
-  });
+    } finally {
+      setSubmittingGuardian(false);
+    }
+  };
 
-  const linkStudentMutation = useMutation({
-    mutationFn: async () => {
+  const handleLinkStudent = async () => {
+    setSubmittingLink(true);
+    try {
       const { error } = await supabase.from("student_guardians").insert({
         guardian_id: linkForm.guardian_id,
         student_id: linkForm.student_id,
         is_primary: linkForm.is_primary,
       });
       if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-guardians-links"] });
+
       setLinkDialogOpen(false);
       toast({ title: "Siswa & Wali Ditautkan / Linked" });
-    },
-    onError: (err: Error) => {
+      await loadGuardiansAndStudents();
+    } catch (err: unknown) {
+      console.error("[AdminUsersPage] Link student error:", err);
       toast({
         title: "Gagal menautkan / Link failed",
-        description: err.message,
+        description: err instanceof Error ? err.message : "Error",
         variant: "destructive",
       });
-    },
-  });
+    } finally {
+      setSubmittingLink(false);
+    }
+  };
 
-  const unlinkMutation = useMutation({
-    mutationFn: async (id: string) => {
+  const handleUnlink = async (id: string) => {
+    try {
       const { error } = await supabase.from("student_guardians").delete().eq("id", id);
       if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-guardians-links"] });
       toast({ title: "Tautan Dihapus / Unlinked" });
-    },
-  });
+      await loadGuardiansAndStudents();
+    } catch (err: unknown) {
+      console.error("[AdminUsersPage] Unlink error:", err);
+      toast({
+        title: "Gagal menghapus tautan",
+        description: err instanceof Error ? err.message : "Error",
+        variant: "destructive",
+      });
+    }
+  };
 
-  const filteredAccounts = (accountsData ?? []).filter((a) => {
+  const filteredAccounts = accountsData.filter((a) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return (
@@ -241,6 +282,18 @@ export default function AdminUsersPage() {
         subtitleId="Atur peran akun (admin, guru, orang tua) dan tautkan wali ke siswa"
         subtitleEn="Assign user roles and link guardians to students"
       />
+
+      {fetchError && (
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-start gap-3 text-sm">
+          <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">
+              Gagal memuat data {fetchError.code ? `(Kode: ${fetchError.code})` : ""}
+            </p>
+            <p className="text-xs mt-0.5">{fetchError.message}</p>
+          </div>
+        </div>
+      )}
 
       <div className="relative max-w-md">
         <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -277,47 +330,44 @@ export default function AdminUsersPage() {
             filteredAccounts
               .filter(({ roles }) => !roles.includes("admin_ppdb"))
               .map(({ profile, roles }) => {
-              const currentRole = roles[0] ?? "parent";
-              return (
-                <Card key={profile.id} className="montessori-card">
-                  <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">{profile.name}</p>
-                      <p className="text-xs text-slate-500">
-                        HP/WA: {profile.phone || "—"} • ID: {profile.user_id.slice(0, 8)}...
-                      </p>
-                    </div>
+                const currentRole = roles[0] ?? "parent";
+                return (
+                  <Card key={profile.id} className="montessori-card">
+                    <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <p className="font-semibold text-slate-900">{profile.name}</p>
+                        <p className="text-xs text-slate-500">
+                          HP/WA: {profile.phone || "—"} • ID: {profile.user_id.slice(0, 8)}...
+                        </p>
+                      </div>
 
-                    <div className="flex items-center gap-3">
-                      <Badge
-                        variant="outline"
-                        className="capitalize border-teal-200 bg-teal-50 text-teal-800"
-                      >
-                        {currentRole}
-                      </Badge>
-                      <Select
-                        value={currentRole === "admin" ? "admin_tk" : currentRole}
-                        onValueChange={(v) =>
-                          assignRoleMutation.mutate({
-                            userId: profile.user_id,
-                            role: v as AppRole,
-                          })
-                        }
-                      >
-                        <SelectTrigger className="w-44 rounded-xl bg-white">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="admin_tk">Admin TK (admin_tk)</SelectItem>
-                          <SelectItem value="teacher">Guru / Teacher</SelectItem>
-                          <SelectItem value="parent">Orang Tua / Parent</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })
+                      <div className="flex items-center gap-3">
+                        <Badge
+                          variant="outline"
+                          className="capitalize border-teal-200 bg-teal-50 text-teal-800"
+                        >
+                          {currentRole}
+                        </Badge>
+                        <Select
+                          value={currentRole === "admin" ? "admin_tk" : currentRole}
+                          onValueChange={(v) =>
+                            handleAssignRole(profile.user_id, v as AppRole)
+                          }
+                        >
+                          <SelectTrigger className="w-44 rounded-xl bg-white">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="admin_tk">Admin TK (admin_tk)</SelectItem>
+                            <SelectItem value="teacher">Guru / Teacher</SelectItem>
+                            <SelectItem value="parent">Orang Tua / Parent</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })
           )}
         </TabsContent>
 
@@ -349,12 +399,12 @@ export default function AdminUsersPage() {
             <CardContent className="space-y-2.5">
               {loadingGuardians ? (
                 <p className="text-sm text-slate-500 py-4">Memuat data... / Loading...</p>
-              ) : (guardianData?.links ?? []).length === 0 ? (
+              ) : links.length === 0 ? (
                 <p className="text-sm text-slate-500 py-4">
                   Belum ada tautan wali &amp; siswa / No student-guardian links yet.
                 </p>
               ) : (
-                (guardianData?.links ?? []).map((link) => (
+                links.map((link) => (
                   <div
                     key={link.id}
                     className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-100 bg-[#FAF8F3]"
@@ -363,18 +413,18 @@ export default function AdminUsersPage() {
                       <p className="text-sm font-semibold text-slate-900 truncate">
                         {link.student?.full_name || "Siswa"}{" "}
                         <span className="text-xs font-normal text-slate-500">
-                          ({link.student?.nis})
+                          ({link.student?.nis || "—"})
                         </span>
                       </p>
                       <p className="text-xs text-teal-700 truncate">
-                        Wali: {link.guardian?.full_name} ({link.guardian?.relation}) •{" "}
+                        Wali: {link.guardian?.full_name || "—"} ({link.guardian?.relation || "—"}) •{" "}
                         {link.guardian?.phone || "No Phone"}
                       </p>
                     </div>
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => unlinkMutation.mutate(link.id)}
+                      onClick={() => handleUnlink(link.id)}
                       className="text-red-600 hover:bg-red-50 rounded-xl shrink-0"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -396,7 +446,7 @@ export default function AdminUsersPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              createGuardianMutation.mutate();
+              handleCreateGuardian();
             }}
             className="space-y-3"
           >
@@ -455,7 +505,7 @@ export default function AdminUsersPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">— Belum ditautkan / None —</SelectItem>
-                  {(accountsData ?? []).map((a) => (
+                  {accountsData.map((a) => (
                     <SelectItem key={a.profile.id} value={a.profile.id}>
                       {a.profile.name} ({a.profile.phone})
                     </SelectItem>
@@ -466,10 +516,10 @@ export default function AdminUsersPage() {
             <DialogFooter>
               <Button
                 type="submit"
-                disabled={createGuardianMutation.isPending}
+                disabled={submittingGuardian}
                 className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
               >
-                {createGuardianMutation.isPending && (
+                {submittingGuardian && (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 )}
                 Simpan / Save
@@ -488,7 +538,7 @@ export default function AdminUsersPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              linkStudentMutation.mutate();
+              handleLinkStudent();
             }}
             className="space-y-3"
           >
@@ -502,7 +552,7 @@ export default function AdminUsersPage() {
                   <SelectValue placeholder="Pilih siswa..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {(guardianData?.students ?? []).map((s) => (
+                  {students.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.full_name} ({s.nis})
                     </SelectItem>
@@ -521,7 +571,7 @@ export default function AdminUsersPage() {
                   <SelectValue placeholder="Pilih wali..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {(guardianData?.guardians ?? []).map((g) => (
+                  {guardians.map((g) => (
                     <SelectItem key={g.id} value={g.id}>
                       {g.full_name} ({g.relation})
                     </SelectItem>
@@ -534,13 +584,13 @@ export default function AdminUsersPage() {
               <Button
                 type="submit"
                 disabled={
-                  linkStudentMutation.isPending ||
+                  submittingLink ||
                   !linkForm.student_id ||
                   !linkForm.guardian_id
                 }
                 className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
               >
-                {linkStudentMutation.isPending && (
+                {submittingLink && (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 )}
                 Tautkan / Link

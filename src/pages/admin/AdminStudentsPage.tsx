@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertCircle,
   ArrowRightLeft,
   Download,
   Edit2,
@@ -40,7 +40,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { AcademicYear, SchoolClass, StudentStatus } from "@/types/database";
+import type {
+  AcademicYear,
+  Enrollment,
+  Guardian,
+  SchoolClass,
+  Student,
+  StudentGuardian,
+  StudentStatus,
+} from "@/types/database";
 
 interface StudentMasterRow {
   id: string;
@@ -88,7 +96,14 @@ function toWaUrl(phone: string): string {
 
 export default function AdminStudentsPage() {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
+
+  const [students, setStudents] = useState<StudentMasterRow[]>([]);
+  const [classes, setClasses] = useState<SchoolClass[]>([]);
+  const [activeYear, setActiveYear] = useState<AcademicYear | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<{ message: string; code?: string } | null>(null);
+  const [savingStudent, setSavingStudent] = useState(false);
+  const [movingClass, setMovingClass] = useState(false);
 
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState("all");
@@ -113,54 +128,106 @@ export default function AdminStudentsPage() {
     class_id: "none",
   });
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin-students-master"],
-    queryFn: async () => {
-      const [studentsRes, classesRes, yearsRes] = await Promise.all([
-        supabase
-          .from("students")
-          .select(
-            `
-            *,
-            enrollments (
-              id,
-              class_id,
-              status,
-              classes ( id, name, level )
-            ),
-            student_guardians (
-              is_primary,
-              guardians ( id, full_name, phone, relation )
-            )
-          `
-          )
-          .order("full_name", { ascending: true }),
-        supabase.from("classes").select("*").order("name", { ascending: true }),
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+    setFetchError(null);
+    try {
+      const [
+        studentsRes,
+        enrollmentsRes,
+        classesRes,
+        sgRes,
+        guardiansRes,
+        yearsRes,
+      ] = await Promise.all([
+        supabase.from("students").select("*").order("nis"),
+        supabase.from("enrollments").select("*"),
+        supabase.from("classes").select("*").order("name"),
+        supabase.from("student_guardians").select("*"),
+        supabase.from("guardians").select("*"),
         supabase.from("academic_years").select("*").eq("is_active", true).maybeSingle(),
       ]);
 
-      if (studentsRes.error) {
-        console.error("[AdminStudentsPage] Error fetching students:", studentsRes.error);
-        throw studentsRes.error;
-      }
-      if (classesRes.error) {
-        console.error("[AdminStudentsPage] Error fetching classes:", classesRes.error);
-      }
-      if (yearsRes.error) {
-        console.error("[AdminStudentsPage] Error fetching active year:", yearsRes.error);
+      const firstError =
+        studentsRes.error ||
+        enrollmentsRes.error ||
+        classesRes.error ||
+        sgRes.error ||
+        guardiansRes.error ||
+        yearsRes.error;
+
+      if (firstError) {
+        console.error("[AdminStudentsPage] Supabase error:", firstError);
+        setFetchError({
+          message: firstError.message,
+          code: firstError.code,
+        });
       }
 
-      return {
-        students: (studentsRes.data ?? []) as unknown as StudentMasterRow[],
-        classes: (classesRes.data ?? []) as SchoolClass[],
-        activeYear: (yearsRes.data ?? null) as AcademicYear | null,
-      };
-    },
-  });
+      const rawStudents = (studentsRes.data ?? []) as Student[];
+      const rawEnrollments = (enrollmentsRes.data ?? []) as Enrollment[];
+      const rawClasses = (classesRes.data ?? []) as SchoolClass[];
+      const rawSg = (sgRes.data ?? []) as StudentGuardian[];
+      const rawGuardians = (guardiansRes.data ?? []) as Guardian[];
 
-  const students = data?.students ?? [];
-  const classes = data?.classes ?? [];
-  const activeYear = data?.activeYear ?? null;
+      const classMap = new Map(rawClasses.map((c) => [c.id, c]));
+      const guardianMap = new Map(rawGuardians.map((g) => [g.id, g]));
+
+      const enrollmentsByStudent = new Map<string, StudentMasterRow["enrollments"]>();
+      for (const e of rawEnrollments) {
+        const cls = classMap.get(e.class_id);
+        const list = enrollmentsByStudent.get(e.student_id) ?? [];
+        list.push({
+          id: e.id,
+          class_id: e.class_id,
+          status: e.status,
+          classes: cls ? { id: cls.id, name: cls.name, level: cls.level } : null,
+        });
+        enrollmentsByStudent.set(e.student_id, list);
+      }
+
+      const guardiansByStudent = new Map<string, StudentMasterRow["student_guardians"]>();
+      for (const sg of rawSg) {
+        const g = guardianMap.get(sg.guardian_id);
+        const list = guardiansByStudent.get(sg.student_id) ?? [];
+        list.push({
+          is_primary: sg.is_primary,
+          guardians: g
+            ? { id: g.id, full_name: g.full_name, phone: g.phone, relation: g.relation }
+            : null,
+        });
+        guardiansByStudent.set(sg.student_id, list);
+      }
+
+      const merged: StudentMasterRow[] = rawStudents.map((s) => ({
+        id: s.id,
+        nis: s.nis,
+        full_name: s.full_name,
+        nickname: s.nickname,
+        gender: s.gender,
+        birth_place: s.birth_place,
+        birth_date: s.birth_date,
+        address: s.address,
+        status: s.status,
+        enrollments: enrollmentsByStudent.get(s.id) ?? [],
+        student_guardians: guardiansByStudent.get(s.id) ?? [],
+      }));
+
+      setStudents(merged);
+      setClasses(rawClasses);
+      setActiveYear((yearsRes.data ?? null) as AcademicYear | null);
+    } catch (err: unknown) {
+      console.error("[AdminStudentsPage] Unexpected error:", err);
+      const msg = err instanceof Error ? err.message : "Gagal memuat data siswa.";
+      setFetchError({ message: msg });
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const activeCount = useMemo(
     () => students.filter((s) => s.status === "active").length,
@@ -207,8 +274,9 @@ export default function AdminStudentsPage() {
     });
   }, [students, statusFilter, classFilter, search]);
 
-  const saveStudentMutation = useMutation({
-    mutationFn: async () => {
+  const handleSaveStudent = async () => {
+    setSavingStudent(true);
+    try {
       const payload = {
         nis: studentForm.nis.trim(),
         full_name: studentForm.full_name.trim(),
@@ -244,51 +312,38 @@ export default function AdminStudentsPage() {
           .eq("student_id", savedStudentId)
           .eq("status", "active");
 
-        const { error: enrollErr } = await supabase.from("enrollments").upsert(
-          {
-            student_id: savedStudentId,
-            class_id: studentForm.class_id,
-            academic_year_id: activeYear?.id ?? null,
-            status: "active",
-          },
-          { onConflict: "student_id,class_id,academic_year_id" }
-        );
-        if (enrollErr) {
-          const { error: insertErr } = await supabase.from("enrollments").insert({
-            student_id: savedStudentId,
-            class_id: studentForm.class_id,
-            academic_year_id: activeYear?.id ?? null,
-            status: "active",
-          });
-          if (insertErr) console.error("[AdminStudentsPage] Enrollment error:", insertErr);
-        }
+        const { error: insertErr } = await supabase.from("enrollments").insert({
+          student_id: savedStudentId,
+          class_id: studentForm.class_id,
+          academic_year_id: activeYear?.id ?? null,
+          status: "active",
+        });
+        if (insertErr) console.error("[AdminStudentsPage] Enrollment error:", insertErr);
       }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-students-master"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
+
       setStudentDialogOpen(false);
       toast({
         title: "Berhasil / Saved",
         description: "Data siswa berhasil disimpan.",
       });
-    },
-    onError: (err: Error) => {
+      await loadData();
+    } catch (err: unknown) {
       console.error("[AdminStudentsPage] Save student error:", err);
+      const msg = err instanceof Error ? err.message : "Gagal menyimpan data siswa.";
       toast({
         title: "Gagal menyimpan / Save failed",
-        description: err.message,
+        description: msg,
         variant: "destructive",
       });
-    },
-  });
+    } finally {
+      setSavingStudent(false);
+    }
+  };
 
-  const moveClassMutation = useMutation({
-    mutationFn: async () => {
-      if (!targetClassId || moveTargetIds.length === 0) {
-        throw new Error("Pilih kelas tujuan terlebih dahulu.");
-      }
-
+  const handleMoveClass = async () => {
+    if (!targetClassId || moveTargetIds.length === 0) return;
+    setMovingClass(true);
+    try {
       for (const sid of moveTargetIds) {
         await supabase
           .from("enrollments")
@@ -304,10 +359,7 @@ export default function AdminStudentsPage() {
         });
         if (error) throw error;
       }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-students-master"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
+
       setMoveDialogOpen(false);
       setSelectedIds([]);
       setMoveTargetIds([]);
@@ -315,16 +367,19 @@ export default function AdminStudentsPage() {
         title: "Kelas Diperbarui / Class Updated",
         description: "Siswa berhasil dipindahkan ke kelas baru.",
       });
-    },
-    onError: (err: Error) => {
+      await loadData();
+    } catch (err: unknown) {
       console.error("[AdminStudentsPage] Move class error:", err);
+      const msg = err instanceof Error ? err.message : "Gagal pindah kelas.";
       toast({
         title: "Gagal pindah kelas / Move failed",
-        description: err.message,
+        description: msg,
         variant: "destructive",
       });
-    },
-  });
+    } finally {
+      setMovingClass(false);
+    }
+  };
 
   const openCreateStudent = () => {
     setStudentForm({
@@ -457,6 +512,19 @@ export default function AdminStudentsPage() {
           </Button>
         </div>
       </div>
+
+      {/* Error Banner */}
+      {fetchError && (
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-start gap-3 text-sm">
+          <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">
+              Gagal memuat data siswa {fetchError.code ? `(Kode: ${fetchError.code})` : ""}
+            </p>
+            <p className="text-xs mt-0.5">{fetchError.message}</p>
+          </div>
+        </div>
+      )}
 
       {/* Summary Bar */}
       <div className="px-4 py-2.5 rounded-xl bg-teal-50/80 border border-teal-200/80 text-xs sm:text-sm font-semibold text-teal-900 flex flex-wrap items-center gap-3">
@@ -650,7 +718,7 @@ export default function AdminStudentsPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              saveStudentMutation.mutate();
+              handleSaveStudent();
             }}
             className="space-y-3"
           >
@@ -773,12 +841,10 @@ export default function AdminStudentsPage() {
             <DialogFooter>
               <Button
                 type="submit"
-                disabled={saveStudentMutation.isPending}
+                disabled={savingStudent}
                 className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
               >
-                {saveStudentMutation.isPending && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
+                {savingStudent && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Simpan / Save
               </Button>
             </DialogFooter>
@@ -812,13 +878,11 @@ export default function AdminStudentsPage() {
           <DialogFooter>
             <Button
               type="button"
-              onClick={() => moveClassMutation.mutate()}
-              disabled={moveClassMutation.isPending || !targetClassId}
+              onClick={handleMoveClass}
+              disabled={movingClass || !targetClassId}
               className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
             >
-              {moveClassMutation.isPending && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              )}
+              {movingClass && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Pindahkan / Move
             </Button>
           </DialogFooter>

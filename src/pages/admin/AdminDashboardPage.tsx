@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertCircle,
   BookOpenCheck,
   CalendarRange,
   CheckCircle2,
@@ -27,83 +28,113 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { AcademicYear, ReportTerm } from "@/types/database";
 
+interface DashboardStats {
+  activeStudents: number;
+  totalClasses: number;
+  totalTeachers: number;
+  publishedReports: number;
+  draftReports: number;
+  activeYear: AcademicYear | null;
+  activeTerm: ReportTerm | null;
+  classChart: Array<{ name: string; students: number }>;
+}
+
 export default function AdminDashboardPage() {
-  const { data: stats, isLoading } = useQuery({
-    queryKey: ["admin-dashboard-stats"],
-    queryFn: async () => {
-      const [
-        studentsRes,
-        classesRes,
-        teachersRes,
-        reportsRes,
-        activeYearRes,
-        activeTermRes,
-        enrollmentsRes,
-      ] = await Promise.all([
-        supabase
-          .from("students")
-          .select("id, status", { count: "exact" })
-          .eq("status", "active"),
-        supabase.from("classes").select("id, name, level"),
-        supabase
-          .from("user_roles")
-          .select("id", { count: "exact" })
-          .eq("role", "teacher"),
-        supabase.from("student_reports").select("id, status"),
-        supabase
-          .from("academic_years")
-          .select("*")
-          .eq("is_active", true)
-          .maybeSingle(),
-        supabase
-          .from("report_terms")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from("enrollments")
-          .select("class_id")
-          .eq("status", "active"),
-      ]);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<{ message: string; code?: string } | null>(null);
 
-      if (studentsRes.error) console.error("[AdminDashboard] students error:", studentsRes.error);
-      if (classesRes.error) console.error("[AdminDashboard] classes error:", classesRes.error);
-      if (teachersRes.error) console.error("[AdminDashboard] teachers error:", teachersRes.error);
-      if (reportsRes.error) console.error("[AdminDashboard] reports error:", reportsRes.error);
-      if (activeYearRes.error) console.error("[AdminDashboard] academic_years error:", activeYearRes.error);
-      if (activeTermRes.error) console.error("[AdminDashboard] report_terms error:", activeTermRes.error);
-      if (enrollmentsRes.error) console.error("[AdminDashboard] enrollments error:", enrollmentsRes.error);
+  useEffect(() => {
+    let active = true;
+    const loadStats = async () => {
+      setIsLoading(true);
+      setFetchError(null);
+      try {
+        const [
+          studentsRes,
+          classesRes,
+          teachersRes,
+          reportsRes,
+          activeYearRes,
+          activeTermRes,
+          enrollmentsRes,
+        ] = await Promise.all([
+          supabase.from("students").select("id, status").eq("status", "active"),
+          supabase.from("classes").select("id, name, level"),
+          supabase.from("user_roles").select("id").eq("role", "teacher"),
+          supabase.from("student_reports").select("id, status"),
+          supabase.from("academic_years").select("*").eq("is_active", true).maybeSingle(),
+          supabase
+            .from("report_terms")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          supabase.from("enrollments").select("class_id").eq("status", "active"),
+        ]);
 
-      const classes = classesRes.data ?? [];
-      const enrollments = enrollmentsRes.data ?? [];
-      const reports = reportsRes.data ?? [];
+        const firstError =
+          studentsRes.error ||
+          classesRes.error ||
+          teachersRes.error ||
+          reportsRes.error ||
+          activeYearRes.error ||
+          activeTermRes.error ||
+          enrollmentsRes.error;
 
-      const countByClass: Record<string, number> = {};
-      for (const e of enrollments) {
-        countByClass[e.class_id] = (countByClass[e.class_id] || 0) + 1;
+        if (firstError) {
+          console.error("[AdminDashboard] Supabase error:", firstError);
+          if (active) {
+            setFetchError({ message: firstError.message, code: firstError.code });
+          }
+        }
+
+        const classes = classesRes.data ?? [];
+        const enrollments = enrollmentsRes.data ?? [];
+        const reports = reportsRes.data ?? [];
+
+        const countByClass: Record<string, number> = {};
+        for (const e of enrollments) {
+          countByClass[e.class_id] = (countByClass[e.class_id] || 0) + 1;
+        }
+
+        const classChart = classes.map((c) => ({
+          name: c.name,
+          students: countByClass[c.id] || 0,
+        }));
+
+        const publishedReports = reports.filter((r) => r.status === "published").length;
+        const draftReports = reports.filter((r) => r.status === "draft").length;
+
+        if (active) {
+          setStats({
+            activeStudents: studentsRes.data?.length ?? 0,
+            totalClasses: classes.length,
+            totalTeachers: teachersRes.data?.length ?? 0,
+            publishedReports,
+            draftReports,
+            activeYear: activeYearRes.data as AcademicYear | null,
+            activeTerm: activeTermRes.data as ReportTerm | null,
+            classChart,
+          });
+        }
+      } catch (err: unknown) {
+        console.error("[AdminDashboard] Unexpected error:", err);
+        if (active) {
+          setFetchError({
+            message: err instanceof Error ? err.message : "Gagal memuat statistik dasbor.",
+          });
+        }
+      } finally {
+        if (active) setIsLoading(false);
       }
+    };
 
-      const classChart = classes.map((c) => ({
-        name: c.name,
-        students: countByClass[c.id] || 0,
-      }));
-
-      const publishedReports = reports.filter((r) => r.status === "published").length;
-      const draftReports = reports.filter((r) => r.status === "draft").length;
-
-      return {
-        activeStudents: studentsRes.count ?? studentsRes.data?.length ?? 0,
-        totalClasses: classes.length,
-        totalTeachers: teachersRes.count ?? teachersRes.data?.length ?? 0,
-        publishedReports,
-        draftReports,
-        activeYear: activeYearRes.data as AcademicYear | null,
-        activeTerm: activeTermRes.data as ReportTerm | null,
-        classChart,
-      };
-    },
-  });
+    loadStats();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const statCards = [
     {
@@ -159,6 +190,18 @@ export default function AdminDashboardPage() {
           ) : null}
         </div>
       </div>
+
+      {fetchError && (
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-start gap-3 text-sm">
+          <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">
+              Gagal memuat data dasbor {fetchError.code ? `(Kode: ${fetchError.code})` : ""}
+            </p>
+            <p className="text-xs mt-0.5">{fetchError.message}</p>
+          </div>
+        </div>
+      )}
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -226,6 +269,20 @@ export default function AdminDashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
+            <Button
+              asChild
+              variant="outline"
+              className="w-full justify-start rounded-xl border-teal-200 hover:bg-teal-50 h-auto py-3"
+            >
+              <Link to="/admin/siswa">
+                <GraduationCap className="h-4 w-4 mr-3 text-teal-700 shrink-0" />
+                <div className="text-left">
+                  <div className="text-sm font-semibold text-slate-800">Data Siswa</div>
+                  <div className="text-xs text-slate-500">Students Master &amp; Enrollments</div>
+                </div>
+              </Link>
+            </Button>
+
             <Button
               asChild
               variant="outline"
