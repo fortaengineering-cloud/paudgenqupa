@@ -60,6 +60,7 @@ interface StudentMasterRow {
   birth_date: string | null;
   address: string | null;
   status: StudentStatus;
+  metadata?: Record<string, unknown>;
   enrollments: Array<{
     id: string;
     class_id: string;
@@ -126,6 +127,9 @@ export default function AdminStudentsPage() {
     address: "",
     status: "active" as StudentStatus,
     class_id: "none",
+    anakKe: "",
+    jumlahSaudara: "",
+    existingMeta: {} as Record<string, unknown>,
   });
 
   const loadData = useCallback(async () => {
@@ -209,6 +213,7 @@ export default function AdminStudentsPage() {
         birth_date: s.birth_date,
         address: s.address,
         status: s.status,
+        metadata: s.metadata ?? {},
         enrollments: enrollmentsByStudent.get(s.id) ?? [],
         student_guardians: guardiansByStudent.get(s.id) ?? [],
       }));
@@ -286,6 +291,11 @@ export default function AdminStudentsPage() {
         birth_date: studentForm.birth_date || null,
         address: studentForm.address.trim() || null,
         status: studentForm.status,
+        metadata: {
+          ...(studentForm.existingMeta ?? {}),
+          anakKe: studentForm.anakKe.trim(),
+          jumlahSaudara: studentForm.jumlahSaudara.trim(),
+        } as never,
       };
 
       let savedStudentId = studentForm.id;
@@ -393,12 +403,16 @@ export default function AdminStudentsPage() {
       address: "",
       status: "active",
       class_id: "none",
+      anakKe: "",
+      jumlahSaudara: "",
+      existingMeta: {},
     });
     setStudentDialogOpen(true);
   };
 
   const openEditStudent = (s: StudentMasterRow) => {
     const enrollment = getActiveEnrollment(s);
+    const meta = (s.metadata ?? {}) as Record<string, unknown>;
     setStudentForm({
       id: s.id,
       nis: s.nis,
@@ -410,6 +424,9 @@ export default function AdminStudentsPage() {
       address: s.address ?? "",
       status: s.status,
       class_id: enrollment?.class_id ?? "none",
+      anakKe: meta.anakKe != null ? String(meta.anakKe) : "",
+      jumlahSaudara: meta.jumlahSaudara != null ? String(meta.jumlahSaudara) : "",
+      existingMeta: meta,
     });
     setStudentDialogOpen(true);
   };
@@ -833,6 +850,35 @@ export default function AdminStudentsPage() {
                   onChange={(e) =>
                     setStudentForm((f) => ({ ...f, birth_date: e.target.value }))
                   }
+                  className="rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Anak Ke-</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={studentForm.anakKe}
+                  onChange={(e) =>
+                    setStudentForm((f) => ({ ...f, anakKe: e.target.value }))
+                  }
+                  placeholder="1"
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Jumlah Saudara Kandung</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={studentForm.jumlahSaudara}
+                  onChange={(e) =>
+                    setStudentForm((f) => ({ ...f, jumlahSaudara: e.target.value }))
+                  }
+                  placeholder="2"
                   className="rounded-xl"
                 />
               </div>

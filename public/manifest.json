@@ -1,13 +1,13 @@
 {
-  "name": "PAUD Tunas GenQuPa",
-  "short_name": "GenQuPa",
-  "description": "Sistem Pendaftaran & Informasi PAUD Tunas GenQuPa",
+  "name": "TK/PAUD Tunas GenQuPa — Rapor Digital",
+  "short_name": "Tunas GenQuPa",
+  "description": "Sistem Rapor Digital & Perkembangan Anak TK/PAUD Tunas GenQuPa",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#059669",
+  "background_color": "#FAF8F3",
+  "theme_color": "#0d9488",
   "icons": [
     {
       "src": "/logo-192x192.png",

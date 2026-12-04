@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -7,6 +7,8 @@ import {
   CalendarCheck,
   Camera,
   ClipboardList,
+  Clock,
+  Edit2,
   Ruler,
   Scale,
   Sparkles,
@@ -33,6 +35,7 @@ import { useParentChildren } from "@/hooks/useParentChildren";
 import { cn, formatGenderFull } from "@/lib/utils";
 import { BilingualHeading, ScaleBadge } from "@/components/shared/BilingualHeading";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
+import EditChildBiodataDialog from "@/components/parent/EditChildBiodataDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -60,34 +63,62 @@ export default function ParentHomePage() {
     isLoading: loadingChildren,
   } = useParentChildren();
 
+  const queryClient = useQueryClient();
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+  const [childPhotoUrl, setChildPhotoUrl] = useState<string | null>(null);
+  const [editBiodataOpen, setEditBiodataOpen] = useState(false);
 
   const { data: childData, isLoading: loadingData } = useQuery({
     queryKey: ["parent-child-overview", selectedChildId],
     enabled: Boolean(selectedChildId),
     queryFn: async () => {
+      const { data: publishedTerms } = await supabase
+        .from("report_terms")
+        .select("id")
+        .eq("is_published", true);
+
+      const publishedTermIds = (publishedTerms ?? []).map((t) => t.id);
+      const isReportDistributed = publishedTermIds.length > 0;
+
+      if (!isReportDistributed) {
+        return {
+          isReportDistributed: false,
+          anthropometry: [] as StudentAnthropometry[],
+          latestReport: null as StudentReport | null,
+          latestSession: null as StudentChecklistSession | null,
+          checklistItems: [] as Array<
+            StudentChecklistItem & { indicator?: AssessmentIndicator }
+          >,
+          portfolios: [] as StudentPortfolio[],
+        };
+      }
+
       const [anthroRes, reportsRes, sessionsRes, portfoliosRes] = await Promise.all([
         supabase
           .from("student_anthropometry")
           .select("*")
           .eq("student_id", selectedChildId)
+          .in("term_id", publishedTermIds)
           .order("measured_at", { ascending: true }),
         supabase
           .from("student_reports")
           .select("*")
           .eq("student_id", selectedChildId)
+          .in("term_id", publishedTermIds)
           .order("updated_at", { ascending: false })
           .limit(1),
         supabase
           .from("student_checklist_sessions")
           .select("*")
           .eq("student_id", selectedChildId)
+          .in("term_id", publishedTermIds)
           .order("assessment_date", { ascending: false })
           .limit(1),
         supabase
           .from("student_portfolios")
           .select("*")
           .eq("student_id", selectedChildId)
+          .in("term_id", publishedTermIds)
           .order("created_at", { ascending: false })
           .limit(8),
       ]);
@@ -106,6 +137,7 @@ export default function ParentHomePage() {
       }
 
       return {
+        isReportDistributed: true,
         anthropometry: (anthroRes.data ?? []) as StudentAnthropometry[],
         latestReport: (reportsRes.data?.[0] ?? null) as StudentReport | null,
         latestSession,
@@ -114,6 +146,29 @@ export default function ParentHomePage() {
       };
     },
   });
+
+  useEffect(() => {
+    let active = true;
+    const resolvePhoto = async () => {
+      const raw = selectedChild?.photo_url;
+      if (!raw) {
+        if (active) setChildPhotoUrl(null);
+        return;
+      }
+      if (raw.startsWith("http")) {
+        if (active) setChildPhotoUrl(raw);
+        return;
+      }
+      const { data } = await supabase.storage
+        .from("student-portfolios")
+        .createSignedUrl(raw, 3600);
+      if (active) setChildPhotoUrl(data?.signedUrl ?? null);
+    };
+    resolvePhoto();
+    return () => {
+      active = false;
+    };
+  }, [selectedChild?.photo_url]);
 
   useEffect(() => {
     let active = true;
@@ -255,7 +310,7 @@ export default function ParentHomePage() {
             <div className="flex items-center gap-4">
               <StudentAvatar
                 name={selectedChild.full_name}
-                photoUrl={selectedChild.photo_url}
+                photoUrl={childPhotoUrl}
                 size="lg"
               />
               <div>
@@ -268,31 +323,62 @@ export default function ParentHomePage() {
               </div>
             </div>
 
-            {grooming && (
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { key: "hair", label: "Rambut" },
-                    { key: "ears", label: "Telinga" },
-                    { key: "nails", label: "Kuku" },
-                    { key: "teeth", label: "Gigi" },
-                  ] as const
-                ).map((g) => {
-                  const status = grooming[g.key];
-                  const meta = GROOMING_STATUS_META[status];
-                  if (!meta) return null;
-                  return (
-                    <Badge
-                      key={g.key}
-                      variant="outline"
-                      className={cn("text-[11px]", meta.badgeClass)}
-                    >
-                      {g.label}: {meta.id}
-                    </Badge>
-                  );
-                })}
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {grooming && (
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { key: "hair", label: "Rambut" },
+                      { key: "ears", label: "Telinga" },
+                      { key: "nails", label: "Kuku" },
+                      { key: "teeth", label: "Gigi" },
+                    ] as const
+                  ).map((g) => {
+                    const status = grooming[g.key];
+                    const meta = GROOMING_STATUS_META[status];
+                    if (!meta) return null;
+                    return (
+                      <Badge
+                        key={g.key}
+                        variant="outline"
+                        className={cn("text-[11px]", meta.badgeClass)}
+                      >
+                        {g.label}: {meta.id}
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setEditBiodataOpen(true)}
+                className="rounded-xl border-teal-200 bg-white text-teal-800 hover:bg-teal-50 text-xs"
+              >
+                <Edit2 className="h-3.5 w-3.5 mr-1.5" />
+                Edit Biodata &amp; Foto 4x6
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Notice when Bagi Rapor is not yet enabled by Admin */}
+      {!loadingData && childData && !childData.isReportDistributed && (
+        <Card className="montessori-card border-amber-200 bg-amber-50/60">
+          <CardContent className="p-4 flex items-start gap-3">
+            <Clock className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
+            <div className="space-y-1 text-xs sm:text-sm">
+              <p className="font-bold text-amber-950">
+                Penilaian Sedang Dalam Proses Pengisian Guru /{" "}
+                <span className="italic font-semibold">Assessments In Progress</span>
+              </p>
+              <p className="text-amber-900/90 text-xs leading-relaxed">
+                Data Ceklis Asesmen, Penilaian Rapor Semester, dan Portofolio Foto akan tampil secara otomatis pada saat waktu <strong>Bagi Rapor</strong> dibuka oleh sekolah. Saat ini Ayah/Bunda tetap dapat memeriksa dan melengkapi <strong>Biodata &amp; Foto 4x6</strong> Ananda melalui tombol di atas.
+              </p>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -609,6 +695,18 @@ export default function ParentHomePage() {
           )}
         </CardContent>
       </Card>
+
+      <EditChildBiodataDialog
+        open={editBiodataOpen}
+        onOpenChange={setEditBiodataOpen}
+        student={selectedChild}
+        onSaved={() => {
+          queryClient.invalidateQueries({ queryKey: ["parent-linked-children"] });
+          queryClient.invalidateQueries({
+            queryKey: ["parent-child-overview", selectedChildId],
+          });
+        }}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import LogoMark from "@/components/LogoMark";
+import InstallPWAButton from "@/components/InstallPWAButton";
 
 const parentNav = [
   {
@@ -75,6 +76,7 @@ export default function ParentLayout() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            <InstallPWAButton />
             {isAdminUser && (
               <Button
                 asChild

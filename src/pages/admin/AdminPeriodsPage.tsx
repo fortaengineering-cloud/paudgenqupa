@@ -159,9 +159,13 @@ export default function AdminPeriodsPage() {
 
   const toggleActiveTerm = useMutation({
     mutationFn: async (term: ReportTerm) => {
+      const next = !term.is_published;
       const { error } = await supabase
         .from("report_terms")
-        .update({ is_published: !term.is_published })
+        .update({
+          is_published: next,
+          published_at: next ? new Date().toISOString() : null,
+        })
         .eq("id", term.id);
       if (error) throw error;
     },

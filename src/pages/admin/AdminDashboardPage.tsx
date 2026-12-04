@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import type { AcademicYear, ReportTerm, SchoolClass } from "@/types/database";
 
 interface DashboardStats {
@@ -53,6 +54,7 @@ export default function AdminDashboardPage() {
   const [classesList, setClassesList] = useState<SchoolClass[]>([]);
   const [homeroomMap, setHomeroomMap] = useState<Record<string, string>>({});
   const [savingSignatories, setSavingSignatories] = useState(false);
+  const [togglingPublish, setTogglingPublish] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -160,6 +162,52 @@ export default function AdminDashboardPage() {
     };
   }, []);
 
+  const handleToggleReportDistribution = async (nextPublished: boolean) => {
+    if (!stats?.activeTerm) return;
+    setTogglingPublish(true);
+    try {
+      const { error } = await supabase
+        .from("report_terms")
+        .update({
+          is_published: nextPublished,
+          published_at: nextPublished ? new Date().toISOString() : null,
+        })
+        .eq("id", stats.activeTerm.id);
+      if (error) throw error;
+
+      setStats((prev) =>
+        prev && prev.activeTerm
+          ? {
+              ...prev,
+              activeTerm: {
+                ...prev.activeTerm,
+                is_published: nextPublished,
+                published_at: nextPublished ? new Date().toISOString() : null,
+              },
+            }
+          : prev
+      );
+
+      toast({
+        title: nextPublished
+          ? "Bagi Rapor Dibuka / Report Distribution Enabled"
+          : "Bagi Rapor Ditutup / Report Distribution Paused",
+        description: nextPublished
+          ? "Orang tua sekarang dapat melihat Ceklis, Penilaian Rapor, dan Portofolio."
+          : "Mode pengisian guru aktif. Orang tua hanya dapat melihat & mengedit Biodata.",
+      });
+    } catch (err: unknown) {
+      console.error("[AdminDashboard] Toggle publish error:", err);
+      toast({
+        title: "Gagal mengubah status / Failed",
+        description: err instanceof Error ? err.message : "Error",
+        variant: "destructive",
+      });
+    } finally {
+      setTogglingPublish(false);
+    }
+  };
+
   const handleSaveSignatories = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingSignatories(true);
@@ -266,6 +314,46 @@ export default function AdminDashboardPage() {
             <p className="text-xs mt-0.5">{fetchError.message}</p>
           </div>
         </div>
+      )}
+
+      {/* Waktu Bagi Rapor Control */}
+      {stats?.activeTerm && (
+        <Card className="montessori-card border-teal-200 bg-gradient-to-r from-teal-50/70 via-white to-amber-50/30">
+          <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-bold text-slate-900">
+                  Waktu Bagi Rapor / <span className="italic">Report Distribution</span>
+                </p>
+                <Badge
+                  className={
+                    stats.activeTerm.is_published
+                      ? "bg-teal-600 text-white"
+                      : "bg-amber-100 text-amber-900 border border-amber-200"
+                  }
+                >
+                  {stats.activeTerm.is_published
+                    ? "Dibuka untuk Ortu / Published"
+                    : "Proses Pengisian Guru / In Progress"}
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-600">
+                Periode: <strong>{stats.activeTerm.title}</strong> • Jika nonaktif, Ceklis Asesmen, Penilaian Rapor, dan Portofolio Foto belum tampil di Portal Orang Tua (Biodata tetap dapat diisi).
+              </p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <Label htmlFor="admin-bagi-rapor" className="text-xs font-semibold cursor-pointer">
+                {stats.activeTerm.is_published ? "Rapor Dibuka" : "Bagikan Rapor"}
+              </Label>
+              <Switch
+                id="admin-bagi-rapor"
+                checked={Boolean(stats.activeTerm.is_published)}
+                disabled={togglingPublish}
+                onCheckedChange={handleToggleReportDistribution}
+              />
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Stat Cards */}

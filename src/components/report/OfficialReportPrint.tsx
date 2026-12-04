@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, MessageSquareHeart, Printer, Save } from "lucide-react";
+import { Check, Clock, Loader2, MessageSquareHeart, Printer, Save } from "lucide-react";
 import {
   Cell,
   Pie,
@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn, formatGenderFull, formatSalawat } from "@/lib/utils";
 import LogoMark from "@/components/LogoMark";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
+import EditChildBiodataDialog from "@/components/parent/EditChildBiodataDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -123,6 +124,8 @@ export default function OfficialReportPrint({
   const [paperSize, setPaperSize] = useState<"A4" | "F4">("F4");
   const [feedback, setFeedback] = useState("");
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+  const [studentPhotoUrl, setStudentPhotoUrl] = useState<string | null>(null);
+  const [editBiodataOpen, setEditBiodataOpen] = useState(false);
 
   const { data: staffStudents = [] } = useQuery({
     queryKey: ["official-report-staff-students", isRestrictedTeacher],
@@ -282,6 +285,29 @@ export default function OfficialReportPrint({
   });
 
   useEffect(() => {
+    let active = true;
+    const resolveStudentPhoto = async () => {
+      const raw = bundle?.student?.photo_url;
+      if (!raw) {
+        if (active) setStudentPhotoUrl(null);
+        return;
+      }
+      if (raw.startsWith("http")) {
+        if (active) setStudentPhotoUrl(raw);
+        return;
+      }
+      const { data } = await supabase.storage
+        .from("student-portfolios")
+        .createSignedUrl(raw, 3600);
+      if (active) setStudentPhotoUrl(data?.signedUrl ?? null);
+    };
+    resolveStudentPhoto();
+    return () => {
+      active = false;
+    };
+  }, [bundle?.student?.photo_url]);
+
+  useEffect(() => {
     setFeedback(bundle?.report?.parent_feedback ?? "");
   }, [bundle?.report?.parent_feedback]);
 
@@ -332,6 +358,8 @@ export default function OfficialReportPrint({
   });
 
   const currentTerm = terms.find((t) => t.id === selectedTermId);
+  const isParentBlockedBeforeDistribution =
+    mode === "parent" && Boolean(currentTerm) && !currentTerm?.is_published;
   const student = bundle?.student;
   const report = bundle?.report;
 
@@ -474,6 +502,16 @@ export default function OfficialReportPrint({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {mode === "parent" && student && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditBiodataOpen(true)}
+                className="rounded-xl border-teal-200 bg-white text-teal-800 hover:bg-teal-50 text-xs"
+              >
+                Edit Biodata &amp; Foto 4x6
+              </Button>
+            )}
             <div className="inline-flex rounded-xl border border-slate-200 bg-[#FAF8F3] p-0.5">
               {(["A4", "F4"] as const).map((sz) => (
                 <button
@@ -495,7 +533,7 @@ export default function OfficialReportPrint({
             <Button
               type="button"
               onClick={handlePrintPdf}
-              disabled={!student}
+              disabled={!student || isParentBlockedBeforeDistribution}
               className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
             >
               <Printer className="h-4 w-4 mr-2" />
@@ -506,7 +544,9 @@ export default function OfficialReportPrint({
       </Card>
 
       {/* Parent Interactive Feedback Card (Hidden on Print) */}
-      {(mode === "parent" || primaryRole === "parent") && report && (
+      {(mode === "parent" || primaryRole === "parent") &&
+        !isParentBlockedBeforeDistribution &&
+        report && (
         <Card className="montessori-card print:hidden no-print">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -556,6 +596,28 @@ export default function OfficialReportPrint({
       ) : !student ? (
         <Card className="montessori-card p-10 text-center text-sm text-slate-500">
           Pilih siswa untuk menampilkan rapor / Select a student to preview report.
+        </Card>
+      ) : isParentBlockedBeforeDistribution ? (
+        <Card className="montessori-card border-amber-200 bg-amber-50/60 p-8 text-center space-y-3">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
+            <Clock className="h-6 w-6" />
+          </div>
+          <h2 className="text-base font-bold text-amber-950">
+            Rapor Belum Dibagikan / <span className="italic">Report Not Distributed Yet</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-amber-900/90 max-w-lg mx-auto leading-relaxed">
+            Penilaian rapor untuk periode <strong>{currentTerm?.title}</strong> sedang dalam proses pengisian oleh guru dan akan dapat dilihat serta dicetak pada saat waktu <strong>Bagi Rapor</strong> dibuka oleh sekolah.
+          </p>
+          <div className="pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditBiodataOpen(true)}
+              className="rounded-xl border-teal-300 bg-white text-teal-800 hover:bg-teal-50 text-xs"
+            >
+              Lengkapi / Edit Biodata &amp; Foto 4x6 Ananda
+            </Button>
+          </div>
         </Card>
       ) : (
         <div
@@ -702,10 +764,10 @@ export default function OfficialReportPrint({
                   <div className="grid grid-cols-1 md:grid-cols-12 print:grid-cols-12 gap-4 items-stretch break-inside-avoid">
                     {/* LEFT: LARGE PHOTO CARD */}
                     <div className="md:col-span-4 print:col-span-4 border border-slate-200 rounded-2xl p-3.5 bg-[#FAF8F3]/60 flex flex-col justify-between gap-3">
-                      <div className="aspect-[3/4] w-full rounded-xl overflow-hidden border border-slate-200 bg-white flex items-center justify-center shadow-sm">
-                        {student.photo_url || str(meta.foto) ? (
+                      <div className="aspect-[2/3] w-full rounded-xl overflow-hidden border border-slate-200 bg-white flex items-center justify-center shadow-sm">
+                        {studentPhotoUrl || str(meta.foto) ? (
                           <img
-                            src={student.photo_url || str(meta.foto)}
+                            src={studentPhotoUrl || str(meta.foto)}
                             alt={student.full_name}
                             className="w-full h-full object-cover"
                           />
@@ -713,16 +775,13 @@ export default function OfficialReportPrint({
                           <div className="flex flex-col items-center justify-center p-4 text-center">
                             <StudentAvatar name={student.full_name} size="xl" />
                             <p className="text-[12.5px] text-slate-400 mt-2">
-                              Pas Foto 3x4
+                              Pas Foto 4x6
                             </p>
                           </div>
                         )}
                       </div>
 
                       <div className="space-y-1.5 border-t border-slate-200/80 pt-2.5">
-                        <p className="text-[12.5px] font-semibold uppercase tracking-wider text-slate-400">
-                          Murid {className}
-                        </p>
                         <p className="text-sm font-extrabold text-slate-900 uppercase leading-snug">
                           {student.full_name}
                         </p>
@@ -744,9 +803,6 @@ export default function OfficialReportPrint({
                       <div className="px-4 py-2.5 bg-teal-50/70 border-b border-slate-200 flex items-center justify-between">
                         <span className="text-xs font-bold text-teal-900 uppercase tracking-wider">
                           A. Profil &amp; Detail Murid / <span className="italic">Student Profile</span>
-                        </span>
-                        <span className="text-[13.75px] font-semibold text-teal-700">
-                          NIS: {student.nis}
                         </span>
                       </div>
                       <table className="w-full text-xs">
@@ -821,6 +877,14 @@ export default function OfficialReportPrint({
                             </td>
                             <td className="px-4 py-2 font-semibold text-slate-800">
                               {childOrderText}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
+                              Jumlah Saudara Kandung / <span className="italic">Siblings</span>
+                            </td>
+                            <td className="px-4 py-2 font-semibold text-slate-800">
+                              {meta.jumlahSaudara ? `${meta.jumlahSaudara} saudara` : "—"}
                             </td>
                           </tr>
                         </tbody>
@@ -1017,7 +1081,8 @@ export default function OfficialReportPrint({
               <p className="text-xs font-bold text-teal-800">
                 E. Antropometri &amp; Pertumbuhan / <span className="italic">Anthropometry &amp; Growth</span>
               </p>
-              <table className="w-full text-xs border-collapse border border-slate-300">
+              <div className="w-full touch-scroll-x print:overflow-visible">
+              <table className="w-full min-w-[540px] print:min-w-0 text-xs border-collapse border border-slate-300">
                 <thead>
                   <tr className="bg-teal-50 text-teal-900">
                     <th className="border border-slate-300 px-2 py-1.5 text-left">Tanggal / Date</th>
@@ -1055,6 +1120,7 @@ export default function OfficialReportPrint({
                   )}
                 </tbody>
               </table>
+              </div>
 
               <div className="pt-1 text-xs">
                 <span className="font-bold text-teal-800">
@@ -1071,8 +1137,11 @@ export default function OfficialReportPrint({
               Bagian II — Ceklis Pembiasaan &amp; Pengembangan /{" "}
               <span className="italic font-semibold">Habituation &amp; Development Checklist</span>
             </h2>
-
-            <table className="w-full table-fixed text-xs border-collapse border border-slate-300">
+            <p className="sm:hidden print:hidden text-[11px] text-teal-700 font-medium">
+              ← Geser tabel ke samping untuk melihat seluruh kolom →
+            </p>
+            <div className="w-full touch-scroll-x print:overflow-visible">
+            <table className="w-full min-w-[640px] print:min-w-0 table-fixed text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
                   <th className="border border-slate-300 px-1.5 py-1.5 w-8">No</th>
@@ -1109,6 +1178,7 @@ export default function OfficialReportPrint({
                 })}
               </tbody>
             </table>
+            </div>
 
             <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-1">
               <p className="font-bold text-teal-900">
@@ -1135,8 +1205,8 @@ export default function OfficialReportPrint({
               Bagian III — Pencapaian Pembelajaran Keislaman /{" "}
               <span className="italic font-semibold">Islamic Learning Achievements</span>
             </h2>
-
-            <table className="w-full text-xs border-collapse border border-slate-300">
+            <div className="w-full touch-scroll-x print:overflow-visible">
+            <table className="w-full min-w-[640px] print:min-w-0 text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
                   <th className="border border-slate-300 px-2 py-1.5 text-left">
@@ -1189,6 +1259,7 @@ export default function OfficialReportPrint({
                 })}
               </tbody>
             </table>
+            </div>
 
             {report?.islamic_notes && (
               <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs">
@@ -1205,8 +1276,8 @@ export default function OfficialReportPrint({
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
               Bagian IV — Praktik Life Skill / <span className="italic font-semibold">Practical Life Skills</span>
             </h2>
-
-            <table className="w-full text-xs border-collapse border border-slate-300">
+            <div className="w-full touch-scroll-x print:overflow-visible">
+            <table className="w-full min-w-[600px] print:min-w-0 text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
                   <th className="border border-slate-300 px-2 py-1.5 text-left">
@@ -1255,6 +1326,7 @@ export default function OfficialReportPrint({
                 })}
               </tbody>
             </table>
+            </div>
           </section>
 
           {/* BAGIAN V — PERKEMBANGAN HOLISTIK & KECERDASAN MAJEMUK */}
@@ -1263,8 +1335,8 @@ export default function OfficialReportPrint({
               Bagian V — Perkembangan Holistik &amp; Kecerdasan Majemuk /{" "}
               <span className="italic font-semibold">Holistic &amp; Multiple Intelligences</span>
             </h2>
-
-            <table className="w-full text-xs border-collapse border border-slate-300">
+            <div className="w-full touch-scroll-x print:overflow-visible">
+            <table className="w-full min-w-[600px] print:min-w-0 text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
                   <th className="border border-slate-300 px-2 py-1.5 text-left">
@@ -1313,6 +1385,7 @@ export default function OfficialReportPrint({
                 })}
               </tbody>
             </table>
+            </div>
 
             {miScores && (
               <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 border border-slate-200 rounded-xl p-4 items-center break-inside-avoid">
@@ -1422,33 +1495,36 @@ export default function OfficialReportPrint({
             )}
 
             {/* Official Signature Block: Left = Kepala Sekolah, Center = Orang Tua, Right = Wali Kelas */}
-            <div className="grid grid-cols-3 gap-4 pt-6 text-center text-xs">
-              <div className="space-y-28">
-                <p className="font-semibold text-slate-700">
+            <div className="grid grid-cols-3 gap-4 pt-6 text-center text-xs items-start">
+              <div className="flex flex-col">
+                <p className="font-semibold text-slate-700 min-h-[3.75rem]">
                   Mengetahui,
                   <br />
                   Kepala TK/PAUD Tunas GenQuPa
                 </p>
+                <div className="h-24" />
                 <div className="border-t border-slate-400 mx-4 pt-1 font-bold text-slate-900">
                   {bundle?.principalName || "( Kepala Sekolah )"}
                 </div>
               </div>
-              <div className="space-y-28">
-                <p className="font-semibold text-slate-700">
+              <div className="flex flex-col">
+                <p className="font-semibold text-slate-700 min-h-[3.75rem]">
                   Orang Tua / Wali /
                   <br />
                   <span className="italic">Parent / Guardian</span>
                 </p>
+                <div className="h-24" />
                 <div className="border-t border-slate-400 mx-4 pt-1 font-bold text-slate-900">
                   {bundle?.guardians?.[0]?.full_name || "( Orang Tua )"}
                 </div>
               </div>
-              <div className="space-y-28">
-                <p className="font-semibold text-slate-700">
+              <div className="flex flex-col">
+                <p className="font-semibold text-slate-700 min-h-[3.75rem]">
                   Wali Kelas /
                   <br />
                   <span className="italic">Homeroom Teacher</span>
                 </p>
+                <div className="h-24" />
                 <div className="border-t border-slate-400 mx-4 pt-1 font-bold text-slate-900">
                   {report?.class?.homeroom_teacher ||
                     bundle?.enrollmentClass?.homeroom_teacher ||
@@ -1459,6 +1535,18 @@ export default function OfficialReportPrint({
           </section>
         </div>
       )}
+
+      <EditChildBiodataDialog
+        open={editBiodataOpen}
+        onOpenChange={setEditBiodataOpen}
+        student={student ?? null}
+        onSaved={() => {
+          queryClient.invalidateQueries({
+            queryKey: ["official-report-bundle", activeStudentId, selectedTermId],
+          });
+          queryClient.invalidateQueries({ queryKey: ["parent-linked-children"] });
+        }}
+      />
     </div>
   );
 }

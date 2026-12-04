@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LogoMark from "@/components/LogoMark";
+import InstallPWAButton from "@/components/InstallPWAButton";
 
 export default function LoginPage() {
   const { user, primaryRole, loading: authLoading } = useAuth();
@@ -113,9 +114,12 @@ export default function LoginPage() {
             <ArrowLeft className="h-4 w-4" />
             Beranda / Home
           </Link>
-          <span className="text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full">
-            edu-tunas.genqupa.com
-          </span>
+          <div className="flex items-center gap-2">
+            <InstallPWAButton />
+            <span className="text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full">
+              edu-tunas.genqupa.com
+            </span>
+          </div>
         </div>
 
         <Card className="border border-teal-900/10 shadow-xl shadow-teal-950/5 rounded-2xl bg-white/95 backdrop-blur-sm">
