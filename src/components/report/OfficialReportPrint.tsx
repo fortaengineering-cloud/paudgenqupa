@@ -162,6 +162,7 @@ export default function OfficialReportPrint({
     queryFn: async () => {
       const [
         studentRes,
+        enrollmentRes,
         guardiansRes,
         reportRes,
         anthroRes,
@@ -170,6 +171,12 @@ export default function OfficialReportPrint({
         portfolioRes,
       ] = await Promise.all([
         supabase.from("students").select("*").eq("id", activeStudentId).single(),
+        supabase
+          .from("enrollments")
+          .select("class_id, status, classes(name, level, homeroom_teacher)")
+          .eq("student_id", activeStudentId)
+          .eq("status", "active")
+          .maybeSingle(),
         supabase
           .from("student_guardians")
           .select("is_primary, guardian:guardians(*)")
@@ -230,8 +237,15 @@ export default function OfficialReportPrint({
         .map((g) => (g as unknown as { guardian: Guardian | null }).guardian)
         .filter((g): g is Guardian => Boolean(g));
 
+      const enrollmentClass = (
+        enrollmentRes.data as unknown as {
+          classes: { name: string; level: string | null; homeroom_teacher: string | null } | null;
+        } | null
+      )?.classes ?? null;
+
       return {
         student: studentRes.data as Student | null,
+        enrollmentClass,
         guardians,
         report,
         reportScores,
@@ -528,68 +542,246 @@ export default function OfficialReportPrint({
 
           {/* BAGIAN I — IDENTITAS, KEHADIRAN & KESEHATAN */}
           <section className="space-y-4 break-inside-avoid">
-            <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian I — Identitas, Kehadiran &amp; Kesehatan / Identity, Attendance &amp; Health
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* A. Data Diri Anak */}
-              <div className="border border-slate-200 rounded-xl p-3.5 space-y-2.5">
-                <p className="text-xs font-bold text-teal-800 border-b border-slate-100 pb-1">
-                  A. Data Diri Anak / Child Profile
-                </p>
-                <div className="flex items-start gap-3">
-                  <StudentAvatar
-                    name={student.full_name}
-                    photoUrl={student.photo_url}
-                    size="lg"
-                  />
-                  <table className="text-xs w-full">
-                    <tbody>
-                      <tr>
-                        <td className="py-0.5 text-slate-500 w-28">Nama / Name</td>
-                        <td className="py-0.5 font-bold text-slate-900">: {student.full_name}</td>
-                      </tr>
-                      <tr>
-                        <td className="py-0.5 text-slate-500">NIS</td>
-                        <td className="py-0.5 font-medium">: {student.nis}</td>
-                      </tr>
-                      <tr>
-                        <td className="py-0.5 text-slate-500">TTL / Birth</td>
-                        <td className="py-0.5">
-                          : {student.birth_place || "—"}, {student.birth_date || "—"}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-0.5 text-slate-500">Kelas / Class</td>
-                        <td className="py-0.5 font-medium">: {report?.class?.name || "—"}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* B. Data Keluarga */}
-              <div className="border border-slate-200 rounded-xl p-3.5 space-y-2">
-                <p className="text-xs font-bold text-teal-800 border-b border-slate-100 pb-1">
-                  B. Data Keluarga / Parents &amp; Guardians
-                </p>
-                {(bundle?.guardians ?? []).length === 0 ? (
-                  <p className="text-xs text-slate-400">Belum ada data wali tertaut.</p>
-                ) : (
-                  <div className="space-y-1.5 text-xs">
-                    {(bundle?.guardians ?? []).map((g) => (
-                      <div key={g.id} className="flex justify-between border-b border-slate-100 pb-1 last:border-0">
-                        <span className="font-semibold text-slate-800">
-                          {g.full_name} ({g.relation})
-                        </span>
-                        <span className="text-slate-500">{g.phone || "—"}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
+              <h2 className="text-sm font-bold text-teal-900">
+                Bagian I — Biodata Murid, Kehadiran &amp; Kesehatan / Student Biodata, Attendance &amp; Health
+              </h2>
+              <span className="text-xs font-bold text-teal-800">
+                Murid {report?.class?.name || bundle?.enrollmentClass?.name || "TK"} — {student.full_name}
+              </span>
             </div>
+
+            {(() => {
+              const meta = (student.metadata ?? {}) as Record<string, unknown>;
+              const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : "");
+              const className =
+                report?.class?.name ||
+                bundle?.enrollmentClass?.name ||
+                str(meta.kelasTujuan) ||
+                "TK";
+              const fatherGuardian = (bundle?.guardians ?? []).find(
+                (g) => g.relation === "father"
+              );
+              const motherGuardian = (bundle?.guardians ?? []).find(
+                (g) => g.relation === "mother"
+              );
+              const otherGuardian = (bundle?.guardians ?? []).find(
+                (g) => g.relation === "other"
+              );
+              const fatherName = fatherGuardian?.full_name || str(meta.namaAyah) || "—";
+              const fatherJob = fatherGuardian?.occupation || str(meta.pekerjaanAyah) || "—";
+              const fatherPhone = fatherGuardian?.phone || str(meta.telpAyah) || "—";
+              const motherName = motherGuardian?.full_name || str(meta.namaIbu) || "—";
+              const motherJob = motherGuardian?.occupation || str(meta.pekerjaanIbu) || "—";
+              const motherPhone = motherGuardian?.phone || str(meta.telpIbu) || "—";
+              const formattedBirthDate = student.birth_date
+                ? new Date(student.birth_date).toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })
+                : "—";
+              const childOrderText =
+                meta.anakKe && meta.jumlahSaudara
+                  ? `Anak ke-${meta.anakKe} dari ${meta.jumlahSaudara} bersaudara`
+                  : meta.anakKe
+                  ? `Anak ke-${meta.anakKe}`
+                  : "—";
+
+              return (
+                <>
+                  {/* ADIBA-STYLE BIODATA: LARGE 3:4 PHOTO LEFT + DETAILED PROFILE RIGHT */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    {/* LEFT: LARGE PHOTO CARD */}
+                    <div className="md:col-span-4 border border-slate-200 rounded-2xl p-3.5 bg-[#FAF8F3]/60 flex flex-col justify-between gap-3">
+                      <div className="aspect-[3/4] w-full rounded-xl overflow-hidden border border-slate-200 bg-white flex items-center justify-center shadow-sm">
+                        {student.photo_url || str(meta.foto) ? (
+                          <img
+                            src={student.photo_url || str(meta.foto)}
+                            alt={student.full_name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center justify-center p-4 text-center">
+                            <StudentAvatar name={student.full_name} size="xl" />
+                            <p className="text-[10px] text-slate-400 mt-2">
+                              Pas Foto 3x4
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5 border-t border-slate-200/80 pt-2.5">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          Murid {className}
+                        </p>
+                        <p className="text-sm font-extrabold text-slate-900 uppercase leading-snug">
+                          {student.full_name}
+                        </p>
+                        <div className="flex items-center justify-between text-xs pt-0.5">
+                          <span className="text-slate-500">Panggilan</span>
+                          <span className="font-semibold text-slate-800">
+                            {student.nickname || str(meta.namaPanggilan) || "—"}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-500">Kelas</span>
+                          <span className="font-bold text-teal-700">{className}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* RIGHT: PROFIL & DETAIL MURID */}
+                    <div className="md:col-span-8 border border-slate-200 rounded-2xl overflow-hidden bg-white">
+                      <div className="px-4 py-2.5 bg-teal-50/70 border-b border-slate-200 flex items-center justify-between">
+                        <span className="text-xs font-bold text-teal-900 uppercase tracking-wider">
+                          A. Profil &amp; Detail Murid / Student Profile
+                        </span>
+                        <span className="text-[11px] font-semibold text-teal-700">
+                          NIS: {student.nis}
+                        </span>
+                      </div>
+                      <table className="w-full text-xs">
+                        <tbody className="divide-y divide-slate-100">
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium w-44 uppercase text-[11px]">
+                              Kelas / Nama
+                            </td>
+                            <td className="px-4 py-2 font-bold text-teal-900">
+                              Murid {className} — {student.full_name}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                              Jenis Kelamin / Gender
+                            </td>
+                            <td className="px-4 py-2 font-semibold text-slate-800">
+                              {student.gender}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                              Tempat Lahir / Birth Place
+                            </td>
+                            <td className="px-4 py-2 font-semibold text-slate-800">
+                              {student.birth_place || "—"}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                              Tanggal Lahir / Birth Date
+                            </td>
+                            <td className="px-4 py-2 font-semibold text-slate-800">
+                              {formattedBirthDate}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                              NIK Anak
+                            </td>
+                            <td className="px-4 py-2 font-semibold text-slate-800">
+                              {str(meta.nikAnak) || "—"}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                              NIS
+                            </td>
+                            <td className="px-4 py-2 font-semibold text-slate-800">
+                              {student.nis}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                              Kelas / Rombel
+                            </td>
+                            <td className="px-4 py-2 font-semibold text-teal-800">
+                              {className}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                              Status Anak
+                            </td>
+                            <td className="px-4 py-2 font-semibold text-slate-800">
+                              {str(meta.statusAnak) || "Anak Kandung"}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                              Anak Ke-
+                            </td>
+                            <td className="px-4 py-2 font-semibold text-slate-800">
+                              {childOrderText}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* B. ORANG TUA / WALI & DOMISILI */}
+                  <div className="border border-slate-200 rounded-2xl p-3.5 space-y-3 bg-white">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                      <p className="text-xs font-bold text-teal-800 uppercase tracking-wider">
+                        B. Orang Tua / Wali &amp; Domisili / Parents &amp; Residence
+                      </p>
+                      <span className="text-[10px] text-slate-400 uppercase tracking-wider">
+                        Kontak Resmi Keluarga
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="p-3 rounded-xl border border-slate-200/80 bg-[#FAF8F3]/60 space-y-1">
+                        <p className="text-[10px] font-bold uppercase text-teal-700">
+                          Ayah Kandung / Father
+                        </p>
+                        <p className="text-sm font-bold text-slate-900 uppercase">
+                          {fatherName}
+                        </p>
+                        <p className="text-slate-600">Pekerjaan: {fatherJob}</p>
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-200/60">
+                          <span className="text-slate-500">Kontak WA</span>
+                          <span className="font-semibold text-slate-800">{fatherPhone}</span>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl border border-slate-200/80 bg-[#FAF8F3]/60 space-y-1">
+                        <p className="text-[10px] font-bold uppercase text-teal-700">
+                          Ibu Kandung / Mother
+                        </p>
+                        <p className="text-sm font-bold text-slate-900 uppercase">
+                          {motherName}
+                        </p>
+                        <p className="text-slate-600">Pekerjaan: {motherJob}</p>
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-200/60">
+                          <span className="text-slate-500">Kontak WA</span>
+                          <span className="font-semibold text-slate-800">{motherPhone}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {otherGuardian && (
+                      <div className="p-2.5 rounded-xl border border-slate-200/80 bg-slate-50 text-xs flex justify-between">
+                        <span className="font-semibold text-slate-800">
+                          Wali: {otherGuardian.full_name}
+                        </span>
+                        <span className="text-slate-600">{otherGuardian.phone || "—"}</span>
+                      </div>
+                    )}
+
+                    <div className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 text-xs">
+                      <p className="text-[10px] font-bold uppercase text-slate-500 mb-0.5">
+                        Alamat Domisili Lengkap / Full Address
+                      </p>
+                      <p className="font-medium text-slate-800">
+                        {student.address || str(meta.alamat) || "—"}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
 
             {/* C. Rekap Kehadiran + Pie Chart & D. Grooming */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
