@@ -4,6 +4,7 @@ import {
   Camera,
   ClipboardCheck,
   FileSpreadsheet,
+  GraduationCap,
   LayoutDashboard,
   Users,
 } from "lucide-react";
@@ -23,6 +24,12 @@ const adminGroups: SidebarNavGroup[] = [
         labelId: "Dasbor Admin",
         labelEn: "Admin Dashboard",
         icon: LayoutDashboard,
+      },
+      {
+        to: "/admin/siswa",
+        labelId: "Data Siswa",
+        labelEn: "Students",
+        icon: GraduationCap,
       },
       {
         to: "/admin/kurikulum",

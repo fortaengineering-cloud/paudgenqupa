@@ -63,8 +63,12 @@ export default function AdminUsersPage() {
         supabase.from("profiles").select("*").order("name", { ascending: true }),
         supabase.from("user_roles").select("*"),
       ]);
-      if (profilesRes.error) throw profilesRes.error;
-      if (rolesRes.error) throw rolesRes.error;
+      if (profilesRes.error) {
+        console.error("[AdminUsersPage] profiles error:", profilesRes.error);
+      }
+      if (rolesRes.error) {
+        console.error("[AdminUsersPage] user_roles error:", rolesRes.error);
+      }
 
       const rolesByUser = new Map<string, AppRole[]>();
       for (const r of (rolesRes.data ?? []) as UserRoleRow[]) {
@@ -85,17 +89,39 @@ export default function AdminUsersPage() {
     queryFn: async () => {
       const [guardiansRes, studentsRes, linksRes] = await Promise.all([
         supabase.from("guardians").select("*").order("full_name", { ascending: true }),
-        supabase.from("students").select("*").order("full_name", { ascending: true }),
-        supabase.from("student_guardians").select("*, student:students(*), guardian:guardians(*)"),
+        supabase
+          .from("students")
+          .select("*")
+          .eq("status", "active")
+          .order("full_name", { ascending: true }),
+        supabase.from("student_guardians").select("*"),
       ]);
-      if (guardiansRes.error) throw guardiansRes.error;
-      if (studentsRes.error) throw studentsRes.error;
-      if (linksRes.error) throw linksRes.error;
+
+      if (guardiansRes.error) {
+        console.error("[AdminUsersPage] guardians error:", guardiansRes.error);
+      }
+      if (studentsRes.error) {
+        console.error("[AdminUsersPage] students error:", studentsRes.error);
+      }
+      if (linksRes.error) {
+        console.error("[AdminUsersPage] student_guardians error:", linksRes.error);
+      }
+
+      const guardians = (guardiansRes.data ?? []) as Guardian[];
+      const students = (studentsRes.data ?? []) as Student[];
+      const guardianMap = new Map(guardians.map((g) => [g.id, g]));
+      const studentMap = new Map(students.map((s) => [s.id, s]));
+
+      const links: StudentGuardian[] = (linksRes.data ?? []).map((row) => ({
+        ...row,
+        student: studentMap.get(row.student_id),
+        guardian: guardianMap.get(row.guardian_id),
+      }));
 
       return {
-        guardians: (guardiansRes.data ?? []) as Guardian[],
-        students: (studentsRes.data ?? []) as Student[],
-        links: (linksRes.data ?? []) as StudentGuardian[],
+        guardians,
+        students,
+        links,
       };
     },
   });

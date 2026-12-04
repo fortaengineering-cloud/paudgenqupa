@@ -42,12 +42,12 @@ export default function AdminDashboardPage() {
       ] = await Promise.all([
         supabase
           .from("students")
-          .select("id", { count: "exact", head: true })
+          .select("id, status", { count: "exact" })
           .eq("status", "active"),
         supabase.from("classes").select("id, name, level"),
         supabase
           .from("user_roles")
-          .select("id", { count: "exact", head: true })
+          .select("id", { count: "exact" })
           .eq("role", "teacher"),
         supabase.from("student_reports").select("id, status"),
         supabase
@@ -67,6 +67,14 @@ export default function AdminDashboardPage() {
           .eq("status", "active"),
       ]);
 
+      if (studentsRes.error) console.error("[AdminDashboard] students error:", studentsRes.error);
+      if (classesRes.error) console.error("[AdminDashboard] classes error:", classesRes.error);
+      if (teachersRes.error) console.error("[AdminDashboard] teachers error:", teachersRes.error);
+      if (reportsRes.error) console.error("[AdminDashboard] reports error:", reportsRes.error);
+      if (activeYearRes.error) console.error("[AdminDashboard] academic_years error:", activeYearRes.error);
+      if (activeTermRes.error) console.error("[AdminDashboard] report_terms error:", activeTermRes.error);
+      if (enrollmentsRes.error) console.error("[AdminDashboard] enrollments error:", enrollmentsRes.error);
+
       const classes = classesRes.data ?? [];
       const enrollments = enrollmentsRes.data ?? [];
       const reports = reportsRes.data ?? [];
@@ -85,9 +93,9 @@ export default function AdminDashboardPage() {
       const draftReports = reports.filter((r) => r.status === "draft").length;
 
       return {
-        activeStudents: studentsRes.count ?? 0,
+        activeStudents: studentsRes.count ?? studentsRes.data?.length ?? 0,
         totalClasses: classes.length,
-        totalTeachers: teachersRes.count ?? 0,
+        totalTeachers: teachersRes.count ?? teachersRes.data?.length ?? 0,
         publishedReports,
         draftReports,
         activeYear: activeYearRes.data as AcademicYear | null,
