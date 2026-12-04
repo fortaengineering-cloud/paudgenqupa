@@ -16,11 +16,11 @@ export function normalizePhoneNumber(phone: string): string {
 
 /**
  * Map parent phone number to internal Supabase Auth email:
- * ${phone}@parent.tunasgenqupa.sch.id
+ * ${phone}@paud.genqupa.co.id
  */
 export function parentPhoneToEmail(phone: string): string {
   const normalized = normalizePhoneNumber(phone);
-  return `${normalized}@parent.tunasgenqupa.sch.id`;
+  return `${normalized}@paud.genqupa.co.id`;
 }
 
 const VALID_ROLES: AppRole[] = [
