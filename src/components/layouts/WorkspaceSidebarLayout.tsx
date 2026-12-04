@@ -119,7 +119,7 @@ export default function WorkspaceSidebarLayout({
                     {(!collapsed || isMobile) && (
                       <div className="min-w-0 leading-tight">
                         <div className="truncate">{item.labelId}</div>
-                        <div className="text-[11px] text-teal-200/70 truncate">
+                        <div className="text-[11px] text-teal-200/70 italic truncate">
                           {item.labelEn}
                         </div>
                       </div>
@@ -210,7 +210,7 @@ export default function WorkspaceSidebarLayout({
           <div className="flex items-center gap-2 shrink-0">{headerExtra}</div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto print:max-w-none print:p-0">
           <Outlet />
         </main>
       </div>

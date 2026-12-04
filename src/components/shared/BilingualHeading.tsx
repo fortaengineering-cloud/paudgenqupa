@@ -28,13 +28,13 @@ export function BilingualHeading({
     <div className={cn("space-y-0.5", className)}>
       <h1 className={cn("text-slate-900 tracking-tight leading-snug", titleSizes[size])}>
         <span>{idText}</span>
-        <span className="text-teal-700/80 font-medium"> / {enText}</span>
+        <span className="text-teal-700/80 font-medium italic"> / {enText}</span>
       </h1>
       {(subtitleId || subtitleEn) && (
         <p className="text-xs sm:text-sm text-slate-500">
           {subtitleId}
           {subtitleId && subtitleEn ? " • " : ""}
-          {subtitleEn}
+          {subtitleEn && <span className="italic">{subtitleEn}</span>}
         </p>
       )}
     </div>

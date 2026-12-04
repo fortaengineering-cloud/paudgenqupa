@@ -30,7 +30,7 @@ import {
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { useParentChildren } from "@/hooks/useParentChildren";
-import { cn } from "@/lib/utils";
+import { cn, formatGenderFull } from "@/lib/utils";
 import { BilingualHeading, ScaleBadge } from "@/components/shared/BilingualHeading";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import { Badge } from "@/components/ui/badge";
@@ -263,7 +263,7 @@ export default function ParentHomePage() {
                   {selectedChild.full_name}
                 </h2>
                 <p className="text-xs text-slate-600">
-                  NIS: {selectedChild.nis} • {selectedChild.gender}
+                  NIS: {selectedChild.nis} • {formatGenderFull(selectedChild.gender)}
                 </p>
               </div>
             </div>
@@ -341,36 +341,73 @@ export default function ParentHomePage() {
           <CardHeader className="pb-1 pt-4 px-5">
             <CardTitle className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
               <CalendarCheck className="h-3.5 w-3.5 text-teal-700" />
-              Kehadiran / Attendance
+              <span>
+                Rekap Kehadiran / <span className="italic">Attendance Summary</span>
+              </span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="h-28 px-4 pb-3">
-            {attendancePieData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={attendancePieData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={22}
-                    outerRadius={40}
-                    paddingAngle={3}
-                  >
-                    {attendancePieData.map((entry, idx) => (
-                      <Cell
-                        key={entry.name}
-                        fill={ATTENDANCE_COLORS[idx % ATTENDANCE_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                Belum ada data kehadiran
+          <CardContent className="px-5 pb-4 pt-1 flex items-center gap-3">
+            <table className="text-xs flex-1 border-collapse">
+              <tbody>
+                <tr className="border-b border-slate-100">
+                  <td className="py-1 text-slate-600">
+                    Hadir / <span className="italic">Present</span>
+                  </td>
+                  <td className="py-1 text-right font-bold text-teal-700">
+                    {latestReport?.attendance_present ?? 0} hari
+                  </td>
+                </tr>
+                <tr className="border-b border-slate-100">
+                  <td className="py-1 text-slate-600">
+                    Sakit / <span className="italic">Sick</span>
+                  </td>
+                  <td className="py-1 text-right font-semibold text-slate-800">
+                    {latestReport?.attendance_sick ?? 0} hari
+                  </td>
+                </tr>
+                <tr className="border-b border-slate-100">
+                  <td className="py-1 text-slate-600">
+                    Izin / <span className="italic">Permission</span>
+                  </td>
+                  <td className="py-1 text-right font-semibold text-slate-800">
+                    {latestReport?.attendance_excused ?? 0} hari
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-1 text-slate-600">
+                    Alpa / <span className="italic">Absent</span>
+                  </td>
+                  <td className="py-1 text-right font-semibold text-slate-800">
+                    {latestReport?.attendance_absent ?? 0} hari
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            {attendancePieData.length > 0 && (
+              <div className="w-20 h-20 shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={attendancePieData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={16}
+                      outerRadius={32}
+                      paddingAngle={3}
+                    >
+                      {attendancePieData.map((entry, idx) => (
+                        <Cell
+                          key={entry.name}
+                          fill={ATTENDANCE_COLORS[idx % ATTENDANCE_COLORS.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
             )}
           </CardContent>

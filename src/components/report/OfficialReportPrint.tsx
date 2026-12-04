@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useParentChildren } from "@/hooks/useParentChildren";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { cn, formatGenderFull, formatSalawat } from "@/lib/utils";
 import LogoMark from "@/components/LogoMark";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import { Button } from "@/components/ui/button";
@@ -84,9 +84,14 @@ const HOLISTIC_SUBCATEGORIES = [
 
 const ATTENDANCE_COLORS = ["#0D9488", "#F59E0B", "#3B82F6", "#EF4444"];
 
-function CheckCell({ checked }: { checked: boolean }) {
+function CheckCell({ checked, compact = false }: { checked: boolean; compact?: boolean }) {
   return (
-    <td className="border border-slate-300 px-2 py-1.5 text-center align-middle w-16">
+    <td
+      className={cn(
+        "border border-slate-300 py-1.5 text-center align-middle",
+        compact ? "px-1 w-8" : "px-2 w-16"
+      )}
+    >
       {checked ? (
         <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-teal-100 text-teal-800">
           <Check className="h-3.5 w-3.5 stroke-[2.5]" />
@@ -115,7 +120,7 @@ export default function OfficialReportPrint({
 
   const [staffStudentId, setStaffStudentId] = useState(initialStudentId || "");
   const [selectedTermId, setSelectedTermId] = useState("");
-  const [paperSize, setPaperSize] = useState<"A4" | "F4">("A4");
+  const [paperSize, setPaperSize] = useState<"A4" | "F4">("F4");
   const [feedback, setFeedback] = useState("");
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
 
@@ -180,6 +185,7 @@ export default function OfficialReportPrint({
         checklistRes,
         indicatorsRes,
         portfolioRes,
+        principalRes,
       ] = await Promise.all([
         supabase.from("students").select("*").eq("id", activeStudentId).single(),
         supabase
@@ -222,6 +228,11 @@ export default function OfficialReportPrint({
           .eq("student_id", activeStudentId)
           .eq("include_in_report", true)
           .order("created_at", { ascending: false }),
+        supabase
+          .from("site_content")
+          .select("content")
+          .eq("key", "principal_name")
+          .maybeSingle(),
       ]);
 
       const report = reportRes.data as StudentReport | null;
@@ -257,6 +268,7 @@ export default function OfficialReportPrint({
       return {
         student: studentRes.data as Student | null,
         enrollmentClass,
+        principalName: principalRes.data?.content?.trim() || "",
         guardians,
         report,
         reportScores,
@@ -322,6 +334,30 @@ export default function OfficialReportPrint({
   const currentTerm = terms.find((t) => t.id === selectedTermId);
   const student = bundle?.student;
   const report = bundle?.report;
+
+  const handlePrintPdf = () => {
+    if (!student) return;
+    const prevTitle = document.title;
+    const meta = (student.metadata ?? {}) as Record<string, unknown>;
+    const kelasMeta =
+      typeof meta.kelasTujuan === "string" ? meta.kelasTujuan.trim() : "";
+    const cls =
+      report?.class?.name || bundle?.enrollmentClass?.name || kelasMeta || "TK";
+    const ta = (currentTerm?.academic_year?.name || currentTerm?.title || "")
+      .replace(/\//g, "-")
+      .trim();
+    const parts = [
+      "Tunas GenQuPa Laporan Perkembangan",
+      student.full_name,
+      cls,
+      ta,
+    ].filter(Boolean);
+    document.title = parts.join(" - ");
+    window.print();
+    setTimeout(() => {
+      document.title = prevTitle;
+    }, 500);
+  };
   const scoreMap = new Map(
     (bundle?.reportScores ?? [])
       .filter((s) => s.indicator_id)
@@ -380,7 +416,7 @@ export default function OfficialReportPrint({
         @media print {
           @page {
             size: ${paperSize === "F4" ? "215mm 330mm" : "A4 portrait"};
-            margin: 12mm;
+            margin: 12mm 12mm 12mm 15mm;
           }
         }
       `}</style>
@@ -452,7 +488,7 @@ export default function OfficialReportPrint({
 
             <Button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePrintPdf}
               disabled={!student}
               className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
             >
@@ -518,12 +554,12 @@ export default function OfficialReportPrint({
       ) : (
         <div
           className={cn(
-            "mx-auto bg-white text-slate-900 border border-teal-900/15 rounded-2xl shadow-sm p-6 sm:p-10 space-y-6 print:border-0 print:shadow-none print:rounded-none print:p-0",
+            "report-scale-125 mx-auto bg-white text-slate-900 border border-teal-900/15 rounded-2xl shadow-sm p-6 sm:p-10 space-y-6 print:border-0 print:shadow-none print:rounded-none print:p-0",
             paperSize === "F4" ? "max-w-[215mm]" : "max-w-[210mm]"
           )}
         >
           {/* KOP RAPOR / OFFICIAL HEADER */}
-          <header className="border-b-2 border-teal-700 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <header className="border-b-2 border-teal-700 pb-4 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div className="p-1.5 rounded-xl border border-teal-200 bg-teal-50/50">
                 <LogoMark className="w-12 h-12" imageClassName="w-12 h-12" />
@@ -533,9 +569,9 @@ export default function OfficialReportPrint({
                   TK/PAUD TUNAS GENQUPA
                 </h1>
                 <p className="text-xs font-semibold text-slate-700">
-                  Laporan Perkembangan Peserta Didik / Student Progress Report
+                  Laporan Perkembangan Peserta Didik / <span className="italic">Student Progress Report</span>
                 </p>
-                <p className="text-[11px] text-slate-500">edu-tunas.genqupa.com</p>
+                <p className="text-[13.75px] text-slate-500">edu-tunas.genqupa.com</p>
               </div>
             </div>
             <div className="text-xs text-slate-700 sm:text-right space-y-0.5">
@@ -545,17 +581,18 @@ export default function OfficialReportPrint({
               <p className="font-semibold">
                 {currentTerm?.title || "Semester"}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[13.75px] text-slate-500">
                 Status: {report?.status === "published" ? "Resmi / Published" : "Draf / Draft"}
               </p>
             </div>
           </header>
 
           {/* BAGIAN I — IDENTITAS, KEHADIRAN & KESEHATAN */}
-          <section className="space-y-4 break-inside-avoid">
+          <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
               <h2 className="text-sm font-bold text-teal-900">
-                Bagian I — Biodata Murid, Kehadiran &amp; Kesehatan / Student Biodata, Attendance &amp; Health
+                Bagian I — Biodata Murid, Kehadiran &amp; Kesehatan /{" "}
+                <span className="italic font-semibold">Student Biodata, Attendance &amp; Health</span>
               </h2>
               <span className="text-xs font-bold text-teal-800">
                 Murid {report?.class?.name || bundle?.enrollmentClass?.name || "TK"} — {student.full_name}
@@ -579,12 +616,66 @@ export default function OfficialReportPrint({
               const otherGuardian = (bundle?.guardians ?? []).find(
                 (g) => g.relation === "other"
               );
-              const fatherName = fatherGuardian?.full_name || str(meta.namaAyah) || "—";
-              const fatherJob = fatherGuardian?.occupation || str(meta.pekerjaanAyah) || "—";
-              const fatherPhone = fatherGuardian?.phone || str(meta.telpAyah) || "—";
-              const motherName = motherGuardian?.full_name || str(meta.namaIbu) || "—";
-              const motherJob = motherGuardian?.occupation || str(meta.pekerjaanIbu) || "—";
-              const motherPhone = motherGuardian?.phone || str(meta.telpIbu) || "—";
+
+              const splitPair = (val?: string | null): [string, string] => {
+                if (!val) return ["", ""];
+                const parts = val.split(/\s*\/\s*/).map((p) => p.trim()).filter(Boolean);
+                if (parts.length >= 2) return [parts[0], parts.slice(1).join(" / ")];
+                return [val.trim(), ""];
+              };
+
+              // Handle combined "Ayah / Ibu" stored in a single guardian row
+              const combinedGuardian =
+                (!fatherGuardian && motherGuardian?.full_name.includes("/"))
+                  ? motherGuardian
+                  : (!motherGuardian && fatherGuardian?.full_name.includes("/"))
+                  ? fatherGuardian
+                  : (!fatherGuardian && !motherGuardian && otherGuardian?.full_name.includes("/"))
+                  ? otherGuardian
+                  : null;
+
+              const [splitFatherName, splitMotherName] = combinedGuardian
+                ? splitPair(combinedGuardian.full_name)
+                : ["", ""];
+              const [splitFatherPhone, splitMotherPhone] = combinedGuardian
+                ? splitPair(combinedGuardian.phone)
+                : ["", ""];
+              const [splitFatherJob, splitMotherJob] = combinedGuardian
+                ? splitPair(combinedGuardian.occupation)
+                : ["", ""];
+
+              const fatherName =
+                str(meta.namaAyah) ||
+                (!combinedGuardian ? fatherGuardian?.full_name : "") ||
+                splitFatherName ||
+                "—";
+              const fatherJob =
+                str(meta.pekerjaanAyah) ||
+                (!combinedGuardian ? fatherGuardian?.occupation : "") ||
+                splitFatherJob ||
+                "—";
+              const fatherPhone =
+                str(meta.telpAyah) ||
+                (!combinedGuardian ? fatherGuardian?.phone : "") ||
+                splitFatherPhone ||
+                "—";
+
+              const motherName =
+                str(meta.namaIbu) ||
+                (!combinedGuardian ? motherGuardian?.full_name : "") ||
+                splitMotherName ||
+                "—";
+              const motherJob =
+                str(meta.pekerjaanIbu) ||
+                (!combinedGuardian ? motherGuardian?.occupation : "") ||
+                splitMotherJob ||
+                "—";
+              const motherPhone =
+                str(meta.telpIbu) ||
+                (!combinedGuardian ? motherGuardian?.phone : "") ||
+                splitMotherPhone ||
+                splitFatherPhone ||
+                "—";
               const formattedBirthDate = student.birth_date
                 ? new Date(student.birth_date).toLocaleDateString("id-ID", {
                     day: "numeric",
@@ -602,9 +693,9 @@ export default function OfficialReportPrint({
               return (
                 <>
                   {/* ADIBA-STYLE BIODATA: LARGE 3:4 PHOTO LEFT + DETAILED PROFILE RIGHT */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                  <div className="grid grid-cols-1 md:grid-cols-12 print:grid-cols-12 gap-4 items-stretch break-inside-avoid">
                     {/* LEFT: LARGE PHOTO CARD */}
-                    <div className="md:col-span-4 border border-slate-200 rounded-2xl p-3.5 bg-[#FAF8F3]/60 flex flex-col justify-between gap-3">
+                    <div className="md:col-span-4 print:col-span-4 border border-slate-200 rounded-2xl p-3.5 bg-[#FAF8F3]/60 flex flex-col justify-between gap-3">
                       <div className="aspect-[3/4] w-full rounded-xl overflow-hidden border border-slate-200 bg-white flex items-center justify-center shadow-sm">
                         {student.photo_url || str(meta.foto) ? (
                           <img
@@ -615,7 +706,7 @@ export default function OfficialReportPrint({
                         ) : (
                           <div className="flex flex-col items-center justify-center p-4 text-center">
                             <StudentAvatar name={student.full_name} size="xl" />
-                            <p className="text-[10px] text-slate-400 mt-2">
+                            <p className="text-[12.5px] text-slate-400 mt-2">
                               Pas Foto 3x4
                             </p>
                           </div>
@@ -623,7 +714,7 @@ export default function OfficialReportPrint({
                       </div>
 
                       <div className="space-y-1.5 border-t border-slate-200/80 pt-2.5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        <p className="text-[12.5px] font-semibold uppercase tracking-wider text-slate-400">
                           Murid {className}
                         </p>
                         <p className="text-sm font-extrabold text-slate-900 uppercase leading-snug">
@@ -643,51 +734,51 @@ export default function OfficialReportPrint({
                     </div>
 
                     {/* RIGHT: PROFIL & DETAIL MURID */}
-                    <div className="md:col-span-8 border border-slate-200 rounded-2xl overflow-hidden bg-white">
+                    <div className="md:col-span-8 print:col-span-8 border border-slate-200 rounded-2xl overflow-hidden bg-white">
                       <div className="px-4 py-2.5 bg-teal-50/70 border-b border-slate-200 flex items-center justify-between">
                         <span className="text-xs font-bold text-teal-900 uppercase tracking-wider">
-                          A. Profil &amp; Detail Murid / Student Profile
+                          A. Profil &amp; Detail Murid / <span className="italic">Student Profile</span>
                         </span>
-                        <span className="text-[11px] font-semibold text-teal-700">
+                        <span className="text-[13.75px] font-semibold text-teal-700">
                           NIS: {student.nis}
                         </span>
                       </div>
                       <table className="w-full text-xs">
                         <tbody className="divide-y divide-slate-100">
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium w-44 uppercase text-[11px]">
-                              Kelas / Nama
+                            <td className="px-4 py-2 text-slate-500 font-medium w-44 uppercase text-[13.75px]">
+                              Nama / <span className="italic">Name</span>
                             </td>
-                            <td className="px-4 py-2 font-bold text-teal-900">
-                              Murid {className} — {student.full_name}
+                            <td className="px-4 py-2 font-bold text-slate-900">
+                              {student.full_name}
                             </td>
                           </tr>
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
-                              Jenis Kelamin / Gender
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
+                              Jenis Kelamin / <span className="italic">Gender</span>
                             </td>
                             <td className="px-4 py-2 font-semibold text-slate-800">
-                              {student.gender}
+                              {formatGenderFull(student.gender)}
                             </td>
                           </tr>
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
-                              Tempat Lahir / Birth Place
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
+                              Tempat Lahir / <span className="italic">Birth Place</span>
                             </td>
                             <td className="px-4 py-2 font-semibold text-slate-800">
                               {student.birth_place || "—"}
                             </td>
                           </tr>
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
-                              Tanggal Lahir / Birth Date
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
+                              Tanggal Lahir / <span className="italic">Birth Date</span>
                             </td>
                             <td className="px-4 py-2 font-semibold text-slate-800">
                               {formattedBirthDate}
                             </td>
                           </tr>
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
                               NIK Anak
                             </td>
                             <td className="px-4 py-2 font-semibold text-slate-800">
@@ -695,7 +786,7 @@ export default function OfficialReportPrint({
                             </td>
                           </tr>
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
                               NIS
                             </td>
                             <td className="px-4 py-2 font-semibold text-slate-800">
@@ -703,7 +794,7 @@ export default function OfficialReportPrint({
                             </td>
                           </tr>
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
                               Kelas / Rombel
                             </td>
                             <td className="px-4 py-2 font-semibold text-teal-800">
@@ -711,7 +802,7 @@ export default function OfficialReportPrint({
                             </td>
                           </tr>
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
                               Status Anak
                             </td>
                             <td className="px-4 py-2 font-semibold text-slate-800">
@@ -719,7 +810,7 @@ export default function OfficialReportPrint({
                             </td>
                           </tr>
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[11px]">
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
                               Anak Ke-
                             </td>
                             <td className="px-4 py-2 font-semibold text-slate-800">
@@ -732,20 +823,20 @@ export default function OfficialReportPrint({
                   </div>
 
                   {/* B. ORANG TUA / WALI & DOMISILI */}
-                  <div className="border border-slate-200 rounded-2xl p-3.5 space-y-3 bg-white">
+                  <div className="border border-slate-200 rounded-2xl p-3.5 space-y-3 bg-white break-inside-avoid">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
                       <p className="text-xs font-bold text-teal-800 uppercase tracking-wider">
-                        B. Orang Tua / Wali &amp; Domisili / Parents &amp; Residence
+                        B. Orang Tua / Wali &amp; Domisili / <span className="italic">Parents &amp; Residence</span>
                       </p>
-                      <span className="text-[10px] text-slate-400 uppercase tracking-wider">
+                      <span className="text-[12.5px] text-slate-400 uppercase tracking-wider">
                         Kontak Resmi Keluarga
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-3 text-xs">
                       <div className="p-3 rounded-xl border border-slate-200/80 bg-[#FAF8F3]/60 space-y-1">
-                        <p className="text-[10px] font-bold uppercase text-teal-700">
-                          Ayah Kandung / Father
+                        <p className="text-[12.5px] font-bold uppercase text-teal-700">
+                          Ayah Kandung / <span className="italic">Father</span>
                         </p>
                         <p className="text-sm font-bold text-slate-900 uppercase">
                           {fatherName}
@@ -758,8 +849,8 @@ export default function OfficialReportPrint({
                       </div>
 
                       <div className="p-3 rounded-xl border border-slate-200/80 bg-[#FAF8F3]/60 space-y-1">
-                        <p className="text-[10px] font-bold uppercase text-teal-700">
-                          Ibu Kandung / Mother
+                        <p className="text-[12.5px] font-bold uppercase text-teal-700">
+                          Ibu Kandung / <span className="italic">Mother</span>
                         </p>
                         <p className="text-sm font-bold text-slate-900 uppercase">
                           {motherName}
@@ -782,8 +873,8 @@ export default function OfficialReportPrint({
                     )}
 
                     <div className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 text-xs">
-                      <p className="text-[10px] font-bold uppercase text-slate-500 mb-0.5">
-                        Alamat Domisili Lengkap / Full Address
+                      <p className="text-[12.5px] font-bold uppercase text-slate-500 mb-0.5">
+                        Alamat Domisili Lengkap / <span className="italic">Full Address</span>
                       </p>
                       <p className="font-medium text-slate-800">
                         {student.address || str(meta.alamat) || "—"}
@@ -794,100 +885,131 @@ export default function OfficialReportPrint({
               );
             })()}
 
-            {/* C. Rekap Kehadiran + Pie Chart & D. Grooming */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* C. Rekap Kehadiran (Kiri) + Pie Chart Berwarna (Kanan) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 break-inside-avoid">
               <div className="border border-slate-200 rounded-xl p-3.5 space-y-2">
                 <p className="text-xs font-bold text-teal-800 border-b border-slate-100 pb-1">
-                  C. Rekap Kehadiran / Attendance Summary
+                  C. Rekap Kehadiran / <span className="italic">Attendance Summary</span>
                 </p>
-                <div className="flex items-center gap-3">
-                  <table className="text-xs flex-1 border-collapse">
-                    <tbody>
-                      <tr className="border-b border-slate-100">
-                        <td className="py-1">Hadir / Present</td>
-                        <td className="py-1 text-right font-bold text-teal-700">
-                          {report?.attendance_present ?? 0} hari
-                        </td>
-                      </tr>
-                      <tr className="border-b border-slate-100">
-                        <td className="py-1">Sakit / Sick</td>
-                        <td className="py-1 text-right font-semibold">
-                          {report?.attendance_sick ?? 0} hari
-                        </td>
-                      </tr>
-                      <tr className="border-b border-slate-100">
-                        <td className="py-1">Izin / Permission</td>
-                        <td className="py-1 text-right font-semibold">
-                          {report?.attendance_excused ?? 0} hari
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-1">Alpa / Absent</td>
-                        <td className="py-1 text-right font-semibold">
-                          {report?.attendance_absent ?? 0} hari
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                  {attendancePieData.length > 0 && (
-                    <div className="w-24 h-24 shrink-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={attendancePieData}
-                            dataKey="value"
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={18}
-                            outerRadius={36}
-                            isAnimationActive={false}
-                          >
-                            {attendancePieData.map((entry, idx) => (
+                <table className="text-xs w-full border-collapse">
+                  <tbody>
+                    <tr className="border-b border-slate-100">
+                      <td className="py-1.5">Hadir / <span className="italic">Present</span></td>
+                      <td className="py-1.5 text-right font-bold text-teal-700">
+                        {report?.attendance_present ?? 0} hari
+                      </td>
+                    </tr>
+                    <tr className="border-b border-slate-100">
+                      <td className="py-1.5">Sakit / <span className="italic">Sick</span></td>
+                      <td className="py-1.5 text-right font-semibold">
+                        {report?.attendance_sick ?? 0} hari
+                      </td>
+                    </tr>
+                    <tr className="border-b border-slate-100">
+                      <td className="py-1.5">Izin / <span className="italic">Permission</span></td>
+                      <td className="py-1.5 text-right font-semibold">
+                        {report?.attendance_excused ?? 0} hari
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5">Alpa / <span className="italic">Absent</span></td>
+                      <td className="py-1.5 text-right font-semibold">
+                        {report?.attendance_absent ?? 0} hari
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="border border-slate-200 rounded-xl p-3.5 space-y-2 flex flex-col justify-between">
+                <p className="text-xs font-bold text-teal-800 border-b border-slate-100 pb-1">
+                  Grafik Kehadiran / <span className="italic">Attendance Chart</span>
+                </p>
+                <div className="flex items-center justify-center gap-4 flex-1 py-1">
+                  <div className="w-32 h-32 shrink-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={
+                            attendancePieData.length > 0
+                              ? attendancePieData
+                              : [{ name: "Kosong", value: 1 }]
+                          }
+                          dataKey="value"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={24}
+                          outerRadius={50}
+                          paddingAngle={attendancePieData.length > 1 ? 3 : 0}
+                          isAnimationActive={false}
+                        >
+                          {attendancePieData.length > 0 ? (
+                            attendancePieData.map((entry, idx) => (
                               <Cell
                                 key={entry.name}
                                 fill={ATTENDANCE_COLORS[idx % ATTENDANCE_COLORS.length]}
                               />
-                            ))}
-                          </Pie>
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                  )}
-                </div>
-              </div>
+                            ))
+                          ) : (
+                            <Cell fill="#E2E8F0" />
+                          )}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
 
-              <div className="border border-slate-200 rounded-xl p-3.5 space-y-2">
-                <p className="text-xs font-bold text-teal-800 border-b border-slate-100 pb-1">
-                  D. Kerapihan &amp; Kebersihan Diri / Grooming &amp; Hygiene
-                </p>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {(
-                    [
-                      { key: "hair", label: "Rambut / Hair" },
-                      { key: "ears", label: "Telinga / Ears" },
-                      { key: "nails", label: "Kuku / Nails" },
-                      { key: "teeth", label: "Gigi / Teeth" },
-                    ] as const
-                  ).map((item) => {
-                    const st = grooming?.[item.key];
-                    const meta = st ? GROOMING_STATUS_META[st] : null;
-                    return (
-                      <div key={item.key} className="p-2 rounded-lg bg-slate-50 border border-slate-100">
-                        <p className="text-[10px] text-slate-500">{item.label}</p>
-                        <p className="font-semibold text-slate-800">
-                          {meta ? `${meta.id} / ${meta.en}` : "—"}
-                        </p>
+                  <div className="space-y-1.5 text-[12.5px]">
+                    {[
+                      { label: "Hadir", color: ATTENDANCE_COLORS[0] },
+                      { label: "Sakit", color: ATTENDANCE_COLORS[1] },
+                      { label: "Izin", color: ATTENDANCE_COLORS[2] },
+                      { label: "Alpa", color: ATTENDANCE_COLORS[3] },
+                    ].map((item) => (
+                      <div key={item.label} className="flex items-center gap-2">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span className="text-slate-700 font-medium">{item.label}</span>
                       </div>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
 
+            {/* D. Kerapihan & Kebersihan Diri (Full Width Memanjang ke Kanan) */}
+            <div className="border border-slate-200 rounded-xl p-3.5 space-y-2 break-inside-avoid">
+              <p className="text-xs font-bold text-teal-800 border-b border-slate-100 pb-1">
+                D. Kerapihan &amp; Kebersihan Diri / <span className="italic">Grooming &amp; Hygiene</span>
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2.5 text-xs">
+                {(
+                  [
+                    { key: "hair", label: "Rambut / Hair" },
+                    { key: "ears", label: "Telinga / Ears" },
+                    { key: "nails", label: "Kuku / Nails" },
+                    { key: "teeth", label: "Gigi / Teeth" },
+                  ] as const
+                ).map((item) => {
+                  const st = grooming?.[item.key];
+                  const meta = st ? GROOMING_STATUS_META[st] : null;
+                  return (
+                    <div key={item.key} className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                      <p className="text-[12.5px] text-slate-500">{item.label}</p>
+                      <p className="font-semibold text-slate-800">
+                        {meta ? `${meta.id} / ${meta.en}` : "—"}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* E. Antropometri & F. Catatan Kesehatan */}
-            <div className="border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <div className="border border-slate-200 rounded-xl p-3.5 space-y-2 break-inside-avoid">
               <p className="text-xs font-bold text-teal-800">
-                E. Antropometri &amp; Pertumbuhan / Anthropometry &amp; Growth
+                E. Antropometri &amp; Pertumbuhan / <span className="italic">Anthropometry &amp; Growth</span>
               </p>
               <table className="w-full text-xs border-collapse border border-slate-300">
                 <thead>
@@ -938,22 +1060,23 @@ export default function OfficialReportPrint({
           </section>
 
           {/* BAGIAN II — CEKLIS PEMBIASAAN */}
-          <section className="space-y-3 break-before-page break-inside-avoid">
+          <section className="space-y-3 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian II — Ceklis Pembiasaan &amp; Pengembangan / Habituation &amp; Development Checklist
+              Bagian II — Ceklis Pembiasaan &amp; Pengembangan /{" "}
+              <span className="italic font-semibold">Habituation &amp; Development Checklist</span>
             </h2>
 
-            <table className="w-full text-xs border-collapse border border-slate-300">
+            <table className="w-full table-fixed text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
-                  <th className="border border-slate-300 px-2 py-1.5 w-10">No</th>
-                  <th className="border border-slate-300 px-2 py-1.5 text-left">
-                    Indikator / Indicator (ID / EN)
+                  <th className="border border-slate-300 px-1.5 py-1.5 w-8">No</th>
+                  <th className="border border-slate-300 px-2 py-1.5 text-left w-[42%]">
+                    Indikator / <span className="italic">Indicator</span> (ID / EN)
                   </th>
-                  <th className="border border-slate-300 px-2 py-1.5 w-12">BB</th>
-                  <th className="border border-slate-300 px-2 py-1.5 w-12">MB</th>
-                  <th className="border border-slate-300 px-2 py-1.5 w-12">BSH</th>
-                  <th className="border border-slate-300 px-2 py-1.5 w-12">BSB</th>
+                  <th className="border border-slate-300 px-1 py-1.5 w-8 text-center">BB</th>
+                  <th className="border border-slate-300 px-1 py-1.5 w-8 text-center">MB</th>
+                  <th className="border border-slate-300 px-1 py-1.5 w-8 text-center">BSH</th>
+                  <th className="border border-slate-300 px-1 py-1.5 w-8 text-center">BSB</th>
                   <th className="border border-slate-300 px-2 py-1.5 text-left">Catatan</th>
                 </tr>
               </thead>
@@ -963,16 +1086,16 @@ export default function OfficialReportPrint({
                   const sc = item?.score as AssessmentScale | undefined;
                   return (
                     <tr key={ind.id}>
-                      <td className="border border-slate-300 px-2 py-1.5 text-center">{idx + 1}</td>
+                      <td className="border border-slate-300 px-1.5 py-1.5 text-center">{idx + 1}</td>
                       <td className="border border-slate-300 px-2 py-1.5">
-                        <div className="font-semibold text-slate-900">{ind.title_id}</div>
-                        <div className="text-[11px] text-teal-700">{ind.title_en}</div>
+                        <div className="font-semibold text-slate-900">{formatSalawat(ind.title_id)}</div>
+                        <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
                       </td>
-                      <CheckCell checked={sc === "BB"} />
-                      <CheckCell checked={sc === "MB"} />
-                      <CheckCell checked={sc === "BSH"} />
-                      <CheckCell checked={sc === "BSB"} />
-                      <td className="border border-slate-300 px-2 py-1.5 text-slate-600">
+                      <CheckCell compact checked={sc === "BB"} />
+                      <CheckCell compact checked={sc === "MB"} />
+                      <CheckCell compact checked={sc === "BSH"} />
+                      <CheckCell compact checked={sc === "BSB"} />
+                      <td className="border border-slate-300 px-2 py-1.5 text-slate-600 break-words">
                         {item?.note || "—"}
                       </td>
                     </tr>
@@ -988,7 +1111,7 @@ export default function OfficialReportPrint({
               <p className="text-slate-700">
                 {bundle?.checklistSession?.follow_up_notes || "—"}
               </p>
-              <p className="text-[10px] text-slate-500 pt-1 border-t border-slate-200">
+              <p className="text-[12.5px] text-slate-500 pt-1 border-t border-slate-200">
                 Keterangan / Legend:{" "}
                 {(["BB", "MB", "BSH", "BSB"] as AssessmentScale[])
                   .map(
@@ -1003,7 +1126,8 @@ export default function OfficialReportPrint({
           {/* BAGIAN III — PENCAPAIAN PEMBELAJARAN KEISLAMAN */}
           <section className="space-y-3 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian III — Pencapaian Pembelajaran Keislaman / Islamic Learning Achievements
+              Bagian III — Pencapaian Pembelajaran Keislaman /{" "}
+              <span className="italic font-semibold">Islamic Learning Achievements</span>
             </h2>
 
             <table className="w-full text-xs border-collapse border border-slate-300">
@@ -1044,8 +1168,8 @@ export default function OfficialReportPrint({
                         return (
                           <tr key={ind.id}>
                             <td className="border border-slate-300 px-2 py-1.5">
-                              <div className="font-medium text-slate-900">{ind.title_id}</div>
-                              <div className="text-[11px] text-teal-700">{ind.title_en}</div>
+                              <div className="font-medium text-slate-900">{formatSalawat(ind.title_id)}</div>
+                              <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
                             </td>
                             <CheckCell checked={sc === "listening"} />
                             <CheckCell checked={sc === "imitating"} />
@@ -1071,9 +1195,9 @@ export default function OfficialReportPrint({
           </section>
 
           {/* BAGIAN IV — PRAKTIK LIFE SKILL */}
-          <section className="space-y-3 break-inside-avoid">
+          <section className="space-y-3 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian IV — Praktik Life Skill / Practical Life Skills
+              Bagian IV — Praktik Life Skill / <span className="italic font-semibold">Practical Life Skills</span>
             </h2>
 
             <table className="w-full text-xs border-collapse border border-slate-300">
@@ -1111,8 +1235,8 @@ export default function OfficialReportPrint({
                         return (
                           <tr key={ind.id}>
                             <td className="border border-slate-300 px-2 py-1.5">
-                              <div className="font-medium text-slate-900">{ind.title_id}</div>
-                              <div className="text-[11px] text-teal-700">{ind.title_en}</div>
+                              <div className="font-medium text-slate-900">{formatSalawat(ind.title_id)}</div>
+                              <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
                             </td>
                             <CheckCell checked={sc === "needs_guidance"} />
                             <CheckCell checked={sc === "willing_to_try"} />
@@ -1128,9 +1252,10 @@ export default function OfficialReportPrint({
           </section>
 
           {/* BAGIAN V — PERKEMBANGAN HOLISTIK & KECERDASAN MAJEMUK */}
-          <section className="space-y-3 break-before-page break-inside-avoid">
+          <section className="space-y-3 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian V — Perkembangan Holistik &amp; Kecerdasan Majemuk / Holistic &amp; Multiple Intelligences
+              Bagian V — Perkembangan Holistik &amp; Kecerdasan Majemuk /{" "}
+              <span className="italic font-semibold">Holistic &amp; Multiple Intelligences</span>
             </h2>
 
             <table className="w-full text-xs border-collapse border border-slate-300">
@@ -1168,8 +1293,8 @@ export default function OfficialReportPrint({
                         return (
                           <tr key={ind.id}>
                             <td className="border border-slate-300 px-2 py-1.5">
-                              <div className="font-medium text-slate-900">{ind.title_id}</div>
-                              <div className="text-[11px] text-teal-700">{ind.title_en}</div>
+                              <div className="font-medium text-slate-900">{formatSalawat(ind.title_id)}</div>
+                              <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
                             </td>
                             <CheckCell checked={sc === "needs_guidance"} />
                             <CheckCell checked={sc === "willing_to_try"} />
@@ -1184,7 +1309,7 @@ export default function OfficialReportPrint({
             </table>
 
             {miScores && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border border-slate-200 rounded-xl p-4 items-center">
+              <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 border border-slate-200 rounded-xl p-4 items-center break-inside-avoid">
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
@@ -1226,30 +1351,37 @@ export default function OfficialReportPrint({
           </section>
 
           {/* BAGIAN VI — REFLEKSI & PENGESAHAN */}
-          <section className="space-y-4 break-inside-avoid">
+          <section className="space-y-4 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian VI — Refleksi &amp; Pengesahan / Reflection &amp; Official Sign-Off
+              Bagian VI — Refleksi &amp; Pengesahan /{" "}
+              <span className="italic font-semibold">Reflection &amp; Official Sign-Off</span>
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-1.5">
+            <div className="space-y-3 text-xs">
+              <div className="w-full p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-1.5 min-h-[6.4cm] flex flex-col">
                 <p className="font-bold text-amber-900">
-                  Doa dan Harapan Guru / Teacher&apos;s Prayers &amp; Hopes
+                  Doa dan Harapan Guru / <span className="italic">Teacher&apos;s Prayers &amp; Hopes</span>
                 </p>
-                <p className="text-slate-700 leading-relaxed whitespace-pre-line">
-                  {report?.teacher_prayers || "—"}
-                </p>
+                {report?.teacher_prayers ? (
+                  <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+                    {formatSalawat(report.teacher_prayers)}
+                  </p>
+                ) : null}
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5">
-                <p className="font-bold text-slate-800">
-                  Tanggapan Orang Tua / Parents&apos; Feedback
-                </p>
-                <p className="text-slate-700 leading-relaxed">
-                  {report?.parent_feedback || "Belum ada tanggapan / No feedback yet."}
-                </p>
+              <div className="w-full p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5 min-h-[4cm] flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <p className="font-bold text-slate-800">
+                    Tanggapan Orang Tua / <span className="italic">Parents&apos; Feedback</span>
+                  </p>
+                  {report?.parent_feedback ? (
+                    <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+                      {report.parent_feedback}
+                    </p>
+                  ) : null}
+                </div>
                 {report?.parent_signed_at && (
-                  <p className="text-[10px] text-teal-700 pt-1">
+                  <p className="text-[12.5px] text-teal-700 pt-2">
                     Disahkan Orang Tua pada{" "}
                     {new Date(report.parent_signed_at).toLocaleDateString("id-ID")}
                   </p>
@@ -1262,7 +1394,7 @@ export default function OfficialReportPrint({
                 <p className="text-xs font-bold text-teal-900">
                   Dokumentasi Portofolio / Portfolio Documentation
                 </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 print:grid-cols-3 gap-3">
                   {(bundle?.portfolios ?? []).map((p) => (
                     <div key={p.id} className="border border-slate-200 rounded-xl overflow-hidden">
                       <div className="aspect-video bg-slate-100">
@@ -1274,7 +1406,7 @@ export default function OfficialReportPrint({
                           />
                         )}
                       </div>
-                      <p className="p-2 text-[11px] font-medium text-slate-700 truncate">
+                      <p className="p-2 text-[13.75px] font-medium text-slate-700 truncate">
                         {p.title || "Kegiatan"}
                       </p>
                     </div>
@@ -1283,36 +1415,38 @@ export default function OfficialReportPrint({
               </div>
             )}
 
-            {/* Official Signature Block */}
+            {/* Official Signature Block: Left = Kepala Sekolah, Center = Orang Tua, Right = Wali Kelas */}
             <div className="grid grid-cols-3 gap-4 pt-6 text-center text-xs">
-              <div className="space-y-14">
+              <div className="space-y-28">
                 <p className="font-semibold text-slate-700">
                   Mengetahui,
                   <br />
                   Kepala TK/PAUD Tunas GenQuPa
                 </p>
                 <div className="border-t border-slate-400 mx-4 pt-1 font-bold text-slate-900">
-                  ( Kepala Sekolah )
+                  {bundle?.principalName || "( Kepala Sekolah )"}
                 </div>
               </div>
-              <div className="space-y-14">
-                <p className="font-semibold text-slate-700">
-                  Wali Kelas /
-                  <br />
-                  Homeroom Teacher
-                </p>
-                <div className="border-t border-slate-400 mx-4 pt-1 font-bold text-slate-900">
-                  {report?.class?.homeroom_teacher || "( Wali Kelas )"}
-                </div>
-              </div>
-              <div className="space-y-14">
+              <div className="space-y-28">
                 <p className="font-semibold text-slate-700">
                   Orang Tua / Wali /
                   <br />
-                  Parent / Guardian
+                  <span className="italic">Parent / Guardian</span>
                 </p>
                 <div className="border-t border-slate-400 mx-4 pt-1 font-bold text-slate-900">
                   {bundle?.guardians?.[0]?.full_name || "( Orang Tua )"}
+                </div>
+              </div>
+              <div className="space-y-28">
+                <p className="font-semibold text-slate-700">
+                  Wali Kelas /
+                  <br />
+                  <span className="italic">Homeroom Teacher</span>
+                </p>
+                <div className="border-t border-slate-400 mx-4 pt-1 font-bold text-slate-900">
+                  {report?.class?.homeroom_teacher ||
+                    bundle?.enrollmentClass?.homeroom_teacher ||
+                    "( Wali Kelas )"}
                 </div>
               </div>
             </div>

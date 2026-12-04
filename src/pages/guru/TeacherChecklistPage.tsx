@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { cn, formatSalawat } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -368,9 +368,9 @@ export default function TeacherChecklistPage() {
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900">
-                        {idx + 1}. {ind.title_id}
+                        {idx + 1}. {formatSalawat(ind.title_id)}
                       </p>
-                      <p className="text-xs text-teal-700 font-medium">{ind.title_en}</p>
+                      <p className="text-xs text-teal-700 font-medium">{formatSalawat(ind.title_en)}</p>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">

@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { cn, formatGenderFull, formatSalawat } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import { Badge } from "@/components/ui/badge";
@@ -629,7 +629,7 @@ export default function TeacherReportFormPage() {
                 <div>
                   <p className="font-bold text-slate-900">{selectedStudent.full_name}</p>
                   <p className="text-xs text-slate-500">
-                    NIS: {selectedStudent.nis} • {selectedStudent.gender} •{" "}
+                    NIS: {selectedStudent.nis} • {formatGenderFull(selectedStudent.gender)} •{" "}
                     {selectedStudent.birth_place || "—"},{" "}
                     {selectedStudent.birth_date || "—"}
                   </p>
@@ -914,10 +914,10 @@ export default function TeacherReportFormPage() {
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                               <div>
                                 <p className="text-sm font-semibold text-slate-900">
-                                  {ind.title_id}
+                                  {formatSalawat(ind.title_id)}
                                 </p>
                                 <p className="text-xs text-teal-700 font-medium">
-                                  {ind.title_en}
+                                  {formatSalawat(ind.title_en)}
                                 </p>
                               </div>
                               <div className="flex flex-wrap gap-1.5 shrink-0">

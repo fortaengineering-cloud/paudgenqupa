@@ -154,6 +154,26 @@
   .geometric-watermark {
     background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230d9488' stroke-opacity='0.06' stroke-width='1'%3E%3Cpolygon points='40,6 74,40 40,74 6,40'/%3E%3Crect x='16' y='16' width='48' height='48'/%3E%3C/g%3E%3C/svg%3E");
   }
+
+  .report-scale-125 {
+    font-size: 1.25em;
+  }
+  .report-scale-125 .text-xs {
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+  }
+  .report-scale-125 .text-sm {
+    font-size: 1.09375rem;
+    line-height: 1.5rem;
+  }
+  .report-scale-125 .text-base {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+  .report-scale-125 .text-lg {
+    font-size: 1.40625rem;
+    line-height: 1.875rem;
+  }
 }
 
 @media print {
@@ -180,5 +200,12 @@
   .break-before-page {
     break-before: page;
     page-break-before: always;
+  }
+  thead {
+    display: table-row-group !important;
+  }
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

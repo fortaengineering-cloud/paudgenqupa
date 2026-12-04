@@ -8,6 +8,8 @@ import {
   ClipboardCheck,
   FileCheck2,
   GraduationCap,
+  Loader2,
+  Save,
   School,
   UserCheck,
   Users,
@@ -22,11 +24,14 @@ import {
   YAxis,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { AcademicYear, ReportTerm } from "@/types/database";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { AcademicYear, ReportTerm, SchoolClass } from "@/types/database";
 
 interface DashboardStats {
   activeStudents: number;
@@ -40,9 +45,14 @@ interface DashboardStats {
 }
 
 export default function AdminDashboardPage() {
+  const { toast } = useToast();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState<{ message: string; code?: string } | null>(null);
+  const [principalName, setPrincipalName] = useState("");
+  const [classesList, setClassesList] = useState<SchoolClass[]>([]);
+  const [homeroomMap, setHomeroomMap] = useState<Record<string, string>>({});
+  const [savingSignatories, setSavingSignatories] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -58,9 +68,10 @@ export default function AdminDashboardPage() {
           activeYearRes,
           activeTermRes,
           enrollmentsRes,
+          principalRes,
         ] = await Promise.all([
           supabase.from("students").select("id, status").eq("status", "active"),
-          supabase.from("classes").select("id, name, level"),
+          supabase.from("classes").select("*").order("name", { ascending: true }),
           supabase.from("user_roles").select("id").eq("role", "teacher"),
           supabase.from("student_reports").select("id, status"),
           supabase.from("academic_years").select("*").eq("is_active", true).maybeSingle(),
@@ -71,6 +82,11 @@ export default function AdminDashboardPage() {
             .limit(1)
             .maybeSingle(),
           supabase.from("enrollments").select("class_id").eq("status", "active"),
+          supabase
+            .from("site_content")
+            .select("content")
+            .eq("key", "principal_name")
+            .maybeSingle(),
         ]);
 
         const firstError =
@@ -107,6 +123,14 @@ export default function AdminDashboardPage() {
         const draftReports = reports.filter((r) => r.status === "draft").length;
 
         if (active) {
+          const typedClasses = classes as SchoolClass[];
+          setClassesList(typedClasses);
+          const hrMap: Record<string, string> = {};
+          for (const c of typedClasses) {
+            hrMap[c.id] = c.homeroom_teacher ?? "";
+          }
+          setHomeroomMap(hrMap);
+          setPrincipalName(principalRes.data?.content ?? "");
           setStats({
             activeStudents: studentsRes.data?.length ?? 0,
             totalClasses: classes.length,
@@ -135,6 +159,47 @@ export default function AdminDashboardPage() {
       active = false;
     };
   }, []);
+
+  const handleSaveSignatories = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSignatories(true);
+    try {
+      const { error: pErr } = await supabase.from("site_content").upsert(
+        {
+          key: "principal_name",
+          title: "Nama Kepala Sekolah TK/PAUD Tunas GenQuPa",
+          content: principalName.trim(),
+        },
+        { onConflict: "key" }
+      );
+      if (pErr) throw pErr;
+
+      for (const cls of classesList) {
+        const nextVal = (homeroomMap[cls.id] ?? "").trim() || null;
+        if (nextVal !== (cls.homeroom_teacher ?? null)) {
+          const { error: cErr } = await supabase
+            .from("classes")
+            .update({ homeroom_teacher: nextVal })
+            .eq("id", cls.id);
+          if (cErr) throw cErr;
+        }
+      }
+
+      toast({
+        title: "Tersimpan / Saved",
+        description: "Nama Kepala Sekolah dan Wali Kelas berhasil diperbarui.",
+      });
+    } catch (err: unknown) {
+      console.error("[AdminDashboard] Save signatories error:", err);
+      toast({
+        title: "Gagal menyimpan / Save failed",
+        description: err instanceof Error ? err.message : "Error",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingSignatories(false);
+    }
+  };
 
   const statCards = [
     {
@@ -347,6 +412,63 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Report Signatories: Kepala Sekolah & Wali Kelas */}
+      <Card className="montessori-card">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-bold text-slate-800">
+            Pengaturan Pejabat Pengesahan Rapor / <span className="italic">Report Signatories</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSaveSignatories} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">
+                  Nama Kepala Sekolah / <span className="italic">Principal Name</span>
+                </Label>
+                <Input
+                  value={principalName}
+                  onChange={(e) => setPrincipalName(e.target.value)}
+                  placeholder="cth: Ustadzah Aisyah, S.Pd"
+                  className="rounded-xl bg-white"
+                />
+              </div>
+
+              {classesList.map((cls) => (
+                <div key={cls.id} className="space-y-1.5">
+                  <Label className="text-xs font-semibold">
+                    Wali Kelas {cls.name} / <span className="italic">Homeroom Teacher</span>
+                  </Label>
+                  <Input
+                    value={homeroomMap[cls.id] ?? ""}
+                    onChange={(e) =>
+                      setHomeroomMap((prev) => ({ ...prev, [cls.id]: e.target.value }))
+                    }
+                    placeholder={`Nama Wali Kelas ${cls.name}`}
+                    className="rounded-xl bg-white"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                disabled={savingSignatories}
+                className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
+              >
+                {savingSignatories ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
+                Simpan Pejabat Rapor / <span className="italic ml-1">Save</span>
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }

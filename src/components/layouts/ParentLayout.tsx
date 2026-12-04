@@ -43,7 +43,7 @@ export default function ParentLayout() {
                 TK/PAUD Tunas GenQuPa
               </p>
               <p className="text-[11px] text-teal-700 truncate">
-                Portal Orang Tua / Parent Portal
+                Portal Orang Tua / <span className="italic">Parent Portal</span>
               </p>
             </div>
           </Link>
@@ -67,7 +67,7 @@ export default function ParentLayout() {
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span>
-                    {item.labelId} / {item.labelEn}
+                    {item.labelId} / <span className="italic">{item.labelEn}</span>
                   </span>
                 </NavLink>
               );
@@ -107,7 +107,7 @@ export default function ParentLayout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-5 sm:py-7">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-5 sm:py-7 print:max-w-none print:p-0">
         <Outlet />
       </main>
 
