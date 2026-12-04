@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  BookOpen,
   Camera,
   CheckCircle2,
   ClipboardCheck,
@@ -125,7 +126,7 @@ export default function TeacherDashboardPage() {
       </div>
 
       {/* Quick Action Buttons */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Link to="/guru/ceklis-asesmen" className="group">
           <Card className="montessori-card hover:border-teal-400 transition-all h-full">
             <CardContent className="p-5 flex items-center justify-between gap-3">
@@ -170,6 +171,23 @@ export default function TeacherDashboardPage() {
                 <div>
                   <p className="font-bold text-slate-900 text-sm">Unggah Portofolio</p>
                   <p className="text-xs text-slate-500">Student Photo Portfolio</p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link to="/guru/rapor-preview" className="group">
+          <Card className="montessori-card hover:border-teal-400 transition-all h-full">
+            <CardContent className="p-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
+                  <BookOpen className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-slate-900 text-sm">Pratinjau Rapor</p>
+                  <p className="text-xs text-slate-500 italic">Official Report Preview</p>
                 </div>
               </div>
               <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />

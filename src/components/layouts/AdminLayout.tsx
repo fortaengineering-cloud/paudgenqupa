@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   BookOpenCheck,
   CalendarRange,
   Camera,
@@ -78,6 +79,12 @@ const adminGroups: SidebarNavGroup[] = [
         labelId: "Portofolio Foto",
         labelEn: "Photo Portfolio",
         icon: Camera,
+      },
+      {
+        to: "/guru/rapor-preview",
+        labelId: "Pratinjau Rapor",
+        labelEn: "Report Preview",
+        icon: BookOpen,
       },
     ],
   },

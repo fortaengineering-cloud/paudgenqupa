@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Camera,
   ClipboardCheck,
   FileSpreadsheet,
@@ -40,6 +41,12 @@ const teacherGroups: SidebarNavGroup[] = [
         labelId: "Portofolio Foto",
         labelEn: "Photo Portfolio",
         icon: Camera,
+      },
+      {
+        to: "/guru/rapor-preview",
+        labelId: "Pratinjau Rapor",
+        labelEn: "Report Preview",
+        icon: BookOpen,
       },
     ],
   },
