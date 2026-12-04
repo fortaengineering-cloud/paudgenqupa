@@ -20,7 +20,8 @@ import { Label } from "@/components/ui/label";
 import LogoMark from "@/components/LogoMark";
 
 export default function AdminPage() {
-  const { user, isAdminUser, loading } = useAuth();
+  const { user, isAdminUser, hasRole, loading } = useAuth();
+  const canAccessPpdb = isAdminUser || hasRole("admin_ppdb");
   const navigate = useNavigate();
   const [theme, setTheme] = useState(() => localStorage.getItem("app-theme") || "theme-teal");
 
@@ -36,10 +37,10 @@ export default function AdminPage() {
       navigate("/admin/login");
       return;
     }
-    if (!isAdminUser) {
+    if (!canAccessPpdb) {
       navigate("/");
     }
-  }, [user, isAdminUser, loading, navigate]);
+  }, [user, canAccessPpdb, loading, navigate]);
 
   const handleLogout = async () => {
     await logout();
@@ -49,7 +50,7 @@ export default function AdminPage() {
   const [pendingPaymentsCount, setPendingPaymentsCount] = useState(0);
 
   useEffect(() => {
-    if (isAdminUser) {
+    if (canAccessPpdb) {
       fetchPendingPaymentsCount();
       
       const channel = supabase
@@ -65,7 +66,7 @@ export default function AdminPage() {
         supabase.removeChannel(channel);
       };
     }
-  }, [isAdminUser]);
+  }, [canAccessPpdb]);
 
   const fetchPendingPaymentsCount = async () => {
     try {
@@ -82,7 +83,7 @@ export default function AdminPage() {
     }
   };
 
-  if (loading || !user || !isAdminUser) {
+  if (loading || !user || !canAccessPpdb) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />

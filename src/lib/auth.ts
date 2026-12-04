@@ -62,7 +62,7 @@ export function getDefaultRouteForRole(role: AppRole | null): string {
     case "parent":
       return "/orang-tua/beranda";
     case "admin_ppdb":
-      return "/akses-ppdb";
+      return "/ppdb-admin";
     default:
       return "/login";
   }

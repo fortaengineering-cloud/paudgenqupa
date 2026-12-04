@@ -36,9 +36,9 @@ export function PpdbAccessNotice() {
           </p>
           <div className="flex flex-col gap-2 pt-2">
             <Button asChild className="w-full rounded-xl bg-teal-600 hover:bg-teal-700 text-white">
-              <Link to="/daftar-ppdb">
+              <Link to="/ppdb-admin">
                 <ExternalLink className="h-4 w-4 mr-2" />
-                Ke Portal PPDB / Go to PPDB Portal
+                Ke Admin PPDB / Go to PPDB Admin
               </Link>
             </Button>
             <Button
@@ -112,7 +112,7 @@ export default function ProtectedRoute({
     );
   }
 
-  if (primaryRole === "admin_ppdb") {
+  if (primaryRole === "admin_ppdb" && !hasRole(allowedRoles)) {
     return <PpdbAccessNotice />;
   }
 

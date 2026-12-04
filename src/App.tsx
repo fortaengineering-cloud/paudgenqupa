@@ -13,6 +13,7 @@ import Index from "./pages/Index";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import PPDBForm from "./pages/PPDBForm";
+import AdminPage from "./pages/AdminPage";
 import NotFound from "./pages/NotFound";
 
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
@@ -52,6 +53,11 @@ const App = () => (
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/daftar-ppdb" element={<PPDBForm />} />
             <Route path="/akses-ppdb" element={<PpdbAccessNotice />} />
+
+            {/* PPDB Admin Workspace (/ppdb-admin) */}
+            <Route element={<ProtectedRoute allowedRoles={["admin_ppdb", "admin"]} />}>
+              <Route path="/ppdb-admin" element={<AdminPage />} />
+            </Route>
 
             {/* Admin Workspace (/admin/*) */}
             <Route element={<ProtectedRoute allowedRoles={["admin", "admin_tk"]} />}>
