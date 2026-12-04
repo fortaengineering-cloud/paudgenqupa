@@ -341,18 +341,24 @@ export default function OfficialReportPrint({
     const meta = (student.metadata ?? {}) as Record<string, unknown>;
     const kelasMeta =
       typeof meta.kelasTujuan === "string" ? meta.kelasTujuan.trim() : "";
-    const cls =
+    const rawCls =
       report?.class?.name || bundle?.enrollmentClass?.name || kelasMeta || "TK";
-    const ta = (currentTerm?.academic_year?.name || currentTerm?.title || "")
-      .replace(/\//g, "-")
+    const shortCls = rawCls
+      .replace(/\s*Kelas\s*/i, "-")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
       .trim();
-    const parts = [
-      "Tunas GenQuPa Laporan Perkembangan",
-      student.full_name,
-      cls,
-      ta,
-    ].filter(Boolean);
-    document.title = parts.join(" - ");
+
+    const rawYear = currentTerm?.academic_year?.name || currentTerm?.title || "";
+    const yearMatches = rawYear.match(/\d{4}/g);
+    const shortYear =
+      yearMatches && yearMatches.length >= 2
+        ? `${yearMatches[0].slice(-2)}${yearMatches[1].slice(-2)}`
+        : yearMatches && yearMatches.length === 1
+        ? yearMatches[0].slice(-2)
+        : "";
+
+    document.title = `Lap ${student.full_name} ${shortCls} TunasGenQuPa${shortYear}`.trim();
     window.print();
     setTimeout(() => {
       document.title = prevTitle;
