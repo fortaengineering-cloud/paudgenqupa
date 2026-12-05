@@ -75,49 +75,35 @@ export type Database = {
       }
       assessment_indicators: {
         Row: {
-          age_group: string | null
           category: string
-          code: string | null
-          created_at: string
-          description_en: string | null
-          description_id: string | null
           id: string
-          is_active: boolean
-          sort_order: number
-          sub_category: string | null
+          is_active: boolean | null
+          scale_type: string | null
+          sort_order: number | null
+          sub_category: string
           title_en: string
           title_id: string
-          updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          age_group?: string | null
           category: string
-          code?: string | null
-          created_at?: string
-          description_en?: string | null
-          description_id?: string | null
           id?: string
-          is_active?: boolean
-          sort_order?: number
-          sub_category?: string | null
+          is_active?: boolean | null
+          scale_type?: string | null
+          sort_order?: number | null
+          sub_category: string
           title_en: string
           title_id: string
-          updated_at?: string
         }
         Update: {
-          age_group?: string | null
           category?: string
-          code?: string | null
-          created_at?: string
-          description_en?: string | null
-          description_id?: string | null
           id?: string
-          is_active?: boolean
-          sort_order?: number
-          sub_category?: string | null
+          is_active?: boolean | null
+          scale_type?: string | null
+          sort_order?: number | null
+          sub_category?: string
           title_en?: string
           title_id?: string
-          updated_at?: string
         }
         Relationships: []
       }
@@ -893,6 +879,7 @@ export type Database = {
           islamic_notes: string | null
           multiple_intelligences: Json | null
           parent_feedback: string | null
+          parent_feedback_at: string | null
           parent_signed_at: string | null
           status: string | null
           student_id: string | null
@@ -913,6 +900,7 @@ export type Database = {
           islamic_notes?: string | null
           multiple_intelligences?: Json | null
           parent_feedback?: string | null
+          parent_feedback_at?: string | null
           parent_signed_at?: string | null
           status?: string | null
           student_id?: string | null
@@ -932,6 +920,7 @@ export type Database = {
           islamic_notes?: string | null
           multiple_intelligences?: Json | null
           parent_feedback?: string | null
+          parent_feedback_at?: string | null
           parent_signed_at?: string | null
           status?: string | null
           student_id?: string | null
@@ -1080,6 +1069,7 @@ export type Database = {
       is_admin_tk: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_guardian_of: { Args: { _student_id: string }; Returns: boolean }
       is_parent_of: { Args: { p_student_id: string }; Returns: boolean }
+      is_school_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       owns_parent_ref: { Args: { _parent_id: string }; Returns: boolean }
     }
