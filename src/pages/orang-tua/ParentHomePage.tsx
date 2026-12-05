@@ -482,14 +482,15 @@ export default function ParentHomePage() {
               )}
 
               <Button
-                type="button"
+                asChild
                 variant="outline"
                 size="sm"
-                onClick={() => setEditBiodataOpen(true)}
                 className="rounded-xl border-teal-200 bg-white text-teal-800 hover:bg-teal-50 text-xs"
               >
-                <Edit2 className="h-3.5 w-3.5 mr-1.5" />
-                Edit Biodata &amp; Foto 4x6
+                <Link to="/orang-tua/biodata?edit=1">
+                  <Edit2 className="h-3.5 w-3.5 mr-1.5" />
+                  Edit Biodata &amp; Foto 4x6
+                </Link>
               </Button>
             </div>
           </CardContent>

@@ -29,6 +29,7 @@ import TeacherPortfolioPage from "./pages/guru/TeacherPortfolioPage";
 import TeacherReportPreviewPage from "./pages/guru/TeacherReportPreviewPage";
 
 import ParentHomePage from "./pages/orang-tua/ParentHomePage";
+import ParentBiodataPage from "./pages/orang-tua/ParentBiodataPage";
 import ParentReportPage from "./pages/orang-tua/ParentReportPage";
 
 const queryClient = new QueryClient();
@@ -89,6 +90,7 @@ const App = () => (
               <Route path="/orang-tua" element={<ParentLayout />}>
                 <Route index element={<Navigate to="/orang-tua/beranda" replace />} />
                 <Route path="beranda" element={<ParentHomePage />} />
+                <Route path="biodata" element={<ParentBiodataPage />} />
                 <Route path="rapor" element={<ParentReportPage />} />
               </Route>
             </Route>

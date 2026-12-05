@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate, Link } from "react-router-dom";
-import { BookOpen, Home, LogOut, ShieldCheck } from "lucide-react";
+import { BookOpen, Home, LogOut, ShieldCheck, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,12 @@ const parentNav = [
     labelId: "Beranda",
     labelEn: "Home",
     icon: Home,
+  },
+  {
+    to: "/orang-tua/biodata",
+    labelId: "Biodata",
+    labelEn: "Profile",
+    icon: User,
   },
   {
     to: "/orang-tua/rapor",
