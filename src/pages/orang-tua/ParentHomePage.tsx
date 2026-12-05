@@ -59,7 +59,7 @@ import {
 const ATTENDANCE_COLORS = ["#0D9488", "#F59E0B", "#3B82F6", "#EF4444"];
 
 export default function ParentHomePage() {
-  const { user, profile } = useAuth();
+  const { user, session, profile } = useAuth();
   const {
     children,
     selectedChild,
@@ -178,7 +178,14 @@ export default function ParentHomePage() {
     if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
     if (selectedChild?.nis) params.set("nis", selectedChild.nis);
     params.set("source", "edu-tunas");
-    return `${baseUrl}?${params.toString()}`;
+
+    const hashParams = new URLSearchParams();
+    if (session?.access_token) hashParams.set("access_token", session.access_token);
+    if (session?.refresh_token) hashParams.set("refresh_token", session.refresh_token);
+    if (session?.access_token) hashParams.set("token_type", "bearer");
+
+    const hash = hashParams.toString();
+    return `${baseUrl}?${params.toString()}${hash ? `#${hash}` : ""}`;
   };
 
   return () => {
@@ -212,7 +219,14 @@ export default function ParentHomePage() {
     if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
     if (selectedChild?.nis) params.set("nis", selectedChild.nis);
     params.set("source", "edu-tunas");
-    return `${baseUrl}?${params.toString()}`;
+
+    const hashParams = new URLSearchParams();
+    if (session?.access_token) hashParams.set("access_token", session.access_token);
+    if (session?.refresh_token) hashParams.set("refresh_token", session.refresh_token);
+    if (session?.access_token) hashParams.set("token_type", "bearer");
+
+    const hash = hashParams.toString();
+    return `${baseUrl}?${params.toString()}${hash ? `#${hash}` : ""}`;
   };
 
   return () => {
@@ -229,7 +243,14 @@ export default function ParentHomePage() {
     if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
     if (selectedChild?.nis) params.set("nis", selectedChild.nis);
     params.set("source", "edu-tunas");
-    return `${baseUrl}?${params.toString()}`;
+
+    const hashParams = new URLSearchParams();
+    if (session?.access_token) hashParams.set("access_token", session.access_token);
+    if (session?.refresh_token) hashParams.set("refresh_token", session.refresh_token);
+    if (session?.access_token) hashParams.set("token_type", "bearer");
+
+    const hash = hashParams.toString();
+    return `${baseUrl}?${params.toString()}${hash ? `#${hash}` : ""}`;
   };
 
   return (
@@ -248,7 +269,14 @@ export default function ParentHomePage() {
     if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
     if (selectedChild?.nis) params.set("nis", selectedChild.nis);
     params.set("source", "edu-tunas");
-    return `${baseUrl}?${params.toString()}`;
+
+    const hashParams = new URLSearchParams();
+    if (session?.access_token) hashParams.set("access_token", session.access_token);
+    if (session?.refresh_token) hashParams.set("refresh_token", session.refresh_token);
+    if (session?.access_token) hashParams.set("token_type", "bearer");
+
+    const hash = hashParams.toString();
+    return `${baseUrl}?${params.toString()}${hash ? `#${hash}` : ""}`;
   };
 
   return (
@@ -304,7 +332,14 @@ export default function ParentHomePage() {
     if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
     if (selectedChild?.nis) params.set("nis", selectedChild.nis);
     params.set("source", "edu-tunas");
-    return `${baseUrl}?${params.toString()}`;
+
+    const hashParams = new URLSearchParams();
+    if (session?.access_token) hashParams.set("access_token", session.access_token);
+    if (session?.refresh_token) hashParams.set("refresh_token", session.refresh_token);
+    if (session?.access_token) hashParams.set("token_type", "bearer");
+
+    const hash = hashParams.toString();
+    return `${baseUrl}?${params.toString()}${hash ? `#${hash}` : ""}`;
   };
 
   return (
@@ -341,7 +376,14 @@ export default function ParentHomePage() {
     if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
     if (selectedChild?.nis) params.set("nis", selectedChild.nis);
     params.set("source", "edu-tunas");
-    return `${baseUrl}?${params.toString()}`;
+
+    const hashParams = new URLSearchParams();
+    if (session?.access_token) hashParams.set("access_token", session.access_token);
+    if (session?.refresh_token) hashParams.set("refresh_token", session.refresh_token);
+    if (session?.access_token) hashParams.set("token_type", "bearer");
+
+    const hash = hashParams.toString();
+    return `${baseUrl}?${params.toString()}${hash ? `#${hash}` : ""}`;
   };
 
   return (
@@ -416,7 +458,14 @@ export default function ParentHomePage() {
     if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
     if (selectedChild?.nis) params.set("nis", selectedChild.nis);
     params.set("source", "edu-tunas");
-    return `${baseUrl}?${params.toString()}`;
+
+    const hashParams = new URLSearchParams();
+    if (session?.access_token) hashParams.set("access_token", session.access_token);
+    if (session?.refresh_token) hashParams.set("refresh_token", session.refresh_token);
+    if (session?.access_token) hashParams.set("token_type", "bearer");
+
+    const hash = hashParams.toString();
+    return `${baseUrl}?${params.toString()}${hash ? `#${hash}` : ""}`;
   };
 
   return (

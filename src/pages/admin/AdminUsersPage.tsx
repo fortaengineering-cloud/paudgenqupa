@@ -66,6 +66,7 @@ export default function AdminUsersPage() {
   const [submittingGuardian, setSubmittingGuardian] = useState(false);
   const [submittingLink, setSubmittingLink] = useState(false);
   const [resettingUserId, setResettingUserId] = useState<string | null>(null);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
 
   const [guardianForm, setGuardianForm] = useState({
     full_name: "",
@@ -212,6 +213,72 @@ export default function AdminUsersPage() {
     }
   };
 
+  const handleDeleteParentAndChildren = async (
+    profile: Profile,
+    linkedStudents: Student[]
+  ) => {
+    const childNames =
+      linkedStudents.length > 0
+        ? linkedStudents.map((s) => s.full_name).join(", ")
+        : "tidak ada siswa tertaut";
+
+    if (
+      !window.confirm(
+        `PERHATIAN: Menghapus akun orang tua "${profile.name}" akan MENGHAPUS PERMANEN akun ini beserta seluruh data anak/murid (${childNames}). Tindakan ini tidak dapat dibatalkan. Lanjutkan?`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingUserId(profile.user_id);
+    try {
+      // 1. Delete all linked students (cascades to enrollments, reports, checklists, portfolios, etc.)
+      if (linkedStudents.length > 0) {
+        const studentIds = linkedStudents.map((s) => s.id);
+        const { error: stuErr } = await supabase
+          .from("students")
+          .delete()
+          .in("id", studentIds);
+        if (stuErr) throw stuErr;
+      }
+
+      // 2. Delete guardian records for this parent
+      const matchingGuardians = guardians.filter(
+        (g) => g.user_id === profile.user_id || g.profile_id === profile.id
+      );
+      if (matchingGuardians.length > 0) {
+        const gIds = matchingGuardians.map((g) => g.id);
+        await supabase.from("guardians").delete().in("id", gIds);
+      }
+
+      // 3. Delete PPDB children records for this profile
+      await supabase.from("children").delete().eq("parent_id", profile.id);
+
+      // 4. Delete user_roles and profile
+      await supabase.from("user_roles").delete().eq("user_id", profile.user_id);
+      const { error: profErr } = await supabase
+        .from("profiles")
+        .delete()
+        .eq("id", profile.id);
+      if (profErr) throw profErr;
+
+      toast({
+        title: "Akun & Data Anak Dihapus / Deleted",
+        description: `Akun ${profile.name} dan seluruh data murid terkait telah dihapus.`,
+      });
+      await Promise.all([loadAccounts(), loadGuardiansAndStudents()]);
+    } catch (err: unknown) {
+      console.error("[AdminUsersPage] Delete parent error:", err);
+      toast({
+        title: "Gagal menghapus / Delete failed",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingUserId(null);
+    }
+  };
+
   const handleCreateGuardian = async () => {
     setSubmittingGuardian(true);
     try {
@@ -295,12 +362,34 @@ export default function AdminUsersPage() {
     }
   };
 
+  const getLinkedStudentsForProfile = (profile: Profile): Student[] => {
+    const guardianIds = new Set(
+      guardians
+        .filter((g) => g.user_id === profile.user_id || g.profile_id === profile.id)
+        .map((g) => g.id)
+    );
+    if (guardianIds.size === 0) return [];
+    const seen = new Set<string>();
+    const result: Student[] = [];
+    for (const l of links) {
+      if (guardianIds.has(l.guardian_id) && l.student && !seen.has(l.student.id)) {
+        seen.add(l.student.id);
+        result.push(l.student);
+      }
+    }
+    return result;
+  };
+
   const filteredAccounts = accountsData.filter((a) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
+    const childNames = getLinkedStudentsForProfile(a.profile)
+      .map((s) => s.full_name.toLowerCase())
+      .join(" ");
     return (
       a.profile.name.toLowerCase().includes(q) ||
-      a.profile.phone.toLowerCase().includes(q)
+      a.profile.phone.toLowerCase().includes(q) ||
+      childNames.includes(q)
     );
   });
 
@@ -361,13 +450,30 @@ export default function AdminUsersPage() {
               .filter(({ roles }) => !roles.includes("admin_ppdb"))
               .map(({ profile, roles }) => {
                 const currentRole = roles[0] ?? "parent";
+                const linkedStudents =
+                  currentRole === "parent" ? getLinkedStudentsForProfile(profile) : [];
+                const childNamesText =
+                  linkedStudents.length > 0
+                    ? linkedStudents.map((s) => s.full_name).join(", ")
+                    : null;
+
                 return (
                   <Card key={profile.id} className="montessori-card">
                     <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
                         <p className="font-semibold text-slate-900">{profile.name}</p>
                         <p className="text-xs text-slate-500">
-                          HP/WA: {profile.phone || "—"} • ID: {profile.user_id.slice(0, 8)}...
+                          HP/WA: {profile.phone || "—"}
+                          {currentRole === "parent" && (
+                            <>
+                              {" "}
+                              • Anak:{" "}
+                              <span className="font-medium text-teal-700">
+                                {childNamesText || "Belum tertaut"}
+                              </span>
+                            </>
+                          )}{" "}
+                          • ID: {profile.user_id.slice(0, 8)}...
                         </p>
                       </div>
 
@@ -379,23 +485,42 @@ export default function AdminUsersPage() {
                           {currentRole}
                         </Badge>
                         {currentRole === "parent" && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={resettingUserId === profile.user_id}
-                            onClick={() =>
-                              handleResetPassword(profile.user_id, profile.name)
-                            }
-                            className="rounded-xl border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100 text-xs"
-                          >
-                            {resettingUserId === profile.user_id ? (
-                              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                            ) : (
-                              <KeyRound className="h-3.5 w-3.5 mr-1.5" />
-                            )}
-                            Reset Password
-                          </Button>
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={resettingUserId === profile.user_id}
+                              onClick={() =>
+                                handleResetPassword(profile.user_id, profile.name)
+                              }
+                              className="rounded-xl border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100 text-xs"
+                            >
+                              {resettingUserId === profile.user_id ? (
+                                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                              ) : (
+                                <KeyRound className="h-3.5 w-3.5 mr-1.5" />
+                              )}
+                              Reset Password
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={deletingUserId === profile.user_id}
+                              onClick={() =>
+                                handleDeleteParentAndChildren(profile, linkedStudents)
+                              }
+                              className="rounded-xl border-red-200 bg-red-50/70 text-red-700 hover:bg-red-100 text-xs"
+                              title="Hapus akun orang tua beserta seluruh data anak/murid"
+                            >
+                              {deletingUserId === profile.user_id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
+                          </>
                         )}
                         <Select
                           value={currentRole === "admin" ? "admin_tk" : currentRole}
