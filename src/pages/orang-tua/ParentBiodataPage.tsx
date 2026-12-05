@@ -110,13 +110,16 @@ export default function ParentBiodataPage() {
 
   const syncFormsFromData = () => {
     if (!selectedChild) return;
+    const meta = (selectedChild.metadata ?? {}) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === "string" ? v : v != null ? String(v) : "");
+
     setStudentForm({
       full_name: selectedChild.full_name || "",
-      nickname: selectedChild.nickname || "",
+      nickname: selectedChild.nickname || str(meta.namaPanggilan),
       gender: selectedChild.gender || "L",
       birth_place: selectedChild.birth_place || "",
       birth_date: selectedChild.birth_date || "",
-      address: selectedChild.address || "",
+      address: selectedChild.address || str(meta.alamat),
     });
     const map: Record<string, GuardianRow> = {};
     for (const item of linkedGuardians) {
@@ -136,7 +139,7 @@ export default function ParentBiodataPage() {
   useEffect(() => {
     syncFormsFromData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedChild?.id, linkedGuardians]);
+  }, [selectedChild, linkedGuardians]);
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -220,8 +223,8 @@ export default function ParentBiodataPage() {
         if (firstErr) throw firstErr;
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["parent-linked-children"] });
-      await queryClient.invalidateQueries({
+      await queryClient.refetchQueries({ queryKey: ["parent-linked-children"] });
+      await queryClient.refetchQueries({
         queryKey: ["parent-biodata-guardians", selectedChild.id],
       });
 
