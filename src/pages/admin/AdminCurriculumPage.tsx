@@ -45,8 +45,6 @@ interface IndicatorFormState {
   sub_category: string;
   title_id: string;
   title_en: string;
-  description_id: string;
-  description_en: string;
   sort_order: number;
   is_active: boolean;
 }
@@ -56,8 +54,6 @@ const emptyForm = (category: AssessmentCategory): IndicatorFormState => ({
   sub_category: "",
   title_id: "",
   title_en: "",
-  description_id: "",
-  description_en: "",
   sort_order: 1,
   is_active: true,
 });
@@ -89,8 +85,6 @@ export default function AdminCurriculumPage() {
         sub_category: payload.sub_category.trim() || null,
         title_id: payload.title_id.trim(),
         title_en: payload.title_en.trim(),
-        description_id: payload.description_id.trim() || null,
-        description_en: payload.description_en.trim() || null,
         sort_order: Number(payload.sort_order) || 1,
         is_active: payload.is_active,
       };
@@ -160,8 +154,6 @@ export default function AdminCurriculumPage() {
       sub_category: item.sub_category ?? "",
       title_id: item.title_id,
       title_en: item.title_en,
-      description_id: item.description_id ?? "",
-      description_en: item.description_en ?? "",
       sort_order: item.sort_order,
       is_active: item.is_active,
     });
@@ -268,13 +260,6 @@ export default function AdminCurriculumPage() {
                         <p className="text-xs sm:text-sm text-teal-700 font-medium">
                           {item.title_en}
                         </p>
-                        {(item.description_id || item.description_en) && (
-                          <p className="text-xs text-slate-500 pt-0.5">
-                            {item.description_id}
-                            {item.description_id && item.description_en ? " / " : ""}
-                            {item.description_en}
-                          </p>
-                        )}
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
@@ -391,27 +376,6 @@ export default function AdminCurriculumPage() {
                 placeholder="Recites prayer before and after learning"
                 className="rounded-xl"
               />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Deskripsi (ID)</Label>
-                <Textarea
-                  rows={2}
-                  value={form.description_id}
-                  onChange={(e) => setForm((f) => ({ ...f, description_id: e.target.value }))}
-                  className="rounded-xl"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Description (EN)</Label>
-                <Textarea
-                  rows={2}
-                  value={form.description_en}
-                  onChange={(e) => setForm((f) => ({ ...f, description_en: e.target.value }))}
-                  className="rounded-xl"
-                />
-              </div>
             </div>
 
             <div className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
