@@ -48,7 +48,6 @@ interface IndicatorFormState {
   title_en: string;
   description_id: string;
   description_en: string;
-  age_group: string;
   sort_order: number;
   is_active: boolean;
 }
@@ -61,7 +60,6 @@ const emptyForm = (category: AssessmentCategory): IndicatorFormState => ({
   title_en: "",
   description_id: "",
   description_en: "",
-  age_group: "all",
   sort_order: 1,
   is_active: true,
 });
@@ -96,7 +94,6 @@ export default function AdminCurriculumPage() {
         title_en: payload.title_en.trim(),
         description_id: payload.description_id.trim() || null,
         description_en: payload.description_en.trim() || null,
-        age_group: payload.age_group || "all",
         sort_order: Number(payload.sort_order) || 1,
         is_active: payload.is_active,
       };
@@ -169,7 +166,6 @@ export default function AdminCurriculumPage() {
       title_en: item.title_en,
       description_id: item.description_id ?? "",
       description_en: item.description_en ?? "",
-      age_group: item.age_group ?? "all",
       sort_order: item.sort_order,
       is_active: item.is_active,
     });
@@ -314,7 +310,10 @@ export default function AdminCurriculumPage() {
       </Tabs>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-xl rounded-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent
+          aria-describedby={undefined}
+          className="max-w-xl rounded-2xl max-h-[90vh] overflow-y-auto"
+        >
           <DialogHeader>
             <DialogTitle>
               {form.id
@@ -363,22 +362,13 @@ export default function AdminCurriculumPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Kode / Code</Label>
                 <Input
                   value={form.code}
                   onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
                   placeholder="HAB-01"
-                  className="rounded-xl"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Kelompok Usia / Age</Label>
-                <Input
-                  value={form.age_group}
-                  onChange={(e) => setForm((f) => ({ ...f, age_group: e.target.value }))}
-                  placeholder="all / TK A / TK B"
                   className="rounded-xl"
                 />
               </div>

@@ -51,6 +51,7 @@ export default function AdminDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState<{ message: string; code?: string } | null>(null);
   const [principalName, setPrincipalName] = useState("");
+  const [reportDateText, setReportDateText] = useState("");
   const [classesList, setClassesList] = useState<SchoolClass[]>([]);
   const [homeroomMap, setHomeroomMap] = useState<Record<string, string>>({});
   const [savingSignatories, setSavingSignatories] = useState(false);
@@ -71,6 +72,7 @@ export default function AdminDashboardPage() {
           activeTermRes,
           enrollmentsRes,
           principalRes,
+          reportDateRes,
         ] = await Promise.all([
           supabase.from("students").select("id, status").eq("status", "active"),
           supabase.from("classes").select("*").order("name", { ascending: true }),
@@ -88,6 +90,11 @@ export default function AdminDashboardPage() {
             .from("site_content")
             .select("content")
             .eq("key", "principal_name")
+            .maybeSingle(),
+          supabase
+            .from("site_content")
+            .select("content")
+            .eq("key", "report_distribution_date")
             .maybeSingle(),
         ]);
 
@@ -133,6 +140,7 @@ export default function AdminDashboardPage() {
           }
           setHomeroomMap(hrMap);
           setPrincipalName(principalRes.data?.content ?? "");
+          setReportDateText(reportDateRes.data?.content ?? "");
           setStats({
             activeStudents: studentsRes.data?.length ?? 0,
             totalClasses: classes.length,
@@ -221,6 +229,16 @@ export default function AdminDashboardPage() {
         { onConflict: "key" }
       );
       if (pErr) throw pErr;
+
+      const { error: dErr } = await supabase.from("site_content").upsert(
+        {
+          key: "report_distribution_date",
+          title: "Tanggal Pembagian Rapor TK/PAUD Tunas GenQuPa",
+          content: reportDateText.trim(),
+        },
+        { onConflict: "key" }
+      );
+      if (dErr) throw dErr;
 
       for (const cls of classesList) {
         const nextVal = (homeroomMap[cls.id] ?? "").trim() || null;
@@ -519,6 +537,18 @@ export default function AdminDashboardPage() {
                   value={principalName}
                   onChange={(e) => setPrincipalName(e.target.value)}
                   placeholder="cth: Ustadzah Aisyah, S.Pd"
+                  className="rounded-xl bg-white"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">
+                  Tanggal Pembagian Rapor / <span className="italic">Report Date</span>
+                </Label>
+                <Input
+                  value={reportDateText}
+                  onChange={(e) => setReportDateText(e.target.value)}
+                  placeholder="cth: Pandeglang, 19 Desember 2026"
                   className="rounded-xl bg-white"
                 />
               </div>

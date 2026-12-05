@@ -189,6 +189,7 @@ export default function OfficialReportPrint({
         indicatorsRes,
         portfolioRes,
         principalRes,
+        reportDateRes,
       ] = await Promise.all([
         supabase.from("students").select("*").eq("id", activeStudentId).single(),
         supabase
@@ -236,6 +237,11 @@ export default function OfficialReportPrint({
           .select("content")
           .eq("key", "principal_name")
           .maybeSingle(),
+        supabase
+          .from("site_content")
+          .select("content")
+          .eq("key", "report_distribution_date")
+          .maybeSingle(),
       ]);
 
       const report = reportRes.data as StudentReport | null;
@@ -272,6 +278,7 @@ export default function OfficialReportPrint({
         student: studentRes.data as Student | null,
         enrollmentClass,
         principalName: principalRes.data?.content?.trim() || "",
+        reportDateText: reportDateRes.data?.content?.trim() || "",
         guardians,
         report,
         reportScores,
@@ -1503,7 +1510,12 @@ export default function OfficialReportPrint({
             )}
 
             {/* Official Signature Block: Left = Kepala Sekolah, Center = Orang Tua, Right = Wali Kelas */}
-            <div className="grid grid-cols-3 gap-4 pt-6 text-center text-xs items-start">
+            {bundle?.reportDateText && (
+              <div className="pt-4 text-right text-xs font-medium text-slate-700">
+                {bundle.reportDateText}
+              </div>
+            )}
+            <div className="grid grid-cols-3 gap-4 pt-4 text-center text-xs items-start">
               <div className="flex flex-col">
                 <p className="font-semibold text-slate-700 min-h-[3.75rem]">
                   Mengetahui,
