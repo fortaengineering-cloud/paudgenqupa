@@ -169,6 +169,7 @@
   .report-scale-125 th,
   .report-scale-125 td {
     border-width: 1.8px !important;
+    border-color: #000000 !important;
   }
 }
 
