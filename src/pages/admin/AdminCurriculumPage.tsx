@@ -74,7 +74,7 @@ export default function AdminCurriculumPage() {
         .select("*")
         .order("sort_order", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as AssessmentIndicator[];
+      return (data ?? []) as unknown as AssessmentIndicator[];
     },
   });
 
