@@ -41,7 +41,6 @@ const CATEGORIES: AssessmentCategory[] = [
 
 interface IndicatorFormState {
   id?: string;
-  code: string;
   category: AssessmentCategory;
   sub_category: string;
   title_id: string;
@@ -53,7 +52,6 @@ interface IndicatorFormState {
 }
 
 const emptyForm = (category: AssessmentCategory): IndicatorFormState => ({
-  code: "",
   category,
   sub_category: "",
   title_id: "",
@@ -87,7 +85,6 @@ export default function AdminCurriculumPage() {
   const saveMutation = useMutation({
     mutationFn: async (payload: IndicatorFormState) => {
       const row = {
-        code: payload.code.trim() || null,
         category: payload.category,
         sub_category: payload.sub_category.trim() || null,
         title_id: payload.title_id.trim(),
@@ -159,7 +156,6 @@ export default function AdminCurriculumPage() {
   const openEdit = (item: AssessmentIndicator) => {
     setForm({
       id: item.id,
-      code: item.code ?? "",
       category: item.category,
       sub_category: item.sub_category ?? "",
       title_id: item.title_id,
@@ -362,28 +358,17 @@ export default function AdminCurriculumPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Kode / Code</Label>
-                <Input
-                  value={form.code}
-                  onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
-                  placeholder="HAB-01"
-                  className="rounded-xl"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Urutan / Sort Order</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={form.sort_order}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, sort_order: Number(e.target.value) || 1 }))
-                  }
-                  className="rounded-xl"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label>Urutan / Sort Order</Label>
+              <Input
+                type="number"
+                min={1}
+                value={form.sort_order}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, sort_order: Number(e.target.value) || 1 }))
+                }
+                className="rounded-xl"
+              />
             </div>
 
             <div className="space-y-1.5">
