@@ -163,23 +163,12 @@
   }
 
   .report-scale-125 {
-    font-size: 1.25em;
+    font-size: 1em;
   }
-  .report-scale-125 .text-xs {
-    font-size: 0.9375rem;
-    line-height: 1.25rem;
-  }
-  .report-scale-125 .text-sm {
-    font-size: 1.09375rem;
-    line-height: 1.5rem;
-  }
-  .report-scale-125 .text-base {
-    font-size: 1.25rem;
-    line-height: 1.75rem;
-  }
-  .report-scale-125 .text-lg {
-    font-size: 1.40625rem;
-    line-height: 1.875rem;
+  .report-scale-125 table,
+  .report-scale-125 th,
+  .report-scale-125 td {
+    border-width: 1.8px !important;
   }
 }
 
