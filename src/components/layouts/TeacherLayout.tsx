@@ -4,7 +4,9 @@ import {
   ClipboardCheck,
   FileSpreadsheet,
   LayoutDashboard,
+  QrCode,
   ShieldCheck,
+  UserCheck,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,6 +25,18 @@ const teacherGroups: SidebarNavGroup[] = [
         labelId: "Dasbor Guru",
         labelEn: "Teacher Dashboard",
         icon: LayoutDashboard,
+      },
+      {
+        to: "/guru/absensi-guru",
+        labelId: "Absensi Guru",
+        labelEn: "Teacher Attendance",
+        icon: UserCheck,
+      },
+      {
+        to: "/guru/absensi-murid",
+        labelId: "Absensi Murid (QR)",
+        labelEn: "Student QR Attendance",
+        icon: QrCode,
       },
       {
         to: "/guru/ceklis-asesmen",

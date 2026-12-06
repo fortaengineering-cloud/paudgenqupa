@@ -30,6 +30,8 @@ import TeacherChecklistPage from "./pages/guru/TeacherChecklistPage";
 import TeacherReportFormPage from "./pages/guru/TeacherReportFormPage";
 import TeacherPortfolioPage from "./pages/guru/TeacherPortfolioPage";
 import TeacherReportPreviewPage from "./pages/guru/TeacherReportPreviewPage";
+import TeacherAttendancePage from "./pages/guru/TeacherAttendancePage";
+import StudentQrAttendancePage from "./pages/guru/StudentQrAttendancePage";
 
 import ParentHomePage from "./pages/orang-tua/ParentHomePage";
 import ParentBiodataPage from "./pages/orang-tua/ParentBiodataPage";
@@ -124,6 +126,8 @@ const App = () => (
                 <Route path="penilaian" element={<TeacherReportFormPage />} />
                 <Route path="portofolio" element={<TeacherPortfolioPage />} />
                 <Route path="rapor-preview" element={<TeacherReportPreviewPage />} />
+                <Route path="absensi-guru" element={<TeacherAttendancePage />} />
+                <Route path="absensi-murid" element={<StudentQrAttendancePage />} />
                 <Route path="rapor-preview/:studentId" element={<TeacherReportPreviewPage />} />
               </Route>
             </Route>
