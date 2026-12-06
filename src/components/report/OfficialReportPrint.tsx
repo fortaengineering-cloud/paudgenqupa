@@ -491,7 +491,7 @@ export default function OfficialReportPrint({
         @media print {
           @page {
             size: ${paperSize === "F4" ? "215mm 330mm" : "A4 portrait"};
-            margin: 12mm 12mm 12mm 15mm;
+            margin: 12mm 14mm 14mm 17mm;
           }
         }
       `}</style>
