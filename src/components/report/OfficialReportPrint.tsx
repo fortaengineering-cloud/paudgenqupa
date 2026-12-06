@@ -1651,7 +1651,7 @@ export default function OfficialReportPrint({
             </h2>
 
             {/* A. Keterangan Nilai Kualitatif */}
-            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2 text-[11px] leading-relaxed break-inside-avoid">
+            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2 text-[12.1px] leading-relaxed break-inside-avoid">
               <p className="font-bold text-teal-950">
                 A. Keterangan Nilai Kualitatif /{" "}
                 <span className="italic font-semibold">Qualitative Assessment Guide</span>
