@@ -125,24 +125,34 @@ export default function ParentBiodataPage() {
   const { data: ppdbOpen = true } = useQuery({
     queryKey: ["site-content-ppdb-open"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await (supabase as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            eq: (k: string, v: string) => {
+              maybeSingle: () => Promise<{ data: { value?: string; content?: string } | null }>;
+            };
+          };
+        };
+      })
         .from("site_content")
-        .select("value")
+        .select("value, content")
         .eq("key", "ppdb_is_open")
         .maybeSingle();
       if (!data) return true;
-      return data.value !== "false";
+      return (data.value ?? data.content) !== "false";
     },
   });
 
+  const selectedClassId = (selectedChild as unknown as { class_id?: string } | null)?.class_id;
+
   const { data: studentClass } = useQuery({
-    queryKey: ["parent-student-class", selectedChild?.class_id],
-    enabled: Boolean(selectedChild?.class_id),
+    queryKey: ["parent-student-class", selectedClassId],
+    enabled: Boolean(selectedClassId),
     queryFn: async () => {
       const { data } = await supabase
         .from("classes")
         .select("id, name, level")
-        .eq("id", selectedChild!.class_id!)
+        .eq("id", selectedClassId!)
         .maybeSingle();
       return data as { id: string; name: string; level: string } | null;
     },

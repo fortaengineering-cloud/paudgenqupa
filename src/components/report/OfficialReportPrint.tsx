@@ -270,7 +270,7 @@ export default function OfficialReportPrint({
           .maybeSingle(),
       ]);
 
-      const report = reportRes.data as StudentReport | null;
+      const report = reportRes.data as unknown as StudentReport | null;
       let reportScores: StudentReportScore[] = [];
       if (report) {
         const { data: sRows } = await supabase
@@ -311,7 +311,7 @@ export default function OfficialReportPrint({
         anthroList: (anthroRes.data ?? []) as StudentAnthropometry[],
         checklistSession,
         checklistItems,
-        indicators: (indicatorsRes.data ?? []) as AssessmentIndicator[],
+        indicators: (indicatorsRes.data ?? []) as unknown as AssessmentIndicator[],
         portfolios: (portfolioRes.data ?? []) as StudentPortfolio[],
       };
     },
@@ -1746,9 +1746,9 @@ export default function OfficialReportPrint({
                       key={p.id}
                       className="rounded-xl border border-slate-200 bg-white overflow-hidden break-inside-avoid"
                     >
-                      {portfolioUrls[p.id] ? (
+                      {signedUrls[p.id] ? (
                         <img
-                          src={portfolioUrls[p.id]}
+                          src={signedUrls[p.id]}
                           alt={p.title || "Portofolio"}
                           className="w-full h-32 object-cover"
                         />
@@ -1757,15 +1757,15 @@ export default function OfficialReportPrint({
                           Memuat foto...
                         </div>
                       )}
-                      {(p.title || p.caption) && (
+                      {(p.title || p.description) && (
                         <div className="p-2 space-y-0.5">
                           {p.title && (
                             <p className="text-[11px] font-semibold text-slate-900 truncate">
                               {p.title}
                             </p>
                           )}
-                          {p.caption && (
-                            <p className="text-[10px] text-slate-600 line-clamp-2">{p.caption}</p>
+                          {p.description && (
+                            <p className="text-[10px] text-slate-600 line-clamp-2">{p.description}</p>
                           )}
                         </div>
                       )}

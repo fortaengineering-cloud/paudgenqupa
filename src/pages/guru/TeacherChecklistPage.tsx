@@ -82,7 +82,7 @@ export default function TeacherChecklistPage() {
         classes,
         students,
         enrollments,
-        indicators: (indicatorsRes.data ?? []) as AssessmentIndicator[],
+        indicators: (indicatorsRes.data ?? []) as unknown as AssessmentIndicator[],
       };
     },
   });

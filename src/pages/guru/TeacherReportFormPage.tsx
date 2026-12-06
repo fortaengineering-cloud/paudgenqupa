@@ -186,7 +186,7 @@ export default function TeacherReportFormPage() {
         classes,
         students,
         enrollments,
-        indicators: (indicatorsRes.data ?? []) as AssessmentIndicator[],
+        indicators: (indicatorsRes.data ?? []) as unknown as AssessmentIndicator[],
       };
     },
   });
@@ -1245,7 +1245,7 @@ export default function TeacherReportFormPage() {
                     const generated = generateKurikulumMerdekaNarratives({
                       studentName:
                         selectedStudent?.nickname || selectedStudent?.full_name || "Ananda",
-                      indicators,
+                      indicators: setupData?.indicators ?? [],
                       scores,
                     });
                     setKmNarratives(generated);

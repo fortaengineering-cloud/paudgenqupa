@@ -77,7 +77,15 @@ export default function ParentHomePage() {
     queryKey: ["parent-ppdb-applicants", user?.id],
     enabled: Boolean(user?.id),
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await (supabase as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            eq: (k: string, v: string) => {
+              order: (col: string, opts: { ascending: boolean }) => Promise<{ data: unknown[] | null }>;
+            };
+          };
+        };
+      })
         .from("ppdb_applicants")
         .select("id, full_name, status, payment_proof_url, metadata, created_at")
         .eq("user_id", user!.id)
@@ -156,7 +164,7 @@ export default function ParentHomePage() {
           .from("student_checklist_items")
           .select("*, indicator:assessment_indicators(*)")
           .eq("session_id", latestSession.id);
-        checklistItems = (items ?? []) as Array<
+        checklistItems = (items ?? []) as unknown as Array<
           StudentChecklistItem & { indicator?: AssessmentIndicator }
         >;
       }
