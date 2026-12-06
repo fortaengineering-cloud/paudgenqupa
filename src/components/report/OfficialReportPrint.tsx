@@ -1010,7 +1010,7 @@ export default function OfficialReportPrint({
                             <td className="px-4 py-2 text-slate-500 font-medium w-44 uppercase text-[13.75px]">
                               Nama / <span className="italic">Name</span>
                             </td>
-                            <td className="px-4 py-2 font-bold text-slate-900">
+                            <td className="px-4 py-2 font-semibold text-xs text-slate-900">
                               {student.full_name}
                             </td>
                           </tr>
