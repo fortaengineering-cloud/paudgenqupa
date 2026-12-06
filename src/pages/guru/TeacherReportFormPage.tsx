@@ -17,6 +17,7 @@ import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useToast } from "@/hooks/use-toast";
 import {
   generateKurikulumMerdekaNarratives,
+  generateTeacherPrayersNarrative,
   type KurikulumMerdekaNarratives,
 } from "@/lib/kurikulumMerdekaNarrative";
 import { Wand2 } from "lucide-react";
@@ -1312,6 +1313,46 @@ export default function TeacherReportFormPage() {
 
           <Card className="montessori-card">
             <CardContent className="p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Doa &amp; Harapan Guru /{" "}
+                    <span className="italic font-normal text-slate-600">
+                      Teacher&apos;s Prayers &amp; Hopes
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Buat draf otomatis berdasarkan indikator ananda, lalu edit sesuai kebutuhan.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const hasExisting = doaHarapanId.trim() || doaHarapanEn.trim();
+                    if (
+                      hasExisting &&
+                      !window.confirm(
+                        "Doa & harapan sudah terisi. Timpa dengan draf otomatis terbaru?"
+                      )
+                    ) {
+                      return;
+                    }
+                    const generated = generateTeacherPrayersNarrative({
+                      studentName:
+                        selectedStudent?.nickname || selectedStudent?.full_name || "Ananda",
+                      indicators: setupData?.indicators ?? [],
+                      scores,
+                    });
+                    setDoaHarapanId(generated.id);
+                    setDoaHarapanEn(generated.en);
+                  }}
+                  className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 text-xs shrink-0"
+                >
+                  <Wand2 className="h-3.5 w-3.5 mr-1.5" />
+                  Buat Draf Doa &amp; Harapan
+                </Button>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label>Doa dan Harapan Guru (Indonesia)</Label>

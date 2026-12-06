@@ -148,3 +148,38 @@ export function generateKurikulumMerdekaNarratives(params: {
     projek: `Pada kegiatan Projek Penguatan Profil Pelajar Pancasila (P5) semester ini, ananda ${name} berpartisipasi aktif dalam kegiatan kolaboratif di kelas. Ananda menunjukkan rasa ingin tahu, kerja sama, dan antusiasme saat mengeksplorasi tema projek bersama teman-teman.`,
   };
 }
+
+export function generateTeacherPrayersNarrative(params: {
+  studentName: string;
+  indicators: NarrativeIndicatorInput[];
+  scores: Record<string, NarrativeScoreInput | undefined>;
+}): { id: string; en: string } {
+  const name = params.studentName.trim() || "Ananda";
+  const highTitles: string[] = [];
+  const developingTitles: string[] = [];
+
+  for (const ind of params.indicators) {
+    const score = params.scores[ind.id]?.score?.trim();
+    if (!score) continue;
+    if (HIGH_SCORES.has(score)) {
+      highTitles.push(ind.title_id);
+    } else if (DEVELOPING_SCORES.has(score)) {
+      developingTitles.push(ind.title_id);
+    }
+  }
+
+  const strengthPart =
+    highTitles.length > 0
+      ? ` yang telah menunjukkan capaian baik dalam ${formatList(highTitles, 3)}`
+      : "";
+  const growthPart =
+    developingTitles.length > 0
+      ? ` Semoga di semester mendatang ananda semakin dimudahkan dalam ${formatList(developingTitles, 3)}.`
+      : " Semoga ananda terus tumbuh menjadi pribadi yang percaya diri, berakhlak mulia, dan gemar belajar.";
+
+  const id = `Ya Allah, berkahilah tumbuh kembang ananda ${name}${strengthPart}. Jadikanlah ananda anak yang shalih/shalihah, berbakti kepada kedua orang tua, cinta Al-Qur'an, serta membawa keberkahan bagi keluarga dan sesama.${growthPart}`;
+
+  const en = `May Allah Subhanahu wa Ta'ala bless ${name}'s growth, strengthen their noble character and love for the Qur'an, and grant them continuous curiosity, confidence, and joy in learning every day.`;
+
+  return { id, en };
+}
