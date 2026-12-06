@@ -43,6 +43,14 @@ export default function AdminAttendancePage() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [selections, setSelections] = useState<Record<string, AttendanceCode>>({});
   const [saving, setSaving] = useState(false);
+  const [dailyLog, setDailyLog] = useState<Record<string, Record<string, AttendanceCode>>>(() => {
+    try {
+      const raw = localStorage.getItem("tunas_manual_attendance_log");
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-manual-attendance"],
@@ -138,6 +146,13 @@ export default function AdminAttendancePage() {
         }
       }
 
+      const nextLog = { ...dailyLog };
+      for (const [studentId, code] of entries) {
+        nextLog[studentId] = { ...(nextLog[studentId] ?? {}), [date]: code };
+      }
+      setDailyLog(nextLog);
+      localStorage.setItem("tunas_manual_attendance_log", JSON.stringify(nextLog));
+
       setSelections({});
       await queryClient.invalidateQueries({ queryKey: ["admin-manual-attendance"] });
       toast({
@@ -229,14 +244,45 @@ export default function AdminAttendancePage() {
                   >
                     <div>
                       <p className="font-semibold text-sm text-slate-900">{s.full_name}</p>
-                      <p className="text-xs text-slate-500">
-                        NIS: {s.nis || "-"} • Rekap Semester:{" "}
-                        <span className="font-medium text-teal-700">
-                          H: {rep?.attendance_present ?? 0}
-                        </span>{" "}
-                        | S: {rep?.attendance_sick ?? 0} | I: {rep?.attendance_excused ?? 0} | A:{" "}
-                        {rep?.attendance_absent ?? 0}
-                      </p>
+                      {(() => {
+                        const log = dailyLog[s.id] ?? {};
+                        const datesFor = (code: AttendanceCode) =>
+                          Object.entries(log)
+                            .filter(([, c]) => c === code)
+                            .sort(([a], [b]) => a.localeCompare(b))
+                            .map(([d]) => `${d.slice(8, 10)}${d.slice(5, 7)}${d.slice(2, 4)}`);
+                        const fmt = (code: AttendanceCode) => {
+                          const list = datesFor(code);
+                          return list.length > 0 ? ` (${list.join(", ")})` : "";
+                        };
+                        return (
+                          <p className="text-xs text-slate-500">
+                            NIS: {s.nis || "-"} • Rekap Semester:{" "}
+                            <span className="font-medium text-teal-700">
+                              H: {rep?.attendance_present ?? 0}
+                              {fmt("H")}
+                            </span>{" "}
+                            | S: {rep?.attendance_sick ?? 0}
+                            {fmt("S")} | I: {rep?.attendance_excused ?? 0}
+                            {fmt("I")} | A: {rep?.attendance_absent ?? 0}
+                            {fmt("A")}
+                          </p>
+                        );
+                      })()}
+                      {Object.keys(dailyLog[s.id] ?? {}).length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {Object.entries(dailyLog[s.id])
+                            .sort(([a], [b]) => b.localeCompare(a))
+                            .map(([d, c]) => (
+                              <span
+                                key={d}
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200"
+                              >
+                                {d.slice(8, 10)}/{d.slice(5, 7)}: {c}
+                              </span>
+                            ))}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -248,7 +294,14 @@ export default function AdminAttendancePage() {
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() =>
+                            onClick={() => {
+                              const existingCode = dailyLog[s.id]?.[date];
+                              if (existingCode && selections[s.id] !== code) {
+                                toast({
+                                  title: `Sudah diinput pada ${date}`,
+                                  description: `${s.full_name} pada tanggal ${date} sudah diinput ${existingCode} (${CODE_META[existingCode].label}).`,
+                                });
+                              }
                               setSelections((prev) => {
                                 if (prev[s.id] === code) {
                                   const next = { ...prev };
@@ -256,8 +309,8 @@ export default function AdminAttendancePage() {
                                   return next;
                                 }
                                 return { ...prev, [s.id]: code };
-                              })
-                            }
+                              });
+                            }}
                             className={`w-10 h-9 rounded-xl font-bold text-xs ${
                               isSelected
                                 ? CODE_META[code].activeClass
