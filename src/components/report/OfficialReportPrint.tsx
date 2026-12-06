@@ -197,7 +197,15 @@ export default function OfficialReportPrint({
         .limit(1)
         .maybeSingle();
       if (error || !data) return DEFAULT_SCHOOL_PROFILE;
-      return { ...DEFAULT_SCHOOL_PROFILE, ...data };
+      return {
+        ...DEFAULT_SCHOOL_PROFILE,
+        ...data,
+        email: data.email || DEFAULT_SCHOOL_PROFILE.email,
+        website:
+          data.website && data.website !== "edu-tunas.genqupa.com"
+            ? data.website
+            : DEFAULT_SCHOOL_PROFILE.website,
+      };
     },
   });
 
@@ -711,7 +719,9 @@ export default function OfficialReportPrint({
                   <div>
                     <p className="text-[11px] text-slate-500">Kelas / Rombel</p>
                     <p className="font-bold text-slate-900">
-                      {(report?.class as { name?: string } | undefined)?.name || "-"}
+                      {bundle?.className ||
+                        (report?.class as { name?: string } | undefined)?.name ||
+                        "-"}
                     </p>
                   </div>
                 </div>
@@ -781,7 +791,9 @@ export default function OfficialReportPrint({
                 <p className="text-xs font-semibold text-slate-700">
                   Laporan Perkembangan Peserta Didik / <span className="italic">Student Progress Report</span>
                 </p>
-                <p className="text-[13.75px] text-slate-500">edu-tunas.genqupa.com</p>
+                <p className="text-[13.75px] text-slate-500">
+                  {schoolProfile.website || "tunas.genqupa.com"}
+                </p>
               </div>
             </div>
             <div className="text-xs text-slate-700 sm:text-right space-y-0.5">
