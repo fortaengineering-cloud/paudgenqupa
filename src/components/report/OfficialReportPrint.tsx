@@ -757,14 +757,10 @@ export default function OfficialReportPrint({
                         .join(", ")}
                     </p>
                     <p>
-                      <span className="font-semibold text-slate-900">Telp / WA:</span>{" "}
-                      {schoolProfile.phone || "-"}
-                    </p>
-                    <p>
                       <span className="font-semibold text-slate-900">Email:</span>{" "}
                       {schoolProfile.email || "-"}
                     </p>
-                    <p className="sm:col-span-2">
+                    <p>
                       <span className="font-semibold text-slate-900">Website:</span>{" "}
                       {schoolProfile.website || "-"}
                     </p>
