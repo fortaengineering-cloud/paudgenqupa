@@ -230,7 +230,7 @@ export default function TeacherDashboardPage() {
                 </div>
                 <div>
                   <p className="font-bold text-slate-900 text-xs sm:text-sm leading-tight">Ceklis Asesmen</p>
-                  <p className="hidden sm:block text-xs text-slate-500">15-Indicator Checklist</p>
+                  <p className="hidden sm:block text-xs text-slate-500">Habituation Checklist</p>
                 </div>
               </div>
               <ArrowRight className="hidden sm:block h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />

@@ -182,6 +182,11 @@ export default function ParentHomePage() {
         checklistItems = (items ?? []) as unknown as Array<
           StudentChecklistItem & { indicator?: AssessmentIndicator }
         >;
+        checklistItems.sort(
+          (a, b) =>
+            (a.indicator?.sort_order ?? Number.MAX_SAFE_INTEGER) -
+            (b.indicator?.sort_order ?? Number.MAX_SAFE_INTEGER)
+        );
       }
 
       return {

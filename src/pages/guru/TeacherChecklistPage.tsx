@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, CheckCheck, History, Loader2, Save } from "lucide-react";
+import { CalendarDays, CheckCheck, Edit2, History, Loader2, Plus, Save, Languages } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
@@ -21,6 +21,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   ASSESSMENT_SCALE_META,
   type AssessmentIndicator,
@@ -49,6 +56,15 @@ export default function TeacherChecklistPage() {
   const [includeInReport, setIncludeInReport] = useState<boolean>(true);
   const [scores, setScores] = useState<Record<string, AssessmentScale>>({});
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
+  const [indicatorDialogOpen, setIndicatorDialogOpen] = useState(false);
+  const [editingIndicator, setEditingIndicator] = useState<AssessmentIndicator | null>(null);
+  const [indicatorTitleId, setIndicatorTitleId] = useState("");
+  const [indicatorTitleEn, setIndicatorTitleEn] = useState("");
+  const [indicatorActive, setIndicatorActive] = useState(true);
+  const [translationRequested, setTranslationRequested] = useState(false);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [translationError, setTranslationError] = useState("");
+  const translationRequestRef = useRef(0);
 
   const { data: setupData } = useQuery({
     queryKey: ["checklist-setup"],
@@ -70,6 +86,7 @@ export default function TeacherChecklistPage() {
             .eq("is_active", true)
             .order("sort_order", { ascending: true }),
         ]);
+      if (indicatorsRes.error) throw indicatorsRes.error;
 
       const allClasses = (classesRes.data ?? []) as SchoolClass[];
       const allStudents = (studentsRes.data ?? []) as Student[];
@@ -84,6 +101,105 @@ export default function TeacherChecklistPage() {
         enrollments,
         indicators: (indicatorsRes.data ?? []) as unknown as AssessmentIndicator[],
       };
+    },
+  });
+
+  const openIndicatorEditor = (indicator?: AssessmentIndicator) => {
+    translationRequestRef.current += 1;
+    setEditingIndicator(indicator ?? null);
+    setIndicatorTitleId(indicator?.title_id ?? "");
+    setIndicatorTitleEn(indicator?.title_en ?? "");
+    setIndicatorActive(indicator?.is_active ?? true);
+    setTranslationRequested(false);
+    setTranslationError("");
+    setIndicatorDialogOpen(true);
+  };
+
+  const translateIndicator = useCallback(async (text: string) => {
+    if (!text.trim()) return;
+    const requestId = ++translationRequestRef.current;
+    setIsTranslating(true);
+    setTranslationError("");
+    try {
+      const { data, error } = await supabase.functions.invoke("translate-indicator", {
+        body: { text: text.trim() },
+      });
+      if (error) throw error;
+      if (typeof data?.translation !== "string" || !data.translation.trim()) {
+        throw new Error("Terjemahan tidak tersedia. Silakan coba lagi.");
+      }
+      if (requestId === translationRequestRef.current) {
+        setIndicatorTitleEn(data.translation.trim());
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Terjemahan gagal.";
+      if (requestId === translationRequestRef.current) setTranslationError(message);
+    } finally {
+      if (requestId === translationRequestRef.current) setIsTranslating(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!translationRequested || !indicatorTitleId.trim()) return;
+    const timer = window.setTimeout(() => {
+      void translateIndicator(indicatorTitleId);
+      setTranslationRequested(false);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [indicatorTitleId, translationRequested, translateIndicator]);
+
+  const indicatorMutation = useMutation({
+    mutationFn: async () => {
+      const title_id = indicatorTitleId.trim();
+      const title_en = indicatorTitleEn.trim();
+      if (!title_id || !title_en) {
+        throw new Error("Indikator Bahasa Indonesia dan Bahasa Inggris wajib diisi.");
+      }
+
+      if (editingIndicator) {
+        const { error } = await supabase
+          .from("assessment_indicators")
+          .update({ title_id, title_en, is_active: indicatorActive })
+          .eq("id", editingIndicator.id);
+        if (error) throw error;
+      } else {
+        const { data: lastSorted, error: sortError } = await supabase
+          .from("assessment_indicators")
+          .select("sort_order")
+          .eq("category", "habituation_checklist")
+          .order("sort_order", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (sortError) throw sortError;
+        const nextSortOrder = (lastSorted?.sort_order ?? 0) + 1;
+        const { error } = await supabase.from("assessment_indicators").insert({
+          category: "habituation_checklist",
+          sub_category: "Pembiasaan",
+          title_id,
+          title_en,
+          sort_order: nextSortOrder,
+          is_active: indicatorActive,
+        });
+        if (error) throw error;
+      }
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["checklist-setup"] }),
+        queryClient.invalidateQueries({ queryKey: ["assessment-indicators"] }),
+      ]);
+      setIndicatorDialogOpen(false);
+      toast({
+        title: "Tersimpan / Saved",
+        description: "Indikator berhasil disimpan.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Gagal menyimpan / Save failed",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -202,7 +318,6 @@ export default function TeacherChecklistPage() {
           .update(sessionPayload)
           .eq("id", sessionId);
         if (error) throw error;
-        await supabase.from("student_checklist_items").delete().eq("session_id", sessionId);
       } else {
         const { data: created, error } = await supabase
           .from("student_checklist_sessions")
@@ -222,6 +337,15 @@ export default function TeacherChecklistPage() {
           note: itemNotes[ind.id]?.trim() || null,
         }));
 
+      if (sessionId && indicators.length > 0) {
+        const { error } = await supabase
+          .from("student_checklist_items")
+          .delete()
+          .eq("session_id", sessionId)
+          .in("indicator_id", indicators.map((indicator) => indicator.id));
+        if (error) throw error;
+      }
+
       if (itemsToInsert.length > 0) {
         const { error } = await supabase
           .from("student_checklist_items")
@@ -238,7 +362,7 @@ export default function TeacherChecklistPage() {
       });
       toast({
         title: "Ceklis Tersimpan / Checklist Saved",
-        description: "Data ceklis asesmen 15 indikator berhasil disimpan.",
+        description: "Data ceklis asesmen berhasil disimpan.",
       });
     },
     onError: (e: Error) => {
@@ -261,8 +385,8 @@ export default function TeacherChecklistPage() {
   return (
     <div className="space-y-6">
       <BilingualHeading
-        idText="Ceklis Asesmen 15 Indikator"
-        enText="15-Indicator Development Checklist"
+        idText="Ceklis Asesmen Pembiasaan"
+        enText="Habituation Development Checklist"
         subtitleId="Penilaian pembiasaan berkala dengan skala BB, MB, BSH, dan BSB"
         subtitleEn="Periodic habituation checklist with inline observation notes"
       />
@@ -340,16 +464,28 @@ export default function TeacherChecklistPage() {
             <CardTitle className="text-base font-bold text-slate-800">
               Indikator Pembiasaan / Habituation Indicators ({setupData?.indicators.length ?? 0})
             </CardTitle>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => applyAll("BSH")}
-              className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 w-fit"
-            >
-              <CheckCheck className="h-4 w-4 mr-1.5" />
-              Set Semua BSH / Set All BSH
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => applyAll("BSH")}
+                className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 w-fit"
+              >
+                <CheckCheck className="h-4 w-4 mr-1.5" />
+                Set Semua BSH / Set All BSH
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => openIndicatorEditor()}
+                className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 w-fit"
+              >
+                <Plus className="h-4 w-4 mr-1.5" />
+                Tambah Indikator
+              </Button>
+            </div>
           </CardHeader>
 
           <CardContent className="space-y-3">
@@ -366,7 +502,7 @@ export default function TeacherChecklistPage() {
                   className="p-4 rounded-xl border border-slate-200/80 bg-[#FAF8F3] space-y-2.5"
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-slate-900">
                         {idx + 1}. {formatSalawat(ind.title_id)}
                       </p>
@@ -374,6 +510,17 @@ export default function TeacherChecklistPage() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Edit ${ind.title_id}`}
+                        title="Edit indikator"
+                        onClick={() => openIndicatorEditor(ind)}
+                        className="h-8 w-8 text-slate-500 hover:text-teal-700"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </Button>
                       {SCALES.map((scale) => {
                         const active = scores[ind.id] === scale;
                         const meta = ASSESSMENT_SCALE_META[scale];
@@ -509,6 +656,120 @@ export default function TeacherChecklistPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={indicatorDialogOpen} onOpenChange={setIndicatorDialogOpen}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="max-w-xl rounded-2xl max-h-[90vh] overflow-y-auto"
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {editingIndicator ? "Edit Indikator / Edit Indicator" : "Tambah Indikator / Add Indicator"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              indicatorMutation.mutate();
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="indicator-title-id">Indikator (Bahasa Indonesia) *</Label>
+              <Textarea
+                id="indicator-title-id"
+                required
+                rows={2}
+                value={indicatorTitleId}
+                onChange={(event) => {
+                  translationRequestRef.current += 1;
+                  setIndicatorTitleId(event.target.value);
+                  setIndicatorTitleEn("");
+                  setTranslationRequested(true);
+                  setTranslationError("");
+                }}
+                className="rounded-xl"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="indicator-title-en">Terjemahan Bahasa Inggris (English) *</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!indicatorTitleId.trim() || isTranslating}
+                    onClick={() => {
+                      setTranslationRequested(false);
+                      void translateIndicator(indicatorTitleId);
+                    }}
+                  className="rounded-lg"
+                >
+                  {isTranslating ? (
+                    <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                  ) : (
+                    <Languages className="h-4 w-4 mr-1.5" />
+                  )}
+                  Terjemahkan Otomatis
+                </Button>
+              </div>
+              <Textarea
+                id="indicator-title-en"
+                required
+                rows={2}
+                value={indicatorTitleEn}
+                onChange={(event) => {
+                  translationRequestRef.current += 1;
+                  setIsTranslating(false);
+                  setTranslationRequested(false);
+                  setIndicatorTitleEn(event.target.value);
+                }}
+                className="rounded-xl"
+              />
+              {translationError && (
+                <p role="alert" className="text-xs text-red-600">{translationError}</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
+              <div>
+                <Label htmlFor="indicator-active">Status Aktif / Active</Label>
+                <p className="text-xs text-slate-500">
+                  Nonaktifkan untuk menyembunyikan tanpa menghapus skor historis.
+                </p>
+              </div>
+              <Switch
+                id="indicator-active"
+                checked={indicatorActive}
+                onCheckedChange={setIndicatorActive}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIndicatorDialogOpen(false)}
+                className="rounded-xl"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                disabled={
+                  indicatorMutation.isPending || isTranslating || translationRequested
+                }
+                className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
+              >
+                {indicatorMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                Simpan Perubahan
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

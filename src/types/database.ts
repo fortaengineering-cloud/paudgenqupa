@@ -239,8 +239,8 @@ export const ASSESSMENT_CATEGORY_META: Record<
   habituation_checklist: {
     id: "Ceklis Pembiasaan Harian",
     en: "Daily Habituation Checklist",
-    descriptionId: "15 indikator pembiasaan harian & kemandirian anak",
-    descriptionEn: "15 daily habituation & independence indicators",
+    descriptionId: "Indikator pembiasaan harian & kemandirian anak",
+    descriptionEn: "Daily habituation & independence indicators",
   },
   islamic: {
     id: "Pencapaian Pembelajaran Keislaman",

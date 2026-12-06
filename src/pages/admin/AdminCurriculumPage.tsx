@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Edit2, Loader2, Plus, Search, Trash2 } from "lucide-react";
+import { Edit2, EyeOff, Loader2, Plus, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
@@ -117,21 +117,21 @@ export default function AdminCurriculumPage() {
     },
   });
 
-  const deleteMutation = useMutation({
+  const deactivateMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .from("assessment_indicators")
-        .delete()
+        .update({ is_active: false })
         .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessment-indicators"] });
-      toast({ title: "Dihapus / Deleted" });
+      toast({ title: "Dinonaktifkan / Deactivated" });
     },
     onError: (err: Error) => {
       toast({
-        title: "Gagal menghapus / Delete failed",
+        title: "Gagal menonaktifkan / Deactivation failed",
         description: err.message,
         variant: "destructive",
       });
@@ -275,10 +275,12 @@ export default function AdminCurriculumPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => deleteMutation.mutate(item.id)}
-                          className="rounded-xl text-red-600 hover:bg-red-50 hover:text-red-700"
+                          onClick={() => deactivateMutation.mutate(item.id)}
+                          disabled={!item.is_active || deactivateMutation.isPending}
+                          title="Nonaktifkan indikator tanpa menghapus skor historis"
+                          className="rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <EyeOff className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     </CardContent>
