@@ -739,7 +739,7 @@ export default function OfficialReportPrint({
                       <span className="font-semibold text-slate-900">Nama Sekolah:</span>{" "}
                       {schoolProfile.school_name}
                     </p>
-                    <p>
+                    <p className="sm:pl-16">
                       <span className="font-semibold text-slate-900">NPSN:</span>{" "}
                       {schoolProfile.npsn || "-"}
                     </p>
@@ -760,7 +760,7 @@ export default function OfficialReportPrint({
                       <span className="font-semibold text-slate-900">Email:</span>{" "}
                       {schoolProfile.email || "-"}
                     </p>
-                    <p>
+                    <p className="sm:pl-16">
                       <span className="font-semibold text-slate-900">Website:</span>{" "}
                       {schoolProfile.website || "-"}
                     </p>
