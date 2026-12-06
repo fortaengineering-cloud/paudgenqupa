@@ -66,6 +66,11 @@ export default function StudentQrAttendancePage() {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const scanLockRef = useRef<Record<string, number>>({});
   const [scanning, setScanning] = useState(false);
+  const [scanMode, setScanMode] = useState<"masuk" | "pulang">("masuk");
+  const [pendingQrStudent, setPendingQrStudent] = useState<{
+    id: string;
+    full_name: string;
+  } | null>(null);
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [recapMode, setRecapMode] = useState<"month" | "term">("month");
@@ -199,6 +204,7 @@ export default function StudentQrAttendancePage() {
   };
 
   const handleQrDecoded = async (decodedText: string) => {
+    if (pendingQrStudent) return; // Pause scanning while teacher picks A/B/C
     const nowMs = Date.now();
     const lastScan = scanLockRef.current[decodedText] ?? 0;
     if (nowMs - lastScan < 3000) return;
@@ -216,40 +222,46 @@ export default function StudentQrAttendancePage() {
       return;
     }
 
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const existing = dailyMap[matched.id];
-    if (existing && existing.status === "H" && selectedDate === todayStr) {
-      const jam = existing.check_in_at
-        ? new Date(existing.check_in_at).toLocaleTimeString("id-ID", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })
-        : "-";
-      toast({
-        title: `Ananda ${matched.full_name} sudah diabsen hadir`,
-        description: `Tercatat hari ini pukul ${jam} oleh ${existing.recorded_by_name || "Guru"}.`,
-      });
-      return;
-    }
+    playBeep();
+    setPendingQrStudent({ id: matched.id, full_name: matched.full_name });
+  };
 
+  const handleConfirmQrChoice = async (choiceLabel: string) => {
+    if (!pendingQrStudent) return;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const jam = new Date().toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const existing = dailyMap[pendingQrStudent.id];
+    const prefix = scanMode === "masuk" ? "Masuk" : "Pulang";
+    const entryNote = `${prefix}: ${choiceLabel} (${jam})`;
+    const combinedNotes = existing?.notes
+      ? `${existing.notes} | ${entryNote}`
+      : entryNote;
+
+    setSaving(true);
     try {
       await upsertAttendance({
-        studentId: matched.id,
+        studentId: pendingQrStudent.id,
         status: "H",
         scanMethod: "qr",
+        notes: combinedNotes,
         dateStr: todayStr,
       });
-      playBeep();
       toast({
-        title: `Hadir: ${matched.full_name}`,
-        description: `Dicatat oleh ${teacherName} via QR.`,
+        title: `Absen ${pendingQrStudent.full_name} ${scanMode} sudah tercatat`,
+        description: `${choiceLabel} • ${jam} oleh ${teacherName}.`,
       });
+      setPendingQrStudent(null);
     } catch (err) {
       toast({
         title: "Gagal menyimpan absen QR",
         description: err instanceof Error ? err.message : "Terjadi kesalahan.",
         variant: "destructive",
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -388,6 +400,26 @@ export default function StudentQrAttendancePage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={scanMode === "masuk" ? "default" : "outline"}
+                  onClick={() => setScanMode("masuk")}
+                  className="rounded-xl"
+                >
+                  QR Masuk (Pagi)
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={scanMode === "pulang" ? "default" : "outline"}
+                  onClick={() => setScanMode("pulang")}
+                  className="rounded-xl"
+                >
+                  QR Pulang (Siang)
+                </Button>
+              </div>
               <div
                 id="qr-reader-region"
                 className="w-full max-w-md mx-auto rounded-2xl overflow-hidden bg-slate-900 min-h-[260px] flex items-center justify-center text-slate-400 text-xs"
@@ -609,6 +641,59 @@ export default function StudentQrAttendancePage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Modal Pilihan Pengantar / Penjemput setelah Scan QR */}
+      <Dialog
+        open={Boolean(pendingQrStudent)}
+        onOpenChange={(o) => !o && setPendingQrStudent(null)}
+      >
+        <DialogContent className="rounded-2xl max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              {scanMode === "masuk" ? "Absen Masuk" : "Absen Pulang"} —{" "}
+              {pendingQrStudent?.full_name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 py-1">
+            {(scanMode === "masuk"
+              ? [
+                  { code: "A", label: "Diantar Orang Tua" },
+                  { code: "B", label: "Diantar Saudara / Family" },
+                  { code: "C", label: "Diantar Ojek" },
+                ]
+              : [
+                  { code: "A", label: "Dijemput Orang Tua" },
+                  { code: "B", label: "Dijemput Saudara / Family" },
+                  { code: "C", label: "Dijemput Ojek" },
+                ]
+            ).map((opt) => (
+              <Button
+                key={opt.code}
+                type="button"
+                variant="outline"
+                disabled={saving}
+                onClick={() => handleConfirmQrChoice(opt.label)}
+                className="w-full justify-start rounded-xl h-11 text-sm font-medium border-teal-200 hover:bg-teal-50"
+              >
+                <span className="w-6 h-6 rounded-lg bg-teal-600 text-white text-xs font-bold flex items-center justify-center mr-3">
+                  {opt.code}
+                </span>
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setPendingQrStudent(null)}
+              className="rounded-xl"
+            >
+              Batal
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal for Izin / Sakit Notes */}
       <Dialog open={Boolean(noteModal)} onOpenChange={(o) => !o && setNoteModal(null)}>
