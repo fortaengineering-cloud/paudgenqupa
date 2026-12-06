@@ -1638,7 +1638,7 @@ export default function OfficialReportPrint({
             </h2>
 
             {/* A. Keterangan Nilai Kualitatif */}
-            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2 text-xs leading-relaxed break-inside-avoid">
+            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2 text-[11px] leading-relaxed break-inside-avoid">
               <p className="font-bold text-teal-950">
                 A. Keterangan Nilai Kualitatif /{" "}
                 <span className="italic font-semibold">Qualitative Assessment Guide</span>
@@ -1646,11 +1646,11 @@ export default function OfficialReportPrint({
               <div className="space-y-1.5 text-slate-700">
                 <p>
                   <strong className="text-slate-900">1. Nilai Agama dan Budi Pekerti:</strong>{" "}
-                  Anak mengenal dan beriman kepada Allah SWT, mulai mempraktikkan ajaran Islam dan
+                  Anak mengenal dan beriman kepada Allah Subhanahu wa Ta&apos;ala, mulai mempraktikkan ajaran Islam dan
                   adab sehari-hari, menjaga kebersihan, kesehatan, serta keselamatan diri sebagai
-                  bentuk syukur, dan menghargai sesama serta merawat alam ciptaan Allah SWT.{" "}
+                  bentuk syukur, dan menghargai sesama serta merawat alam ciptaan Allah Subhanahu wa Ta&apos;ala.{" "}
                   <span className="italic text-slate-500">
-                    (The child recognizes and believes in Allah SWT, practices Islamic teachings
+                    (The child recognizes and believes in Allah Subhanahu wa Ta&apos;ala, practices Islamic teachings
                     and daily manners, maintains cleanliness, health, and personal safety as
                     gratitude, and respects others and Allah&apos;s creation.)
                   </span>
@@ -1720,8 +1720,8 @@ export default function OfficialReportPrint({
                         key={item.title}
                         className="rounded-xl border border-slate-200 bg-white p-3 space-y-1 break-inside-avoid"
                       >
-                        <p className="text-xs font-bold text-teal-900">{item.title}</p>
-                        <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">
+                        <p className="text-[11px] font-bold text-teal-900">{item.title}</p>
+                        <p className="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">
                           {item.text}
                         </p>
                       </div>

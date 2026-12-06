@@ -171,6 +171,13 @@
     border-width: 1.8px !important;
     border-color: #000000 !important;
   }
+  .report-scale-125 table th,
+  .report-scale-125 table td,
+  .report-scale-125 table td p,
+  .report-scale-125 table td span {
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+  }
 }
 
 @media print {
