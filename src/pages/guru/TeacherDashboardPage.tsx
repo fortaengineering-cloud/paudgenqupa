@@ -8,7 +8,9 @@ import {
   ClipboardCheck,
   Clock,
   FileSpreadsheet,
+  QrCode,
   School,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -126,7 +128,41 @@ export default function TeacherDashboardPage() {
       </div>
 
       {/* Quick Action Buttons */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Link to="/guru/absensi-guru" className="group">
+          <Card className="montessori-card hover:border-teal-400 transition-all h-full">
+            <CardContent className="p-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
+                  <UserCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-slate-900 text-sm">Absensi Guru</p>
+                  <p className="text-xs text-slate-500">Teacher Attendance</p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link to="/guru/absensi-murid" className="group">
+          <Card className="montessori-card hover:border-teal-400 transition-all h-full">
+            <CardContent className="p-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
+                  <QrCode className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-slate-900 text-sm">Absensi Murid (QR)</p>
+                  <p className="text-xs text-slate-500">Student QR Attendance</p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+            </CardContent>
+          </Card>
+        </Link>
+
         <Link to="/guru/ceklis-asesmen" className="group">
           <Card className="montessori-card hover:border-teal-400 transition-all h-full">
             <CardContent className="p-5 flex items-center justify-between gap-3">
