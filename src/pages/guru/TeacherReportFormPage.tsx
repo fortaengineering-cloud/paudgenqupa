@@ -15,6 +15,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useToast } from "@/hooks/use-toast";
+import {
+  generateKurikulumMerdekaNarratives,
+  type KurikulumMerdekaNarratives,
+} from "@/lib/kurikulumMerdekaNarrative";
+import { Wand2 } from "lucide-react";
 import { cn, formatGenderFull, formatSalawat } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
@@ -141,6 +146,12 @@ export default function TeacherReportFormPage() {
 
   const [doaHarapanId, setDoaHarapanId] = useState("");
   const [doaHarapanEn, setDoaHarapanEn] = useState("");
+  const [kmNarratives, setKmNarratives] = useState<KurikulumMerdekaNarratives>({
+    agama: "",
+    jati_diri: "",
+    literasi_steam: "",
+    projek: "",
+  });
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
 
   const { data: setupData } = useQuery({
@@ -280,6 +291,13 @@ export default function TeacherReportFormPage() {
       );
       setDoaHarapanId(r.teacher_prayers ?? "");
       setDoaHarapanEn("");
+      const savedKm = (r as unknown as { km_narratives?: Partial<KurikulumMerdekaNarratives> | null }).km_narratives;
+      setKmNarratives({
+        agama: savedKm?.agama ?? "",
+        jati_diri: savedKm?.jati_diri ?? "",
+        literasi_steam: savedKm?.literasi_steam ?? "",
+        projek: savedKm?.projek ?? "",
+      });
     } else {
       setPublishReport(false);
       setAttendance({ present: 0, sick: 0, permission: 0, absent: 0 });
@@ -291,6 +309,7 @@ export default function TeacherReportFormPage() {
       setIntelligences(DEFAULT_INTELLIGENCES);
       setDoaHarapanId("");
       setDoaHarapanEn("");
+      setKmNarratives({ agama: "", jati_diri: "", literasi_steam: "", projek: "" });
     }
 
     const scoreMap: Record<
@@ -422,6 +441,7 @@ export default function TeacherReportFormPage() {
         multiple_intelligences: intelligences as unknown as Record<string, number>,
         teacher_prayers:
           [doaHarapanId.trim(), doaHarapanEn.trim()].filter(Boolean).join("\n\n") || null,
+        km_narratives: kmNarratives as unknown as Record<string, string>,
         updated_at: new Date().toISOString(),
       };
 
@@ -1191,6 +1211,105 @@ export default function TeacherReportFormPage() {
 
         {/* TAB 5: PRAYERS, HOPES & PORTFOLIO */}
         <TabsContent value="tab5" className="mt-4 space-y-5">
+          {/* Narasi Kurikulum Merdeka */}
+          <Card className="montessori-card">
+            <CardContent className="p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Narasi Kurikulum Merdeka /{" "}
+                    <span className="italic font-normal text-slate-600">
+                      Merdeka Curriculum Narratives
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Draf narasi otomatis dari nilai Bagian II–V. Silakan edit sebelum menyimpan.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    const hasExisting =
+                      kmNarratives.agama.trim() ||
+                      kmNarratives.jati_diri.trim() ||
+                      kmNarratives.literasi_steam.trim() ||
+                      kmNarratives.projek.trim();
+                    if (
+                      hasExisting &&
+                      !window.confirm(
+                        "Narasi sudah terisi. Timpa dengan draf narasi otomatis terbaru?"
+                      )
+                    ) {
+                      return;
+                    }
+                    const generated = generateKurikulumMerdekaNarratives({
+                      studentName:
+                        selectedStudent?.nickname || selectedStudent?.full_name || "Ananda",
+                      indicators,
+                      scores,
+                    });
+                    setKmNarratives(generated);
+                  }}
+                  className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs shrink-0"
+                >
+                  <Wand2 className="h-3.5 w-3.5 mr-1.5" />
+                  Buat Draf Narasi Otomatis
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-1.5">
+                  <Label>1. Nilai Agama &amp; Budi Pekerti</Label>
+                  <Textarea
+                    rows={5}
+                    value={kmNarratives.agama}
+                    onChange={(e) =>
+                      setKmNarratives((prev) => ({ ...prev, agama: e.target.value }))
+                    }
+                    placeholder="Narasi capaian Nilai Agama & Budi Pekerti..."
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>2. Jati Diri</Label>
+                  <Textarea
+                    rows={5}
+                    value={kmNarratives.jati_diri}
+                    onChange={(e) =>
+                      setKmNarratives((prev) => ({ ...prev, jati_diri: e.target.value }))
+                    }
+                    placeholder="Narasi capaian Jati Diri..."
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>3. Dasar Literasi &amp; STEAM</Label>
+                  <Textarea
+                    rows={5}
+                    value={kmNarratives.literasi_steam}
+                    onChange={(e) =>
+                      setKmNarratives((prev) => ({ ...prev, literasi_steam: e.target.value }))
+                    }
+                    placeholder="Narasi capaian Dasar Literasi & STEAM..."
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>4. Kegiatan Projek Semester (P5)</Label>
+                  <Textarea
+                    rows={4}
+                    value={kmNarratives.projek}
+                    onChange={(e) =>
+                      setKmNarratives((prev) => ({ ...prev, projek: e.target.value }))
+                    }
+                    placeholder="Narasi kegiatan Projek Penguatan Profil Pelajar Pancasila (P5)..."
+                    className="rounded-xl"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card className="montessori-card">
             <CardContent className="p-5 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

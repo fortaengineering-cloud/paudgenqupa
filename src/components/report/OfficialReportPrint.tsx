@@ -1444,10 +1444,158 @@ export default function OfficialReportPrint({
             )}
           </section>
 
-          {/* BAGIAN VI — REFLEKSI & PENGESAHAN */}
+          {/* BAGIAN VI — NARASI CAPAIAN KURIKULUM MERDEKA & PORTOFOLIO KEGIATAN */}
           <section className="space-y-4 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian VI — Refleksi &amp; Pengesahan /{" "}
+              Bagian VI — Narasi Capaian Kurikulum Merdeka &amp; Portofolio Kegiatan /{" "}
+              <span className="italic font-semibold">
+                Merdeka Curriculum Narratives &amp; Activity Portfolio
+              </span>
+            </h2>
+
+            {/* A. Keterangan Nilai Kualitatif */}
+            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2 text-[11px] leading-relaxed break-inside-avoid">
+              <p className="font-bold text-teal-950">
+                A. Keterangan Nilai Kualitatif /{" "}
+                <span className="italic font-semibold">Qualitative Assessment Guide</span>
+              </p>
+              <div className="space-y-1.5 text-slate-700">
+                <p>
+                  <strong className="text-slate-900">1. Nilai Agama dan Budi Pekerti:</strong>{" "}
+                  Anak mengenal dan beriman kepada Allah SWT, mulai mempraktikkan ajaran Islam dan
+                  adab sehari-hari, menjaga kebersihan, kesehatan, serta keselamatan diri sebagai
+                  bentuk syukur, dan menghargai sesama serta merawat alam ciptaan Allah SWT.{" "}
+                  <span className="italic text-slate-500">
+                    (The child recognizes and believes in Allah SWT, practices Islamic teachings
+                    and daily manners, maintains cleanliness, health, and personal safety as
+                    gratitude, and respects others and Allah&apos;s creation.)
+                  </span>
+                </p>
+                <p>
+                  <strong className="text-slate-900">2. Jati Diri:</strong> Anak mengenali,
+                  mengekspresikan, dan mengelola emosi diri, membangun hubungan sosial yang sehat,
+                  memiliki perilaku positif dan kemandirian terhadap diri serta lingkungan, serta
+                  menggunakan fungsi gerak (motorik kasar, halus, dan taktil) untuk mengeksplorasi
+                  lingkungan sekitar.{" "}
+                  <span className="italic text-slate-500">
+                    (The child recognizes and manages emotions, builds healthy social
+                    relationships, shows positive behavior and independence, and uses gross, fine,
+                    and tactile motor skills to explore the environment.)
+                  </span>
+                </p>
+                <p>
+                  <strong className="text-slate-900">
+                    3. Dasar-dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Prakarya
+                    (STEAM):
+                  </strong>{" "}
+                  Anak memahami dan mengomunikasikan pikiran secara lisan maupun tulisan,
+                  menunjukkan minat pramembaca/pramenulis dan konsep pramatematika, berpikir kritis
+                  dan kreatif melalui observasi/eksplorasi lingkungan, serta mengeksplorasi dan
+                  mengapresiasi karya kreatif/prakarya.{" "}
+                  <span className="italic text-slate-500">
+                    (The child communicates ideas verbally and in writing, shows pre-reading/writing
+                    and pre-math interest, thinks critically and creatively through exploration, and
+                    appreciates creative crafts.)
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {/* B. Narasi Capaian */}
+            {(() => {
+              const km = (
+                report as unknown as {
+                  km_narratives?: {
+                    agama?: string;
+                    jati_diri?: string;
+                    literasi_steam?: string;
+                    projek?: string;
+                  } | null;
+                }
+              )?.km_narratives;
+              const items = [
+                { title: "1. Nilai Agama & Budi Pekerti", text: km?.agama },
+                { title: "2. Jati Diri", text: km?.jati_diri },
+                { title: "3. Dasar Literasi & STEAM", text: km?.literasi_steam },
+                { title: "4. Kegiatan Projek Semester (P5)", text: km?.projek },
+              ].filter((x) => Boolean(x.text?.trim()));
+
+              if (items.length === 0) return null;
+
+              return (
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold text-slate-900">
+                    B. Narasi Capaian Perkembangan /{" "}
+                    <span className="italic font-semibold text-slate-600">
+                      Developmental Achievement Narratives
+                    </span>
+                  </p>
+                  <div className="space-y-2.5">
+                    {items.map((item) => (
+                      <div
+                        key={item.title}
+                        className="rounded-xl border border-slate-200 bg-white p-3 space-y-1 break-inside-avoid"
+                      >
+                        <p className="text-xs font-bold text-teal-900">{item.title}</p>
+                        <p className="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">
+                          {item.text}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* C. Portofolio Foto Kegiatan */}
+            {(bundle?.portfolios ?? []).length > 0 && (
+              <div className="space-y-2.5 break-inside-avoid">
+                <p className="text-xs font-bold text-slate-900">
+                  C. Portofolio Foto Kegiatan /{" "}
+                  <span className="italic font-semibold text-slate-600">
+                    Activity Photo Portfolio
+                  </span>
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {(bundle?.portfolios ?? []).map((p) => (
+                    <div
+                      key={p.id}
+                      className="rounded-xl border border-slate-200 bg-white overflow-hidden break-inside-avoid"
+                    >
+                      {portfolioUrls[p.id] ? (
+                        <img
+                          src={portfolioUrls[p.id]}
+                          alt={p.title || "Portofolio"}
+                          className="w-full h-32 object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-32 bg-slate-100 flex items-center justify-center text-[10px] text-slate-400">
+                          Memuat foto...
+                        </div>
+                      )}
+                      {(p.title || p.caption) && (
+                        <div className="p-2 space-y-0.5">
+                          {p.title && (
+                            <p className="text-[11px] font-semibold text-slate-900 truncate">
+                              {p.title}
+                            </p>
+                          )}
+                          {p.caption && (
+                            <p className="text-[10px] text-slate-600 line-clamp-2">{p.caption}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* BAGIAN VII — REFLEKSI & PENGESAHAN */}
+          <section className="space-y-4 break-before-page">
+            <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
+              Bagian VII — Refleksi &amp; Pengesahan /{" "}
               <span className="italic font-semibold">Reflection &amp; Official Sign-Off</span>
             </h2>
 
