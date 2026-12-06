@@ -14,7 +14,7 @@ interface Banner {
 }
 
 export default function HeroSection() {
-  const { user, isAdminUser } = useAuth();
+  const { user, isAdminUser, primaryRole } = useAuth();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -91,7 +91,16 @@ export default function HeroSection() {
               
               <div className="w-full sm:w-auto mt-2 sm:mt-0">
                 {user ? (
-                  <Link to={isAdminUser ? "/admin" : "/dashboard"} className="w-full">
+                  <Link
+                    to={
+                      isAdminUser
+                        ? "/admin"
+                        : primaryRole === "teacher"
+                        ? "/guru/dashboard"
+                        : "/orang-tua/beranda"
+                    }
+                    className="w-full"
+                  >
                     <Button size="lg" className="bg-amber-500 text-white hover:bg-amber-600 font-semibold text-base px-8 shadow-lg hover:shadow-xl transition-shadow w-full">
                       <LayoutDashboard className="h-5 w-5 mr-2" />
                       Dashboard
