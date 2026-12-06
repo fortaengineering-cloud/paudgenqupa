@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  AlertCircle,
   Camera,
   Check,
+  CheckCircle2,
   Edit2,
+  GraduationCap,
+  History,
   Loader2,
   MapPin,
   Phone,
   Briefcase,
+  Plus,
+  RefreshCw,
   User,
   Users,
   X,
@@ -17,6 +23,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useParentChildren } from "@/hooks/useParentChildren";
 import { toast } from "@/hooks/use-toast";
 import { formatGenderFull } from "@/lib/utils";
+import {
+  buildPreFilledPpdbData,
+  diffStudentBiodata,
+  mergeChangeHistory,
+  type BiodataChangeEntry,
+} from "@/lib/biodataHistory";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +70,7 @@ interface StudentFormState {
 }
 
 export default function ParentBiodataPage() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const {
@@ -70,6 +83,7 @@ export default function ParentBiodataPage() {
 
   const [isEditing, setIsEditing] = useState(() => searchParams.get("edit") === "1");
   const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   const [studentForm, setStudentForm] = useState<StudentFormState>({
     full_name: "",
@@ -107,6 +121,47 @@ export default function ParentBiodataPage() {
         .filter((x): x is LinkedGuardian => Boolean(x));
     },
   });
+
+  const { data: ppdbOpen = true } = useQuery({
+    queryKey: ["site-content-ppdb-open"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("site_content")
+        .select("value")
+        .eq("key", "ppdb_is_open")
+        .maybeSingle();
+      if (!data) return true;
+      return data.value !== "false";
+    },
+  });
+
+  const { data: studentClass } = useQuery({
+    queryKey: ["parent-student-class", selectedChild?.class_id],
+    enabled: Boolean(selectedChild?.class_id),
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("classes")
+        .select("id, name, level")
+        .eq("id", selectedChild!.class_id!)
+        .maybeSingle();
+      return data as { id: string; name: string; level: string } | null;
+    },
+  });
+
+  const isTkA =
+    selectedChild?.status === "active" &&
+    Boolean(
+      studentClass?.level?.toUpperCase().includes("TK A") ||
+        studentClass?.name?.toUpperCase().includes("TK A")
+    );
+
+  const handleDaftarUlangTkB = () => {
+    if (!selectedChild) return;
+    const prefilled = buildPreFilledPpdbData(selectedChild, "TK B");
+    localStorage.setItem("ppdbFormData", JSON.stringify(prefilled));
+    localStorage.setItem("ppdbFormStep", "1");
+    navigate("/daftar-ppdb");
+  };
 
   const syncFormsFromData = () => {
     if (!selectedChild) return;
@@ -157,8 +212,7 @@ export default function ParentBiodataPage() {
     }
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSave = async () => {
     if (!selectedChild) return;
     if (!studentForm.full_name.trim()) {
       toast({
@@ -169,6 +223,7 @@ export default function ParentBiodataPage() {
     }
 
     setSaving(true);
+    setSaveStatus("saving");
     try {
       let nextPhotoPath = selectedChild.photo_url;
       if (photoFile) {
@@ -182,10 +237,37 @@ export default function ParentBiodataPage() {
       }
 
       const prevMeta = (selectedChild.metadata ?? {}) as Record<string, unknown>;
+      const changes = diffStudentBiodata(
+        {
+          full_name: selectedChild.full_name,
+          nickname: selectedChild.nickname,
+          gender: selectedChild.gender,
+          birth_place: selectedChild.birth_place,
+          birth_date: selectedChild.birth_date,
+          address: selectedChild.address,
+          photo_url: selectedChild.photo_url,
+        },
+        {
+          full_name: studentForm.full_name.trim(),
+          nickname: studentForm.nickname.trim() || null,
+          gender: studentForm.gender,
+          birth_place: studentForm.birth_place.trim() || null,
+          birth_date: studentForm.birth_date || null,
+          address: studentForm.address.trim() || null,
+          photo_url: nextPhotoPath,
+        }
+      );
+
+      const nextHistory =
+        changes.length > 0
+          ? mergeChangeHistory(prevMeta.change_history, changes)
+          : prevMeta.change_history;
+
       const nextMetadata = {
         ...prevMeta,
         namaPanggilan: studentForm.nickname.trim(),
         alamat: studentForm.address.trim(),
+        ...(nextHistory ? { change_history: nextHistory } : {}),
       };
 
       const { error: studentErr } = await supabase
@@ -228,8 +310,9 @@ export default function ParentBiodataPage() {
         queryKey: ["parent-biodata-guardians", selectedChild.id],
       });
 
+      setSaveStatus("saved");
       toast({
-        title: "Biodata Tersimpan / Biodata Saved",
+        title: "Berhasil disimpan / Saved successfully",
         description: "Data siswa dan orang tua berhasil diperbarui.",
       });
       setIsEditing(false);
@@ -238,14 +321,20 @@ export default function ParentBiodataPage() {
         setSearchParams(searchParams, { replace: true });
       }
     } catch (err) {
+      setSaveStatus("error");
       toast({
-        title: "Gagal menyimpan / Save failed",
+        title: "Gagal menyimpan – silakan coba lagi",
         description: err instanceof Error ? err.message : "Terjadi kesalahan.",
         variant: "destructive",
       });
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSave();
   };
 
   if (loadingChildren) {
@@ -267,6 +356,12 @@ export default function ParentBiodataPage() {
     );
   }
 
+  const changeHistory = Array.isArray(
+    (selectedChild.metadata as Record<string, unknown> | null)?.change_history
+  )
+    ? ((selectedChild.metadata as Record<string, unknown>).change_history as BiodataChangeEntry[])
+    : [];
+
   return (
     <form onSubmit={handleSave} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -278,6 +373,34 @@ export default function ParentBiodataPage() {
         />
 
         <div className="flex flex-wrap items-center gap-2">
+          {ppdbOpen && !isEditing && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                localStorage.removeItem("ppdbFormData");
+                localStorage.removeItem("ppdbEditId");
+                localStorage.setItem("ppdbFormStep", "1");
+                navigate("/daftar-ppdb");
+              }}
+              className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50"
+            >
+              <Plus className="h-4 w-4 mr-1.5" />
+              + Tambah Anak
+            </Button>
+          )}
+
+          {isTkA && !isEditing && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleDaftarUlangTkB}
+              className="rounded-xl border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+            >
+              <GraduationCap className="h-4 w-4 mr-1.5" />
+              Daftar Ulang ke TK B
+            </Button>
+          )}
           {children.length > 1 && (
             <Select
               value={selectedChildId}
@@ -337,6 +460,43 @@ export default function ParentBiodataPage() {
           )}
         </div>
       </div>
+
+      {/* Save Status Indicator */}
+      {saveStatus !== "idle" && (
+        <div
+          className={`rounded-xl px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-3 border ${
+            saveStatus === "saving"
+              ? "bg-teal-50 border-teal-200 text-teal-800"
+              : saveStatus === "saved"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : "bg-red-50 border-red-200 text-red-800"
+          }`}
+        >
+          <div className="flex items-center gap-2 font-medium">
+            {saveStatus === "saving" && <Loader2 className="h-4 w-4 animate-spin" />}
+            {saveStatus === "saved" && <CheckCircle2 className="h-4 w-4" />}
+            {saveStatus === "error" && <AlertCircle className="h-4 w-4" />}
+            <span>
+              {saveStatus === "saving" && "Menyimpan perubahan data..."}
+              {saveStatus === "saved" && "Berhasil disimpan"}
+              {saveStatus === "error" && "Gagal menyimpan – silakan coba lagi"}
+            </span>
+          </div>
+          {saveStatus === "error" && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={executeSave}
+              disabled={saving}
+              className="h-7 rounded-lg border-red-300 text-red-800 hover:bg-red-100 text-xs"
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1" />
+              Coba Ulang
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* Student Identity & 4x6 Photo */}
       <Card className="montessori-card overflow-hidden">
@@ -652,6 +812,51 @@ export default function ParentBiodataPage() {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Change History */}
+      <Card className="montessori-card overflow-hidden">
+        <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50/70">
+          <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <History className="h-4 w-4 text-slate-600" />
+            <span>
+              Riwayat Perubahan Data /{" "}
+              <span className="italic font-normal text-slate-600">Change History</span>
+            </span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-5 sm:p-6">
+          {changeHistory.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              Belum ada riwayat perubahan data siswa.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {changeHistory.map((entry, idx) => (
+                <div
+                  key={`${entry.field}-${entry.changedAt}-${idx}`}
+                  className="rounded-xl border border-slate-200 bg-white p-3 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="space-y-0.5">
+                    <p className="font-semibold text-slate-900">{entry.label}</p>
+                    <p className="text-slate-600">
+                      <span className="line-through text-slate-400 mr-1.5">
+                        {entry.oldValue}
+                      </span>
+                      → <span className="font-medium text-teal-800">{entry.newValue}</span>
+                    </p>
+                  </div>
+                  <span className="text-[11px] text-slate-500 shrink-0">
+                    {new Date(entry.changedAt).toLocaleString("id-ID", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>
