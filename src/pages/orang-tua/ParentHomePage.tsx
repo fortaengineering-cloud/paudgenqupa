@@ -669,7 +669,12 @@ export default function ParentHomePage() {
               <tbody>
                 <tr className="border-b border-slate-100">
                   <td className="py-1 text-slate-600">
-                    Hadir / <span className="italic">Present</span>
+                    <span className="inline-flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-sm shrink-0 bg-[#0D9488]" />
+                      <span>
+                        Hadir / <span className="italic">Present</span>
+                      </span>
+                    </span>
                   </td>
                   <td className="py-1 text-right font-bold text-teal-700">
                     {activeAttendance?.attendance_present ?? 0} hari
@@ -677,7 +682,12 @@ export default function ParentHomePage() {
                 </tr>
                 <tr className="border-b border-slate-100">
                   <td className="py-1 text-slate-600">
-                    Sakit / <span className="italic">Sick</span>
+                    <span className="inline-flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-sm shrink-0 bg-[#F59E0B]" />
+                      <span>
+                        Sakit / <span className="italic">Sick</span>
+                      </span>
+                    </span>
                   </td>
                   <td className="py-1 text-right font-semibold text-slate-800">
                     {activeAttendance?.attendance_sick ?? 0} hari
@@ -685,7 +695,12 @@ export default function ParentHomePage() {
                 </tr>
                 <tr className="border-b border-slate-100">
                   <td className="py-1 text-slate-600">
-                    Izin / <span className="italic">Permission</span>
+                    <span className="inline-flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-sm shrink-0 bg-[#3B82F6]" />
+                      <span>
+                        Izin / <span className="italic">Permission</span>
+                      </span>
+                    </span>
                   </td>
                   <td className="py-1 text-right font-semibold text-slate-800">
                     {activeAttendance?.attendance_excused ?? 0} hari
@@ -693,7 +708,12 @@ export default function ParentHomePage() {
                 </tr>
                 <tr>
                   <td className="py-1 text-slate-600">
-                    Alpa / <span className="italic">Absent</span>
+                    <span className="inline-flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-sm shrink-0 bg-[#EF4444]" />
+                      <span>
+                        Alpa / <span className="italic">Absent</span>
+                      </span>
+                    </span>
                   </td>
                   <td className="py-1 text-right font-semibold text-slate-800">
                     {activeAttendance?.attendance_absent ?? 0} hari

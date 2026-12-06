@@ -128,105 +128,105 @@ export default function TeacherDashboardPage() {
       </div>
 
       {/* Quick Action Buttons */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <Link to="/guru/absensi-guru" className="group">
           <Card className="montessori-card hover:border-teal-400 transition-all h-full">
-            <CardContent className="p-5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
-                  <UserCheck className="h-5 w-5" />
+            <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-center sm:text-left">
+              <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
+                  <UserCheck className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
                 <div>
-                  <p className="font-bold text-slate-900 text-sm">Absensi Guru</p>
-                  <p className="text-xs text-slate-500">Teacher Attendance</p>
+                  <p className="font-bold text-slate-900 text-xs sm:text-sm leading-tight">Absensi Guru</p>
+                  <p className="hidden sm:block text-xs text-slate-500">Teacher Attendance</p>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+              <ArrowRight className="hidden sm:block h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
             </CardContent>
           </Card>
         </Link>
 
         <Link to="/guru/absensi-murid" className="group">
           <Card className="montessori-card hover:border-teal-400 transition-all h-full">
-            <CardContent className="p-5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
-                  <QrCode className="h-5 w-5" />
+            <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-center sm:text-left">
+              <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                  <QrCode className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
                 <div>
-                  <p className="font-bold text-slate-900 text-sm">Absensi Murid (QR)</p>
-                  <p className="text-xs text-slate-500">Student QR Attendance</p>
+                  <p className="font-bold text-slate-900 text-xs sm:text-sm leading-tight">Absensi Murid</p>
+                  <p className="hidden sm:block text-xs text-slate-500">Student QR Attendance</p>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+              <ArrowRight className="hidden sm:block h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
             </CardContent>
           </Card>
         </Link>
 
         <Link to="/guru/ceklis-asesmen" className="group">
           <Card className="montessori-card hover:border-teal-400 transition-all h-full">
-            <CardContent className="p-5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
-                  <ClipboardCheck className="h-5 w-5" />
+            <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-center sm:text-left">
+              <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
+                  <ClipboardCheck className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
                 <div>
-                  <p className="font-bold text-slate-900 text-sm">Ceklis Asesmen</p>
-                  <p className="text-xs text-slate-500">15-Indicator Checklist</p>
+                  <p className="font-bold text-slate-900 text-xs sm:text-sm leading-tight">Ceklis Asesmen</p>
+                  <p className="hidden sm:block text-xs text-slate-500">15-Indicator Checklist</p>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+              <ArrowRight className="hidden sm:block h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
             </CardContent>
           </Card>
         </Link>
 
         <Link to="/guru/penilaian" className="group">
           <Card className="montessori-card hover:border-teal-400 transition-all h-full">
-            <CardContent className="p-5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
-                  <FileSpreadsheet className="h-5 w-5" />
+            <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-center sm:text-left">
+              <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
+                  <FileSpreadsheet className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
                 <div>
-                  <p className="font-bold text-slate-900 text-sm">Penilaian Rapor</p>
-                  <p className="text-xs text-slate-500">Full Semester Report</p>
+                  <p className="font-bold text-slate-900 text-xs sm:text-sm leading-tight">Penilaian Rapor</p>
+                  <p className="hidden sm:block text-xs text-slate-500">Full Semester Report</p>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+              <ArrowRight className="hidden sm:block h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
             </CardContent>
           </Card>
         </Link>
 
         <Link to="/guru/portofolio" className="group">
           <Card className="montessori-card hover:border-teal-400 transition-all h-full">
-            <CardContent className="p-5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
-                  <Camera className="h-5 w-5" />
+            <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-center sm:text-left">
+              <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
+                  <Camera className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
                 <div>
-                  <p className="font-bold text-slate-900 text-sm">Unggah Portofolio</p>
-                  <p className="text-xs text-slate-500">Student Photo Portfolio</p>
+                  <p className="font-bold text-slate-900 text-xs sm:text-sm leading-tight">Unggah Portofolio</p>
+                  <p className="hidden sm:block text-xs text-slate-500">Student Photo Portfolio</p>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+              <ArrowRight className="hidden sm:block h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
             </CardContent>
           </Card>
         </Link>
 
         <Link to="/guru/rapor-preview" className="group">
           <Card className="montessori-card hover:border-teal-400 transition-all h-full">
-            <CardContent className="p-5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
-                  <BookOpen className="h-5 w-5" />
+            <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-center sm:text-left">
+              <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
+                  <BookOpen className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
                 <div>
-                  <p className="font-bold text-slate-900 text-sm">Pratinjau Rapor</p>
-                  <p className="text-xs text-slate-500 italic">Official Report Preview</p>
+                  <p className="font-bold text-slate-900 text-xs sm:text-sm leading-tight">Pratinjau Rapor</p>
+                  <p className="hidden sm:block text-xs text-slate-500 italic">Official Report Preview</p>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
+              <ArrowRight className="hidden sm:block h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
             </CardContent>
           </Card>
         </Link>
