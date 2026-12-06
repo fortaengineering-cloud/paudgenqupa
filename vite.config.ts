@@ -23,6 +23,9 @@ export default defineConfig(({ mode }) => ({
         },
         workbox: {
           navigateFallbackDenylist: [/^\/~oauth/],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
         },
       }),
   ].filter(Boolean),
