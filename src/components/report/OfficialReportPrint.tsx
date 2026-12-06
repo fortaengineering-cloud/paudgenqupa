@@ -719,7 +719,7 @@ export default function OfficialReportPrint({
                   <div>
                     <p className="text-[11px] text-slate-500">Kelas / Rombel</p>
                     <p className="font-bold text-slate-900">
-                      {bundle?.className ||
+                      {bundle?.enrollmentClass?.name ||
                         (report?.class as { name?: string } | undefined)?.name ||
                         "-"}
                     </p>
