@@ -101,6 +101,21 @@ export default function ParentHomePage() {
     },
   });
 
+  const { data: attendanceSummary } = useQuery({
+    queryKey: ["parent-child-attendance", selectedChildId],
+    enabled: Boolean(selectedChildId),
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("student_reports")
+        .select("attendance_present, attendance_sick, attendance_excused, attendance_absent")
+        .eq("student_id", selectedChildId)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return data;
+    },
+  });
+
   const { data: childData, isLoading: loadingData } = useQuery({
     queryKey: ["parent-child-overview", selectedChildId],
     enabled: Boolean(selectedChildId),
@@ -329,12 +344,13 @@ export default function ParentHomePage() {
     weight: a.weight_kg ?? 0,
   }));
 
-  const attendancePieData = latestReport
+  const activeAttendance = attendanceSummary ?? latestReport;
+  const attendancePieData = activeAttendance
     ? [
-        { name: "Hadir / Present", value: latestReport.attendance_present ?? 0 },
-        { name: "Sakit / Sick", value: latestReport.attendance_sick ?? 0 },
-        { name: "Izin / Permit", value: latestReport.attendance_excused ?? 0 },
-        { name: "Alpa / Absent", value: latestReport.attendance_absent ?? 0 },
+        { name: "Hadir / Present", value: activeAttendance.attendance_present ?? 0 },
+        { name: "Sakit / Sick", value: activeAttendance.attendance_sick ?? 0 },
+        { name: "Izin / Permit", value: activeAttendance.attendance_excused ?? 0 },
+        { name: "Alpa / Absent", value: activeAttendance.attendance_absent ?? 0 },
       ].filter((d) => d.value > 0)
     : [];
 
@@ -656,7 +672,7 @@ export default function ParentHomePage() {
                     Hadir / <span className="italic">Present</span>
                   </td>
                   <td className="py-1 text-right font-bold text-teal-700">
-                    {latestReport?.attendance_present ?? 0} hari
+                    {activeAttendance?.attendance_present ?? 0} hari
                   </td>
                 </tr>
                 <tr className="border-b border-slate-100">
@@ -664,7 +680,7 @@ export default function ParentHomePage() {
                     Sakit / <span className="italic">Sick</span>
                   </td>
                   <td className="py-1 text-right font-semibold text-slate-800">
-                    {latestReport?.attendance_sick ?? 0} hari
+                    {activeAttendance?.attendance_sick ?? 0} hari
                   </td>
                 </tr>
                 <tr className="border-b border-slate-100">
@@ -672,7 +688,7 @@ export default function ParentHomePage() {
                     Izin / <span className="italic">Permission</span>
                   </td>
                   <td className="py-1 text-right font-semibold text-slate-800">
-                    {latestReport?.attendance_excused ?? 0} hari
+                    {activeAttendance?.attendance_excused ?? 0} hari
                   </td>
                 </tr>
                 <tr>
@@ -680,7 +696,7 @@ export default function ParentHomePage() {
                     Alpa / <span className="italic">Absent</span>
                   </td>
                   <td className="py-1 text-right font-semibold text-slate-800">
-                    {latestReport?.attendance_absent ?? 0} hari
+                    {activeAttendance?.attendance_absent ?? 0} hari
                   </td>
                 </tr>
               </tbody>
