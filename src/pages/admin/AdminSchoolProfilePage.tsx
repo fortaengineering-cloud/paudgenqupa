@@ -36,8 +36,8 @@ export const DEFAULT_SCHOOL_PROFILE: SchoolProfileForm = {
   province: "Banten",
   postal_code: "",
   phone: "",
-  email: "",
-  website: "edu-tunas.genqupa.com",
+  email: "info@tunas.genqupa.com",
+  website: "tunas.genqupa.com",
   principal_name: "Ayi Jabaruti, S.E.",
   principal_nip: "",
 };
