@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Loader2, MessageSquareHeart, Printer, Save } from "lucide-react";
 import {
@@ -88,6 +88,37 @@ const HOLISTIC_SUBCATEGORIES = [
 ];
 
 const ATTENDANCE_COLORS = ["#0D9488", "#F59E0B", "#3B82F6", "#EF4444"];
+
+function normalizeSubcategory(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9\s_-]/g, "")
+    .replace(/[\s-]+/g, "_");
+}
+
+function groupIndicatorsBySubcategory(
+  indicators: AssessmentIndicator[],
+  knownGroups: Array<{ keys: string[]; label: string }>
+) {
+  const grouped = new Map<string, { label: string; items: AssessmentIndicator[] }>();
+  for (const indicator of indicators) {
+    const label = indicator.sub_category?.trim() || "Umum";
+    const key = normalizeSubcategory(label);
+    const group = grouped.get(key) ?? { label, items: [] };
+    group.items.push(indicator);
+    grouped.set(key, group);
+  }
+  return Array.from(grouped.entries()).map(([key, group]) => ({
+    key,
+    items: group.items,
+    label:
+      knownGroups.find((candidate) =>
+        candidate.keys.some((knownKey) => normalizeSubcategory(knownKey) === key)
+      )?.label ?? group.label,
+  }));
+}
 
 function CheckCell({ checked, compact = false }: { checked: boolean; compact?: boolean }) {
   return (
@@ -258,7 +289,6 @@ export default function OfficialReportPrint({
         supabase
           .from("assessment_indicators")
           .select("*")
-          .eq("is_active", true)
           .order("sort_order", { ascending: true }),
         supabase
           .from("student_portfolios")
@@ -444,17 +474,21 @@ export default function OfficialReportPrint({
       .map((c) => [c.indicator_id as string, c])
   );
 
+  const hasSavedIndicatorScore = (indicatorId: string) =>
+    scoreMap.has(indicatorId) || checklistScoreMap.has(indicatorId);
   const checklistIndicators = (bundle?.indicators ?? []).filter(
-    (i) => i.category === "habituation_checklist"
+    (i) =>
+      i.category === "habituation_checklist" &&
+      (i.is_active || hasSavedIndicatorScore(i.id))
   );
   const islamicIndicators = (bundle?.indicators ?? []).filter(
-    (i) => i.category === "islamic"
+    (i) => i.category === "islamic" && (i.is_active || hasSavedIndicatorScore(i.id))
   );
   const lifeSkillIndicators = (bundle?.indicators ?? []).filter(
-    (i) => i.category === "life_skill"
+    (i) => i.category === "life_skill" && (i.is_active || hasSavedIndicatorScore(i.id))
   );
   const holisticIndicators = (bundle?.indicators ?? []).filter(
-    (i) => i.category === "holistic"
+    (i) => i.category === "holistic" && (i.is_active || hasSavedIndicatorScore(i.id))
   );
 
   const grooming = report?.grooming_status as GroomingRecord | null | undefined;
@@ -1439,16 +1473,14 @@ export default function OfficialReportPrint({
                 </tr>
               </thead>
               <tbody>
-                {ISLAMIC_SUBCATEGORIES.map((group) => {
-                  const items = islamicIndicators.filter((i) =>
-                    group.keys.includes((i.sub_category || "").toLowerCase())
-                  );
+                {groupIndicatorsBySubcategory(islamicIndicators, ISLAMIC_SUBCATEGORIES).map(
+                  ({ key, label, items }) => {
                   if (items.length === 0) return null;
                   return (
-                    <>
-                      <tr key={`hdr-${group.label}`} className="bg-slate-100 font-bold text-slate-800">
+                    <Fragment key={key}>
+                      <tr className="bg-slate-100 font-bold text-slate-800">
                         <td colSpan={5} className="border border-slate-300 px-2 py-1">
-                          {group.label}
+                          {label}
                         </td>
                       </tr>
                       {items.map((ind) => {
@@ -1466,7 +1498,7 @@ export default function OfficialReportPrint({
                           </tr>
                         );
                       })}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -1507,16 +1539,14 @@ export default function OfficialReportPrint({
                 </tr>
               </thead>
               <tbody>
-                {LIFE_SKILL_SUBCATEGORIES.map((group) => {
-                  const items = lifeSkillIndicators.filter((i) =>
-                    group.keys.includes((i.sub_category || "").toLowerCase())
-                  );
+                {groupIndicatorsBySubcategory(lifeSkillIndicators, LIFE_SKILL_SUBCATEGORIES).map(
+                  ({ key, label, items }) => {
                   if (items.length === 0) return null;
                   return (
-                    <>
-                      <tr key={`ls-${group.label}`} className="bg-slate-100 font-bold text-slate-800">
+                    <Fragment key={key}>
+                      <tr className="bg-slate-100 font-bold text-slate-800">
                         <td colSpan={4} className="border border-slate-300 px-2 py-1">
-                          {group.label}
+                          {label}
                         </td>
                       </tr>
                       {items.map((ind) => {
@@ -1533,7 +1563,7 @@ export default function OfficialReportPrint({
                           </tr>
                         );
                       })}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -1566,16 +1596,14 @@ export default function OfficialReportPrint({
                 </tr>
               </thead>
               <tbody>
-                {HOLISTIC_SUBCATEGORIES.map((group) => {
-                  const items = holisticIndicators.filter((i) =>
-                    group.keys.includes((i.sub_category || "").toLowerCase())
-                  );
+                {groupIndicatorsBySubcategory(holisticIndicators, HOLISTIC_SUBCATEGORIES).map(
+                  ({ key, label, items }) => {
                   if (items.length === 0) return null;
                   return (
-                    <>
-                      <tr key={`hol-${group.label}`} className="bg-slate-100 font-bold text-slate-800">
+                    <Fragment key={key}>
+                      <tr className="bg-slate-100 font-bold text-slate-800">
                         <td colSpan={4} className="border border-slate-300 px-2 py-1">
-                          {group.label}
+                          {label}
                         </td>
                       </tr>
                       {items.map((ind) => {
@@ -1592,7 +1620,7 @@ export default function OfficialReportPrint({
                           </tr>
                         );
                       })}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Loader2, Plus, Printer, Save, Trash2 } from "lucide-react";
+import { Edit2, Loader2, Plus, Printer, Save, Trash2 } from "lucide-react";
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -23,6 +23,7 @@ import {
 import { Wand2 } from "lucide-react";
 import { cn, formatGenderFull, formatSalawat } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
+import AssessmentIndicatorEditorDialog from "@/components/assessment/AssessmentIndicatorEditorDialog";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -147,6 +148,10 @@ export default function TeacherReportFormPage() {
 
   const [doaHarapanId, setDoaHarapanId] = useState("");
   const [doaHarapanEn, setDoaHarapanEn] = useState("");
+  const [indicatorEditorOpen, setIndicatorEditorOpen] = useState(false);
+  const [editingIndicator, setEditingIndicator] = useState<AssessmentIndicator | null>(null);
+  const [indicatorEditorCategory, setIndicatorEditorCategory] =
+    useState<AssessmentIndicator["category"]>("islamic");
   const [kmNarratives, setKmNarratives] = useState<KurikulumMerdekaNarratives>({
     agama: "",
     jati_diri: "",
@@ -426,6 +431,8 @@ export default function TeacherReportFormPage() {
 
       const targetStatus: ReportStatus = publishReport ? "published" : "draft";
       let reportId = reportBundle?.report?.id;
+      const activeIndicatorIds = (setupData?.indicators ?? []).map((indicator) => indicator.id);
+      const activeIndicatorIdSet = new Set(activeIndicatorIds);
 
       const reportPayload = {
         student_id: selectedStudentId,
@@ -452,7 +459,14 @@ export default function TeacherReportFormPage() {
           .update(reportPayload)
           .eq("id", reportId);
         if (error) throw error;
-        await supabase.from("student_report_scores").delete().eq("report_id", reportId);
+        if (activeIndicatorIds.length > 0) {
+          const { error: deleteError } = await supabase
+            .from("student_report_scores")
+            .delete()
+            .eq("report_id", reportId)
+            .in("indicator_id", activeIndicatorIds);
+          if (deleteError) throw deleteError;
+        }
       } else {
         const { data: created, error } = await supabase
           .from("student_reports")
@@ -463,14 +477,16 @@ export default function TeacherReportFormPage() {
         reportId = created.id;
       }
 
-      const scoreRows = Object.entries(scores).map(([indicator_id, val]) => ({
-        report_id: reportId!,
-        indicator_id,
-        score_value: val.score,
-        teacher_note:
-          [val.narrative_id.trim(), val.narrative_en.trim()].filter(Boolean).join(" / ") ||
-          null,
-      }));
+      const scoreRows = Object.entries(scores)
+        .filter(([indicator_id]) => activeIndicatorIdSet.has(indicator_id))
+        .map(([indicator_id, val]) => ({
+          report_id: reportId!,
+          indicator_id,
+          score_value: val.score,
+          teacher_note:
+            [val.narrative_id.trim(), val.narrative_en.trim()].filter(Boolean).join(" / ") ||
+            null,
+        }));
 
       if (scoreRows.length > 0) {
         const { error } = await supabase
@@ -513,6 +529,22 @@ export default function TeacherReportFormPage() {
   const holisticGroups = groupBySubCategory(
     (setupData?.indicators ?? []).filter((i) => i.category === "holistic")
   );
+  const getSubCategories = (category: AssessmentIndicator["category"]) =>
+    Array.from(new Set(
+      (setupData?.indicators ?? [])
+        .filter((indicator) => indicator.category === category)
+        .map((indicator) => indicator.sub_category?.trim())
+        .filter((value): value is string => Boolean(value))
+    )).sort((a, b) => a.localeCompare(b));
+
+  const openIndicatorEditor = (
+    category: AssessmentIndicator["category"],
+    indicator?: AssessmentIndicator
+  ) => {
+    setIndicatorEditorCategory(category);
+    setEditingIndicator(indicator ?? null);
+    setIndicatorEditorOpen(true);
+  };
 
   return (
     <div className="space-y-6">
@@ -908,6 +940,18 @@ export default function TeacherReportFormPage() {
 
         {/* TAB 2: ISLAMIC */}
         <TabsContent value="tab2" className="mt-4 space-y-4">
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => openIndicatorEditor("islamic")}
+              className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50"
+            >
+              <Plus className="h-4 w-4 mr-1.5" />
+              Tambah Indikator
+            </Button>
+          </div>
           <Card className="montessori-card">
             <CardContent className="p-5 space-y-6">
               {islamicGroups.length === 0 ? (
@@ -933,7 +977,7 @@ export default function TeacherReportFormPage() {
                             className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] space-y-2.5"
                           >
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                              <div>
+                              <div className="min-w-0 flex-1">
                                 <p className="text-sm font-semibold text-slate-900">
                                   {formatSalawat(ind.title_id)}
                                 </p>
@@ -941,7 +985,19 @@ export default function TeacherReportFormPage() {
                                   {formatSalawat(ind.title_en)}
                                 </p>
                               </div>
-                              <div className="flex flex-wrap gap-1.5 shrink-0">
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Edit ${ind.title_id}`}
+                                  title="Edit indikator"
+                                  onClick={() => openIndicatorEditor("islamic", ind)}
+                                  className="h-8 w-8 text-slate-500 hover:text-teal-700"
+                                >
+                                  <Edit2 className="h-4 w-4" />
+                                </Button>
+                                <div className="flex flex-wrap gap-1.5">
                                 {ISLAMIC_STAGES.map((st) => {
                                   const meta = ISLAMIC_STAGE_META[st];
                                   const active = scores[ind.id]?.score === st;
@@ -966,6 +1022,7 @@ export default function TeacherReportFormPage() {
                                     </button>
                                   );
                                 })}
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -994,6 +1051,18 @@ export default function TeacherReportFormPage() {
 
         {/* TAB 3: LIFE SKILL */}
         <TabsContent value="tab3" className="mt-4 space-y-4">
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => openIndicatorEditor("life_skill")}
+              className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50"
+            >
+              <Plus className="h-4 w-4 mr-1.5" />
+              Tambah Indikator
+            </Button>
+          </div>
           <Card className="montessori-card">
             <CardContent className="p-5 space-y-6">
               {lifeSkillGroups.length === 0 ? (
@@ -1018,7 +1087,7 @@ export default function TeacherReportFormPage() {
                             key={ind.id}
                             className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                           >
-                            <div>
+                            <div className="min-w-0 flex-1">
                               <p className="text-sm font-semibold text-slate-900">
                                 {ind.title_id}
                               </p>
@@ -1026,7 +1095,19 @@ export default function TeacherReportFormPage() {
                                 {ind.title_en}
                               </p>
                             </div>
-                            <div className="flex flex-wrap gap-1.5 shrink-0">
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Edit ${ind.title_id}`}
+                                title="Edit indikator"
+                                onClick={() => openIndicatorEditor("life_skill", ind)}
+                                className="h-8 w-8 text-slate-500 hover:text-teal-700"
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </Button>
+                              <div className="flex flex-wrap gap-1.5">
                               {MASTERY_STAGES.map((st) => {
                                 const meta = MASTERY_STAGE_META[st];
                                 const active = scores[ind.id]?.score === st;
@@ -1051,6 +1132,7 @@ export default function TeacherReportFormPage() {
                                   </button>
                                 );
                               })}
+                              </div>
                             </div>
                           </div>
                         );
@@ -1077,6 +1159,18 @@ export default function TeacherReportFormPage() {
 
         {/* TAB 4: HOLISTIC & MULTIPLE INTELLIGENCES */}
         <TabsContent value="tab4" className="mt-4 space-y-6">
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => openIndicatorEditor("holistic")}
+              className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50"
+            >
+              <Plus className="h-4 w-4 mr-1.5" />
+              Tambah Indikator
+            </Button>
+          </div>
           <Card className="montessori-card">
             <CardContent className="p-5 space-y-6">
               {holisticGroups.length === 0 ? (
@@ -1101,7 +1195,7 @@ export default function TeacherReportFormPage() {
                             key={ind.id}
                             className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                           >
-                            <div>
+                            <div className="min-w-0 flex-1">
                               <p className="text-sm font-semibold text-slate-900">
                                 {ind.title_id}
                               </p>
@@ -1109,7 +1203,19 @@ export default function TeacherReportFormPage() {
                                 {ind.title_en}
                               </p>
                             </div>
-                            <div className="flex flex-wrap gap-1.5 shrink-0">
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Edit ${ind.title_id}`}
+                                title="Edit indikator"
+                                onClick={() => openIndicatorEditor("holistic", ind)}
+                                className="h-8 w-8 text-slate-500 hover:text-teal-700"
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </Button>
+                              <div className="flex flex-wrap gap-1.5">
                               {MASTERY_STAGES.map((st) => {
                                 const meta = MASTERY_STAGE_META[st];
                                 const active = scores[ind.id]?.score === st;
@@ -1134,6 +1240,7 @@ export default function TeacherReportFormPage() {
                                   </button>
                                 );
                               })}
+                              </div>
                             </div>
                           </div>
                         );
@@ -1442,6 +1549,25 @@ export default function TeacherReportFormPage() {
           </Card>
         </TabsContent>
       </Tabs>
+      <AssessmentIndicatorEditorDialog
+        open={indicatorEditorOpen}
+        onOpenChange={(open) => {
+          setIndicatorEditorOpen(open);
+          if (!open) setEditingIndicator(null);
+        }}
+        category={indicatorEditorCategory}
+        indicator={editingIndicator}
+        subCategories={getSubCategories(indicatorEditorCategory)}
+        defaultSubCategory={getSubCategories(indicatorEditorCategory)[0] ?? ""}
+        showSubCategory
+        onSaved={() =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["report-form-setup"] }),
+            queryClient.invalidateQueries({ queryKey: ["assessment-indicators"] }),
+            queryClient.invalidateQueries({ queryKey: ["official-report-bundle"] }),
+          ]).then(() => undefined)
+        }
+      />
     </div>
   );
 }
