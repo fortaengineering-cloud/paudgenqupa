@@ -3,6 +3,7 @@ import {
   BookOpenCheck,
   Building2,
   CalendarRange,
+  CalendarCheck,
   Camera,
   ClipboardCheck,
   FileSpreadsheet,
@@ -32,6 +33,12 @@ const adminGroups: SidebarNavGroup[] = [
         labelId: "Profil Sekolah",
         labelEn: "School Profile",
         icon: Building2,
+      },
+      {
+        to: "/admin/absensi",
+        labelId: "Absensi Manual",
+        labelEn: "Attendance",
+        icon: CalendarCheck,
       },
       {
         to: "/admin/siswa",
