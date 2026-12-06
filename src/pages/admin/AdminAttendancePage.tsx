@@ -41,6 +41,12 @@ const CODE_META: Record<
 export default function AdminAttendancePage() {
   const queryClient = useQueryClient();
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [totalHariKbm, setTotalHariKbm] = useState<number>(() => {
+    const saved = localStorage.getItem("tunas_total_hari_kbm");
+    const parsed = saved ? Number(saved) : 83;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 83;
+  });
+  const [syncingKbm, setSyncingKbm] = useState(false);
   const [selections, setSelections] = useState<Record<string, AttendanceCode>>({});
   const [saving, setSaving] = useState(false);
   const [dailyLog, setDailyLog] = useState<Record<string, Record<string, AttendanceCode>>>(() => {
@@ -130,17 +136,36 @@ export default function AdminAttendancePage() {
         const existing = data.reportsMap[studentId];
 
         if (existing) {
-          const nextVal = (existing[field] ?? 0) + 1;
+          const nextS = field === "attendance_sick" ? (existing.attendance_sick ?? 0) + 1 : existing.attendance_sick ?? 0;
+          const nextI = field === "attendance_excused" ? (existing.attendance_excused ?? 0) + 1 : existing.attendance_excused ?? 0;
+          const nextA = field === "attendance_absent" ? (existing.attendance_absent ?? 0) + 1 : existing.attendance_absent ?? 0;
+          const nextH =
+            field === "attendance_present"
+              ? (existing.attendance_present ?? 0) + 1
+              : Math.max(0, totalHariKbm - (nextS + nextI + nextA));
           const { error } = await supabase
             .from("student_reports")
-            .update({ [field]: nextVal, updated_at: new Date().toISOString() })
+            .update({
+              attendance_present: nextH,
+              attendance_sick: nextS,
+              attendance_excused: nextI,
+              attendance_absent: nextA,
+              updated_at: new Date().toISOString(),
+            })
             .eq("id", existing.id);
           if (error) throw error;
         } else {
+          const initS = field === "attendance_sick" ? 1 : 0;
+          const initI = field === "attendance_excused" ? 1 : 0;
+          const initA = field === "attendance_absent" ? 1 : 0;
+          const initH = Math.max(0, totalHariKbm - (initS + initI + initA));
           const { error } = await supabase.from("student_reports").insert({
             student_id: studentId,
             term_id: data.activeTerm.id,
-            [field]: 1,
+            attendance_present: initH,
+            attendance_sick: initS,
+            attendance_excused: initI,
+            attendance_absent: initA,
           });
           if (error) throw error;
         }
@@ -170,6 +195,52 @@ export default function AdminAttendancePage() {
     }
   };
 
+  const handleSyncTotalKbm = async () => {
+    if (!data?.activeTerm) return;
+    setSyncingKbm(true);
+    try {
+      localStorage.setItem("tunas_total_hari_kbm", String(totalHariKbm));
+      for (const s of data.students) {
+        const existing = data.reportsMap[s.id];
+        const sick = existing?.attendance_sick ?? 0;
+        const excused = existing?.attendance_excused ?? 0;
+        const absent = existing?.attendance_absent ?? 0;
+        const present = Math.max(0, totalHariKbm - (sick + excused + absent));
+
+        if (existing) {
+          const { error } = await supabase
+            .from("student_reports")
+            .update({ attendance_present: present, updated_at: new Date().toISOString() })
+            .eq("id", existing.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from("student_reports").insert({
+            student_id: s.id,
+            term_id: data.activeTerm.id,
+            attendance_present: present,
+            attendance_sick: 0,
+            attendance_excused: 0,
+            attendance_absent: 0,
+          });
+          if (error) throw error;
+        }
+      }
+      await queryClient.invalidateQueries({ queryKey: ["admin-manual-attendance"] });
+      toast({
+        title: "Hari Masuk Diperbarui",
+        description: `Total Hari KBM (${totalHariKbm}) berhasil diterapkan ke seluruh murid.`,
+      });
+    } catch (err) {
+      toast({
+        title: "Gagal memperbarui Hari KBM",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan.",
+        variant: "destructive",
+      });
+    } finally {
+      setSyncingKbm(false);
+    }
+  };
+
   const students = data?.students ?? [];
 
   return (
@@ -182,7 +253,28 @@ export default function AdminAttendancePage() {
           subtitleEn="Quick daily attendance entry synced to student report cards"
         />
 
-        <div className="flex items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
+            <Label className="text-xs text-slate-500">Total Hari KBM</Label>
+            <div className="flex items-center gap-1.5">
+              <Input
+                type="number"
+                min={0}
+                value={totalHariKbm}
+                onChange={(e) => setTotalHariKbm(Math.max(0, Number(e.target.value) || 0))}
+                className="rounded-xl bg-white w-20"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleSyncTotalKbm}
+                disabled={syncingKbm}
+                className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 text-xs"
+              >
+                {syncingKbm ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Hitung Hadir"}
+              </Button>
+            </div>
+          </div>
           <div className="space-y-1">
             <Label className="text-xs text-slate-500">Tanggal Absensi</Label>
             <Input
