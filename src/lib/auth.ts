@@ -85,8 +85,10 @@ export async function loginParentWithPhone(phone: string, password: string) {
 }
 
 export async function loginStaffWithEmail(email: string, password: string) {
+  const raw = email.trim().toLowerCase();
+  const normalizedEmail = raw.includes("@") ? raw : `${raw}@tunas.genqupa.com`;
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
+    email: normalizedEmail,
     password,
   });
 

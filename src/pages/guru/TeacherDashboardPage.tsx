@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
@@ -8,6 +9,8 @@ import {
   ClipboardCheck,
   Clock,
   FileSpreadsheet,
+  KeyRound,
+  Loader2,
   QrCode,
   School,
   UserCheck,
@@ -15,14 +18,57 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
+import { toast } from "@/hooks/use-toast";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { ReportTerm, SchoolClass } from "@/types/database";
 
 export default function TeacherDashboardPage() {
   const { isRestrictedTeacher, filterClasses, filterStudents } = useTeacherScope();
+  const [pwOpen, setPwOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [savingPw, setSavingPw] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.trim().length < 6) {
+      toast({
+        title: "Password minimal 6 karakter",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSavingPw(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword.trim() });
+      if (error) throw error;
+      toast({
+        title: "Password Berhasil Diubah",
+        description: "Silakan gunakan password baru saat login berikutnya.",
+      });
+      setNewPassword("");
+      setPwOpen(false);
+    } catch (err) {
+      toast({
+        title: "Gagal mengganti password",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingPw(false);
+    }
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ["teacher-dashboard-overview", isRestrictedTeacher],
@@ -121,9 +167,21 @@ export default function TeacherDashboardPage() {
           subtitleEn="Active classes, pending assessments & quick input actions"
         />
         {data?.activeTerm && (
-          <Badge className="bg-teal-100 text-teal-800 border border-teal-200 px-3 py-1 rounded-full text-xs w-fit">
-            {data.activeTerm.title}
-          </Badge>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setPwOpen(true)}
+              className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 text-xs"
+            >
+              <KeyRound className="h-3.5 w-3.5 mr-1.5" />
+              Ganti Password
+            </Button>
+            <Badge className="bg-teal-100 text-teal-800 border border-teal-200 px-3 py-1 rounded-full text-xs w-fit">
+              {data.activeTerm.title}
+            </Badge>
+          </div>
         )}
       </div>
 
@@ -324,6 +382,48 @@ export default function TeacherDashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={pwOpen} onOpenChange={setPwOpen}>
+        <DialogContent className="rounded-2xl max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-base flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-teal-600" />
+              Ganti Password Akun Guru
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleChangePassword} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Password Baru (minimal 6 karakter)</Label>
+              <Input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Masukkan password baru..."
+                className="rounded-xl"
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPwOpen(false)}
+                className="rounded-xl"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                disabled={savingPw}
+                className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
+              >
+                {savingPw && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
+                Simpan Password
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
