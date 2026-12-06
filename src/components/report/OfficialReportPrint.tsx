@@ -126,6 +126,7 @@ export default function OfficialReportPrint({
   const [staffStudentId, setStaffStudentId] = useState(initialStudentId || "");
   const [selectedTermId, setSelectedTermId] = useState("");
   const [paperSize, setPaperSize] = useState<"A4" | "F4">("F4");
+  const [includeCover, setIncludeCover] = useState(true);
   const [feedback, setFeedback] = useState("");
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
   const [studentPhotoUrl, setStudentPhotoUrl] = useState<string | null>(null);
@@ -562,6 +563,18 @@ export default function OfficialReportPrint({
               ))}
             </div>
 
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeCover}
+                onChange={(e) => setIncludeCover(e.target.checked)}
+                className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+              />
+              <span>
+                Sertakan Halaman Sampul / <span className="italic">Include Cover Page</span>
+              </span>
+            </label>
+
             <Button
               type="button"
               onClick={handlePrintPdf}
@@ -658,6 +671,103 @@ export default function OfficialReportPrint({
             paperSize === "F4" ? "max-w-[215mm]" : "max-w-[210mm]"
           )}
         >
+          {/* DEDICATED COVER PAGE (HALAMAN SAMPUL) */}
+          {includeCover && (
+            <div className="min-h-[260mm] flex flex-col justify-between border-2 border-teal-700/80 rounded-2xl p-8 bg-white print:break-after-page mb-8 print:mb-0">
+              {/* Top Section */}
+              <div className="flex flex-col items-center text-center space-y-4 pt-4">
+                <div className="p-3 rounded-2xl border border-teal-200 bg-teal-50/50">
+                  <LogoMark className="w-20 h-20" imageClassName="w-20 h-20" />
+                </div>
+                <div className="space-y-1.5">
+                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-wide text-teal-900 uppercase">
+                    LAPORAN PERKEMBANGAN PESERTA DIDIK
+                  </h1>
+                  <p className="text-sm italic font-semibold text-teal-700">
+                    Student Progress Report — Fase Fondasi (PAUD)
+                  </p>
+                  <p className="text-xs font-semibold text-slate-600 pt-1">
+                    {currentTerm?.title || "Tahun Ajaran Aktif"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Middle Section (Identitas Peserta Didik) */}
+              <div className="mx-auto w-full max-w-md rounded-2xl border-2 border-teal-600/30 bg-teal-50/40 p-6 text-center space-y-3">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-teal-800">
+                  Identitas Peserta Didik / <span className="italic">Student Identity</span>
+                </p>
+                <div className="space-y-1">
+                  <p className="text-xs text-slate-500">Nama Peserta Didik</p>
+                  <p className="text-lg font-extrabold text-slate-900 uppercase tracking-wide">
+                    {student.full_name}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-teal-200/70 text-xs">
+                  <div>
+                    <p className="text-[11px] text-slate-500">NIS</p>
+                    <p className="font-mono font-bold text-slate-900">{student.nis || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500">Kelas / Rombel</p>
+                    <p className="font-bold text-slate-900">
+                      {(report?.class as { name?: string } | undefined)?.name || "-"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom Section (Identitas Satuan Pendidikan) */}
+              <div className="space-y-4">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs text-slate-700 space-y-1.5">
+                  <p className="font-bold text-teal-900 uppercase tracking-wide text-[11px] mb-1">
+                    Identitas Satuan Pendidikan /{" "}
+                    <span className="italic font-semibold normal-case">School Profile</span>
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
+                    <p>
+                      <span className="font-semibold text-slate-900">Nama Sekolah:</span>{" "}
+                      {schoolProfile.school_name}
+                    </p>
+                    <p>
+                      <span className="font-semibold text-slate-900">NPSN:</span>{" "}
+                      {schoolProfile.npsn || "-"}
+                    </p>
+                    <p className="sm:col-span-2">
+                      <span className="font-semibold text-slate-900">Alamat:</span>{" "}
+                      {[
+                        schoolProfile.address,
+                        schoolProfile.village ? `Desa/Kel. ${schoolProfile.village}` : "",
+                        schoolProfile.district ? `Kec. ${schoolProfile.district}` : "",
+                        schoolProfile.regency,
+                        schoolProfile.province,
+                        schoolProfile.postal_code,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                    <p>
+                      <span className="font-semibold text-slate-900">Telp / WA:</span>{" "}
+                      {schoolProfile.phone || "-"}
+                    </p>
+                    <p>
+                      <span className="font-semibold text-slate-900">Email:</span>{" "}
+                      {schoolProfile.email || "-"}
+                    </p>
+                    <p className="sm:col-span-2">
+                      <span className="font-semibold text-slate-900">Website:</span>{" "}
+                      {schoolProfile.website || "-"}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-center text-[11px] font-semibold text-teal-800 tracking-wide">
+                  {schoolProfile.school_name} • {schoolProfile.regency || "Pandeglang"},{" "}
+                  {schoolProfile.province || "Banten"}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* KOP RAPOR / OFFICIAL HEADER */}
           <header className="border-b-2 border-teal-700 pb-4 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
