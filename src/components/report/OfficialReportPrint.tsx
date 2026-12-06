@@ -681,7 +681,12 @@ export default function OfficialReportPrint({
         >
           {/* DEDICATED COVER PAGE (HALAMAN SAMPUL) */}
           {includeCover && (
-            <div className="min-h-[260mm] flex flex-col justify-between border-2 border-teal-700/80 rounded-2xl p-8 bg-white print:break-after-page mb-8 print:mb-0">
+            <div
+              className={cn(
+                "flex flex-col justify-between border-2 border-teal-700/80 rounded-2xl p-8 bg-white print:break-after-page mb-8 print:mb-0",
+                paperSize === "F4" ? "min-h-[296mm]" : "min-h-[260mm]"
+              )}
+            >
               {/* Top Section */}
               <div className="flex flex-col items-center text-center space-y-4 pt-4">
                 <div className="p-3 rounded-2xl border border-teal-200 bg-teal-50/50">
@@ -1387,7 +1392,7 @@ export default function OfficialReportPrint({
             </table>
             </div>
 
-            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-1">
+            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-1 break-inside-avoid">
               <p className="font-bold text-teal-900">
                 Catatan Tindak Lanjut / Follow-up Notes:
               </p>
