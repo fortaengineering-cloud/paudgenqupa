@@ -2,7 +2,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute, { PpdbAccessNotice } from "@/components/auth/ProtectedRoute";
 import AdminLayout from "@/components/layouts/AdminLayout";
@@ -35,6 +36,43 @@ import ParentReportPage from "./pages/orang-tua/ParentReportPage";
 
 const queryClient = new QueryClient();
 
+function ScrollPersistence() {
+  const { pathname, search } = useLocation();
+  const key = `scroll:${pathname}${search}`;
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(key);
+    if (saved) {
+      const y = Number(saved);
+      if (!Number.isNaN(y) && y > 0) {
+        const timer = setTimeout(() => window.scrollTo(0, y), 120);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [key]);
+
+  useEffect(() => {
+    let ticking = false;
+    const saveScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(() => {
+          sessionStorage.setItem(key, String(window.scrollY));
+          ticking = false;
+        });
+      }
+    };
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    window.addEventListener("beforeunload", saveScroll);
+    return () => {
+      window.removeEventListener("scroll", saveScroll);
+      window.removeEventListener("beforeunload", saveScroll);
+    };
+  }, [key]);
+
+  return null;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -47,6 +85,7 @@ const App = () => (
             v7_relativeSplatPath: true,
           }}
         >
+          <ScrollPersistence />
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Index />} />

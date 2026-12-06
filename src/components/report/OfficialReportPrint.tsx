@@ -1856,7 +1856,9 @@ export default function OfficialReportPrint({
             {/* Official Signature Block: Left = Kepala Sekolah, Center = Orang Tua, Right = Wali Kelas */}
             {bundle?.reportDateText && (
               <div className="pt-4 text-right text-xs font-medium text-slate-700">
-                {bundle.reportDateText}
+                {bundle.reportDateText.toLowerCase().includes("pandeglang")
+                  ? bundle.reportDateText
+                  : `${schoolProfile.regency || "Pandeglang"}, ${bundle.reportDateText}`}
               </div>
             )}
             <div className="grid grid-cols-3 gap-4 pt-4 text-center text-xs items-start">
