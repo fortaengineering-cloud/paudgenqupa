@@ -73,6 +73,26 @@ export default function ParentHomePage() {
   const [childPhotoUrl, setChildPhotoUrl] = useState<string | null>(null);
   const [editBiodataOpen, setEditBiodataOpen] = useState(false);
 
+  const { data: ppdbApplicants = [] } = useQuery({
+    queryKey: ["parent-ppdb-applicants", user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("ppdb_applicants")
+        .select("id, full_name, status, payment_proof_url, metadata, created_at")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false });
+      return (data ?? []) as Array<{
+        id: string;
+        full_name: string;
+        status: string;
+        payment_proof_url: string | null;
+        metadata: Record<string, unknown> | null;
+        created_at: string;
+      }>;
+    },
+  });
+
   const { data: childData, isLoading: loadingData } = useQuery({
     queryKey: ["parent-child-overview", selectedChildId],
     enabled: Boolean(selectedChildId),
@@ -344,6 +364,62 @@ export default function ParentHomePage() {
 
   return (
     <div className="space-y-6">
+      {/* Non-breaking PPDB Status Card for prospective students */}
+      {ppdbApplicants.length > 0 && (
+        <Card className="montessori-card border-teal-200 bg-teal-50/40">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm sm:text-base font-bold text-teal-950">
+              Status Pendaftaran PPDB /{" "}
+              <span className="italic font-normal text-teal-800">PPDB Registration Status</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {ppdbApplicants.map((app) => {
+              const isVerified = app.status === "verified";
+              const isLulus = Boolean(app.metadata?.lulus) || app.status === "accepted";
+              const hasProof = Boolean(app.payment_proof_url);
+              return (
+                <div
+                  key={app.id}
+                  className="rounded-xl border border-teal-200 bg-white p-3.5 text-xs sm:text-sm space-y-1.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-900">{app.full_name}</span>
+                    <Badge
+                      variant="outline"
+                      className={
+                        isLulus
+                          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                          : isVerified
+                          ? "bg-teal-50 text-teal-800 border-teal-200"
+                          : "bg-amber-50 text-amber-800 border-amber-200"
+                      }
+                    >
+                      {isLulus
+                        ? "Lulus – Menunggu Pembayaran Uang Masuk"
+                        : isVerified
+                        ? "Terverifikasi – Undangan Placement Test & Interview Orang Tua"
+                        : hasProof
+                        ? "Menunggu Verifikasi"
+                        : "Tagihan Uang Pendaftaran Rp 200.000"}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    {isLulus
+                      ? "Selamat! Ananda dinyatakan Lulus. Silakan selesaikan pembayaran Uang Masuk sesuai rincian yang dikirimkan melalui WhatsApp Admin."
+                      : isVerified
+                      ? "Pembayaran uang pendaftaran telah diverifikasi. Ananda diundang mengikuti Placement Test & Interview Orang Tua."
+                      : hasProof
+                      ? "Bukti pembayaran uang pendaftaran Rp 200.000 telah dikirim dan sedang menunggu verifikasi Admin."
+                      : "Silakan selesaikan pembayaran Uang Pendaftaran sebesar Rp 200.000 dan unggah bukti transfer."}
+                  </p>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <BilingualHeading
           idText="Beranda Perkembangan Anak"

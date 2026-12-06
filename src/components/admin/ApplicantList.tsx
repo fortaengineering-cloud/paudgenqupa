@@ -44,7 +44,7 @@ const statusConfig = {
 const DEFAULT_SETTINGS = {
   bank_info: "BSI - 7148785443 a.n Ayi Jabaruti",
   wa_template_tagihan: "Assalamu'alaikum Ayah/Bunda [NAMA_AYAH] / [NAMA_IBU], ✨\n\nAlhamdulillah, pendaftaran online ananda [NAMA_ANAK] telah berhasil masuk ke sistem PPDB PAUD Tunas GenQuPa. 🏫\n\nUntuk melanjutkan proses pendaftaran ke tahap berikutnya, mohon berkenan menyelesaikan biaya pendaftaran sebesar Rp 200.000,-. Pembayaran dapat dilakukan secara tunai (cash) atau melalui transfer ke rekening berikut:\n\n💳 [BANK_INFO]\n\nBagi Ayah/Bunda yang melakukan pembayaran via transfer, mohon untuk segera mengonfirmasi dengan mengunggah bukti transfer di aplikasi, atau membalas pesan WA ini agar data dapat segera kami verifikasi. 🧾✅\n\nPengumuman selanjutnya terkait alur PPDB akan kami infokan melalui pesan WA dan juga dapat dipantau langsung di aplikasi. 📱\n\nTerima kasih atas kepercayaannya memilih PAUD Tunas GenQuPa. Semoga Allah Ta'ala meridhai dan senantiasa memberikan kemudahan bagi kita semua. 🤲\n\nJazaakumullaahu khayran wa baarakallahu fiikum.\nPanitia PPDB PAUD Tunas GenQuPa 🌿",
-  wa_template_penerimaan: "Assalamu'alaikum Ayah/Bunda [NAMA_ORTU], ✨\n\nAlhamdulillah, ananda [NAMA_ANAK] dinyatakan LULUS dalam seleksi penerimaan siswa baru PAUD GenQuPa. 🏫🎊\n\nSilakan datang ke sekolah untuk proses daftar ulang. Selamat! 📱🤩",
+  wa_template_penerimaan: "Assalamu'alaikum [NAMA_ORTU], ✨\n\nAlhamdulillah, ananda [NAMA_ANAK] dinyatakan *LULUS* dalam seleksi penerimaan siswa baru TK/PAUD Tunas GenQuPa. 🏫🎊\n\nUntuk melanjutkan proses aktivasi siswa, mohon berkenan menyelesaikan pembayaran *Uang Masuk* (mencakup uang sarana sekolah, seragam, buku, dan perlengkapan belajar) sebesar:\n💰 *Total Nominal:* [NOMINAL_UANG_MASUK]\n📅 *Batas Waktu:* paling lambat tanggal [BATAS_WAKTU]\n\nPembayaran dapat dilakukan melalui transfer ke rekening:\n💳 [BANK_INFO]\n\nMohon konfirmasi dengan membalas pesan WA ini setelah melakukan pembayaran. Jazaakumullaahu khayran. 🤲\nPanitia PPDB TK/PAUD Tunas GenQuPa 🌿",
 };
 
 // --- FUNGSI MENGHITUNG USIA ---
@@ -124,10 +124,30 @@ export default function ApplicantList() {
       parentNameCombined = `Ayah/Bunda ${applicant.profiles?.name || "Orang Tua"}`;
     }
     
+    let nominalUangMasuk = "Rp 2.500.000";
+    let batasWaktu = "15 Juli 2026";
+    if (type === "penerimaan") {
+      const inputNominal = window.prompt(
+        "Masukkan Nominal Total Uang Masuk (contoh: Rp 2.500.000):",
+        nominalUangMasuk
+      );
+      if (inputNominal === null) return;
+      nominalUangMasuk = inputNominal.trim() || nominalUangMasuk;
+
+      const inputBatas = window.prompt(
+        "Masukkan Batas Waktu Pembayaran (paling lambat tanggal ...):",
+        batasWaktu
+      );
+      if (inputBatas === null) return;
+      batasWaktu = inputBatas.trim() || batasWaktu;
+    }
+
     const message = template
       .replace(/\[NAMA_ORTU\]/g, parentNameCombined)
       .replace(/\[NAMA_AYAH\]/g, ayah || "Ayah")
       .replace(/\[NAMA_IBU\]/g, ibu || "Bunda")
+      .replace(/\[NOMINAL_UANG_MASUK\]/g, nominalUangMasuk)
+      .replace(/\[BATAS_WAKTU\]/g, batasWaktu)
       .replace(/\[NAMA_ANAK\]/g, applicant.full_name)
       .replace(/\[BANK_INFO\]/g, settings.bank_info);
 
