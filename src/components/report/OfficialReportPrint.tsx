@@ -1044,7 +1044,7 @@ export default function OfficialReportPrint({
                             </td>
                           </tr>
                           <tr>
-                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px]">
+                            <td className="px-4 py-2 text-slate-500 font-medium uppercase text-[13.75px] whitespace-nowrap">
                               Tanggal Lahir / <span className="italic">Birth Date</span>
                             </td>
                             <td className="px-4 py-2 font-semibold text-slate-800">
@@ -1176,26 +1176,26 @@ export default function OfficialReportPrint({
                 <table className="text-xs w-full border-collapse">
                   <tbody>
                     <tr className="border-b border-slate-100">
-                      <td className="py-1.5">Hadir / <span className="italic">Present</span></td>
-                      <td className="py-1.5 text-right font-bold text-teal-700">
+                      <td className="px-3 py-1.5">Hadir / <span className="italic">Present</span></td>
+                      <td className="px-3 py-1.5 text-right font-bold text-teal-700">
                         {report?.attendance_present ?? 0} hari
                       </td>
                     </tr>
                     <tr className="border-b border-slate-100">
-                      <td className="py-1.5">Sakit / <span className="italic">Sick</span></td>
-                      <td className="py-1.5 text-right font-semibold">
+                      <td className="px-3 py-1.5">Sakit / <span className="italic">Sick</span></td>
+                      <td className="px-3 py-1.5 text-right font-semibold">
                         {report?.attendance_sick ?? 0} hari
                       </td>
                     </tr>
                     <tr className="border-b border-slate-100">
-                      <td className="py-1.5">Izin / <span className="italic">Permission</span></td>
-                      <td className="py-1.5 text-right font-semibold">
+                      <td className="px-3 py-1.5">Izin / <span className="italic">Permission</span></td>
+                      <td className="px-3 py-1.5 text-right font-semibold">
                         {report?.attendance_excused ?? 0} hari
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-1.5">Alpa / <span className="italic">Absent</span></td>
-                      <td className="py-1.5 text-right font-semibold">
+                      <td className="px-3 py-1.5">Alpa / <span className="italic">Absent</span></td>
+                      <td className="px-3 py-1.5 text-right font-semibold">
                         {report?.attendance_absent ?? 0} hari
                       </td>
                     </tr>
@@ -1360,10 +1360,10 @@ export default function OfficialReportPrint({
                   <th className="border border-slate-300 px-2 py-1.5 text-left w-[42%]">
                     Indikator / <span className="italic">Indicator</span> (ID / EN)
                   </th>
-                  <th className="border border-slate-300 px-1 py-1.5 w-8 text-center">BB</th>
-                  <th className="border border-slate-300 px-1 py-1.5 w-8 text-center">MB</th>
-                  <th className="border border-slate-300 px-1 py-1.5 w-8 text-center">BSH</th>
-                  <th className="border border-slate-300 px-1 py-1.5 w-8 text-center">BSB</th>
+                  <th className="border border-slate-300 px-1 py-1.5 w-10 text-center">BB</th>
+                  <th className="border border-slate-300 px-1 py-1.5 w-10 text-center">MB</th>
+                  <th className="border border-slate-300 px-1 py-1.5 w-10 text-center">BSH</th>
+                  <th className="border border-slate-300 px-1 py-1.5 w-10 text-center">BSB</th>
                   <th className="border border-slate-300 px-2 py-1.5 text-left">Catatan</th>
                 </tr>
               </thead>
