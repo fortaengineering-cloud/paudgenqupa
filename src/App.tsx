@@ -19,6 +19,7 @@ import NotFound from "./pages/NotFound";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminStudentsPage from "./pages/admin/AdminStudentsPage";
 import AdminCurriculumPage from "./pages/admin/AdminCurriculumPage";
+import AdminSchoolProfilePage from "./pages/admin/AdminSchoolProfilePage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import AdminPeriodsPage from "./pages/admin/AdminPeriodsPage";
 
@@ -67,6 +68,7 @@ const App = () => (
                 <Route path="dashboard" element={<AdminDashboardPage />} />
                 <Route path="siswa" element={<AdminStudentsPage />} />
                 <Route path="kurikulum" element={<AdminCurriculumPage />} />
+                <Route path="profil-sekolah" element={<AdminSchoolProfilePage />} />
                 <Route path="pengguna" element={<AdminUsersPage />} />
                 <Route path="periode" element={<AdminPeriodsPage />} />
               </Route>

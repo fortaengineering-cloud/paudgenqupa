@@ -1,6 +1,7 @@
 import {
   BookOpen,
   BookOpenCheck,
+  Building2,
   CalendarRange,
   Camera,
   ClipboardCheck,
@@ -25,6 +26,12 @@ const adminGroups: SidebarNavGroup[] = [
         labelId: "Dasbor Admin",
         labelEn: "Admin Dashboard",
         icon: LayoutDashboard,
+      },
+      {
+        to: "/admin/profil-sekolah",
+        labelId: "Profil Sekolah",
+        labelEn: "School Profile",
+        icon: Building2,
       },
       {
         to: "/admin/siswa",

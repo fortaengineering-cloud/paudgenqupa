@@ -18,6 +18,10 @@ import { useParentChildren } from "@/hooks/useParentChildren";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useToast } from "@/hooks/use-toast";
 import { cn, formatGenderFull, formatSalawat } from "@/lib/utils";
+import {
+  DEFAULT_SCHOOL_PROFILE,
+  type SchoolProfileForm,
+} from "@/pages/admin/AdminSchoolProfilePage";
 import LogoMark from "@/components/LogoMark";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import EditChildBiodataDialog from "@/components/parent/EditChildBiodataDialog";
@@ -174,6 +178,27 @@ export default function OfficialReportPrint({
       setSelectedTermId(terms[0].id);
     }
   }, [terms, selectedTermId]);
+
+  const { data: schoolProfile = DEFAULT_SCHOOL_PROFILE } = useQuery({
+    queryKey: ["school-profile"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            limit: (n: number) => {
+              maybeSingle: () => Promise<{ data: SchoolProfileForm | null; error: unknown }>;
+            };
+          };
+        };
+      })
+        .from("school_profile")
+        .select("*")
+        .limit(1)
+        .maybeSingle();
+      if (error || !data) return DEFAULT_SCHOOL_PROFILE;
+      return { ...DEFAULT_SCHOOL_PROFILE, ...data };
+    },
+  });
 
   const { data: bundle, isLoading } = useQuery({
     queryKey: ["official-report-bundle", activeStudentId, selectedTermId],
@@ -661,6 +686,55 @@ export default function OfficialReportPrint({
               </p>
             </div>
           </header>
+
+          {/* IDENTITAS SATUAN PENDIDIKAN / SCHOOL PROFILE */}
+          <section className="rounded-xl border border-teal-200 bg-teal-50/30 p-3.5 break-inside-avoid">
+            <h2 className="text-xs font-bold text-teal-900 mb-2 uppercase tracking-wide">
+              Identitas Satuan Pendidikan /{" "}
+              <span className="italic font-semibold normal-case">School Profile</span>
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-[11px] text-slate-700">
+              <div className="flex gap-2">
+                <span className="font-semibold text-slate-900 w-32 shrink-0">Nama Sekolah</span>
+                <span>: {schoolProfile.school_name}</span>
+              </div>
+              <div className="flex gap-2">
+                <span className="font-semibold text-slate-900 w-32 shrink-0">NPSN</span>
+                <span>: {schoolProfile.npsn || "-"}</span>
+              </div>
+              <div className="flex gap-2 sm:col-span-2">
+                <span className="font-semibold text-slate-900 w-32 shrink-0">Alamat Lengkap</span>
+                <span>
+                  :{" "}
+                  {[
+                    schoolProfile.address,
+                    schoolProfile.village ? `Desa/Kel. ${schoolProfile.village}` : "",
+                    schoolProfile.district ? `Kec. ${schoolProfile.district}` : "",
+                    schoolProfile.regency,
+                    schoolProfile.province,
+                    schoolProfile.postal_code,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <span className="font-semibold text-slate-900 w-32 shrink-0">Kontak / Email</span>
+                <span>
+                  :{" "}
+                  {[schoolProfile.phone, schoolProfile.email].filter(Boolean).join(" • ") || "-"}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <span className="font-semibold text-slate-900 w-32 shrink-0">Website</span>
+                <span>: {schoolProfile.website || "-"}</span>
+              </div>
+              <div className="flex gap-2 sm:col-span-2">
+                <span className="font-semibold text-slate-900 w-32 shrink-0">Kepala Sekolah</span>
+                <span>: {schoolProfile.principal_name}</span>
+              </div>
+            </div>
+          </section>
 
           {/* BAGIAN I — IDENTITAS, KEHADIRAN & KESEHATAN */}
           <section className="space-y-4">
@@ -1454,7 +1528,7 @@ export default function OfficialReportPrint({
             </h2>
 
             {/* A. Keterangan Nilai Kualitatif */}
-            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2 text-[11px] leading-relaxed break-inside-avoid">
+            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2 text-xs leading-relaxed break-inside-avoid">
               <p className="font-bold text-teal-950">
                 A. Keterangan Nilai Kualitatif /{" "}
                 <span className="italic font-semibold">Qualitative Assessment Guide</span>
@@ -1537,7 +1611,7 @@ export default function OfficialReportPrint({
                         className="rounded-xl border border-slate-200 bg-white p-3 space-y-1 break-inside-avoid"
                       >
                         <p className="text-xs font-bold text-teal-900">{item.title}</p>
-                        <p className="text-[11px] text-slate-700 whitespace-pre-line leading-relaxed">
+                        <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">
                           {item.text}
                         </p>
                       </div>
@@ -1672,7 +1746,7 @@ export default function OfficialReportPrint({
                 </p>
                 <div className="h-24" />
                 <div className="border-t border-slate-400 mx-4 pt-1 font-bold text-slate-900">
-                  {bundle?.principalName || "( Kepala Sekolah )"}
+                  {schoolProfile.principal_name || bundle?.principalName || "( Kepala Sekolah )"}
                 </div>
               </div>
               <div className="flex flex-col">
