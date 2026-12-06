@@ -64,6 +64,7 @@ export default function StudentQrAttendancePage() {
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const scanLockRef = useRef<Record<string, number>>({});
   const [scanning, setScanning] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
@@ -168,8 +169,10 @@ export default function StudentQrAttendancePage() {
 
     const table = (supabase as unknown as {
       from: (t: string) => {
-        insert: (v: unknown) => Promise<{ error: Error | null }>;
-        update: (v: unknown) => { eq: (k: string, val: string) => Promise<{ error: Error | null }> };
+        upsert: (
+          v: unknown,
+          opts: { onConflict: string }
+        ) => Promise<{ error: Error | null }>;
       };
     }).from("student_attendance");
 
@@ -186,9 +189,9 @@ export default function StudentQrAttendancePage() {
       updated_at: nowIso,
     };
 
-    const { error } = existing
-      ? await table.update(payload).eq("id", existing.id)
-      : await table.insert(payload);
+    const { error } = await table.upsert(payload, {
+      onConflict: "student_id,attendance_date",
+    });
 
     if (error) throw error;
     await queryClient.invalidateQueries({ queryKey: ["student-attendance-daily", targetDate] });
@@ -196,6 +199,11 @@ export default function StudentQrAttendancePage() {
   };
 
   const handleQrDecoded = async (decodedText: string) => {
+    const nowMs = Date.now();
+    const lastScan = scanLockRef.current[decodedText] ?? 0;
+    if (nowMs - lastScan < 3000) return;
+    scanLockRef.current[decodedText] = nowMs;
+
     const matched = students.find(
       (s) => s.nis && (decodedText.trim() === s.nis || decodedText.includes(s.nis))
     );
