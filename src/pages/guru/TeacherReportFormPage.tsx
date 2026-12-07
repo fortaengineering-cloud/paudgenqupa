@@ -1876,11 +1876,11 @@ const TAHSIN_LEVELS = [
         <div className="fixed bottom-5 right-5 z-40">
           <Button
             type="button"
-            disabled={saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
+            disabled={saveReportMutation.isPending}
+            onClick={() => saveReportMutation.mutate()}
             className="rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl px-5 h-11 text-sm font-semibold"
           >
-            {saveMutation.isPending ? (
+            {saveReportMutation.isPending ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (
               <Save className="h-4 w-4 mr-2" />
