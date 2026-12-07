@@ -133,29 +133,37 @@ export default function TeacherChecklistPage() {
     },
     onMutate: async ({ subCategory, fromIndex, toIndex }) => {
       await queryClient.cancelQueries({ queryKey: ["checklist-setup"] });
-      const prev = queryClient.getQueryData<typeof setupData>(["checklist-setup"]);
-      if (prev?.indicators) {
-        const reordered = computeReorderedCategoryIndicators(
-          prev.indicators,
-          subCategory,
-          fromIndex,
-          toIndex
-        );
-        const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
-        const nextIndicators = prev.indicators
-          .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
-          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-        queryClient.setQueryData(["checklist-setup"], { ...prev, indicators: nextIndicators });
-      }
-      return { prev };
+      const prevEntries = queryClient.getQueriesData<typeof setupData>({
+        queryKey: ["checklist-setup"],
+      });
+      queryClient.setQueriesData<typeof setupData>(
+        { queryKey: ["checklist-setup"] },
+        (prev) => {
+          if (!prev?.indicators) return prev;
+          const reordered = computeReorderedCategoryIndicators(
+            prev.indicators,
+            subCategory,
+            fromIndex,
+            toIndex
+          );
+          const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
+          const nextIndicators = prev.indicators
+            .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
+            .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+          return { ...prev, indicators: nextIndicators };
+        }
+      );
+      return { prevEntries };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["checklist-setup"] });
       toast({ title: "Urutan indikator diperbarui" });
     },
     onError: (err: Error, _vars, ctx) => {
-      if (ctx?.prev) {
-        queryClient.setQueryData(["checklist-setup"], ctx.prev);
+      if (ctx?.prevEntries) {
+        for (const [key, data] of ctx.prevEntries) {
+          queryClient.setQueryData(key, data);
+        }
       }
       toast({
         title: "Gagal mengubah urutan",
@@ -180,28 +188,36 @@ export default function TeacherChecklistPage() {
     },
     onMutate: async ({ subCategory, toIndex }) => {
       await queryClient.cancelQueries({ queryKey: ["checklist-setup"] });
-      const prev = queryClient.getQueryData<typeof setupData>(["checklist-setup"]);
-      if (prev?.indicators) {
-        const reordered = computeReorderedSubCategories(
-          prev.indicators,
-          subCategory,
-          toIndex
-        );
-        const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
-        const nextIndicators = prev.indicators
-          .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
-          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-        queryClient.setQueryData(["checklist-setup"], { ...prev, indicators: nextIndicators });
-      }
-      return { prev };
+      const prevEntries = queryClient.getQueriesData<typeof setupData>({
+        queryKey: ["checklist-setup"],
+      });
+      queryClient.setQueriesData<typeof setupData>(
+        { queryKey: ["checklist-setup"] },
+        (prev) => {
+          if (!prev?.indicators) return prev;
+          const reordered = computeReorderedSubCategories(
+            prev.indicators,
+            subCategory,
+            toIndex
+          );
+          const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
+          const nextIndicators = prev.indicators
+            .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
+            .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+          return { ...prev, indicators: nextIndicators };
+        }
+      );
+      return { prevEntries };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["checklist-setup"] });
       toast({ title: "Urutan sub-kategori diperbarui" });
     },
     onError: (err: Error, _vars, ctx) => {
-      if (ctx?.prev) {
-        queryClient.setQueryData(["checklist-setup"], ctx.prev);
+      if (ctx?.prevEntries) {
+        for (const [key, data] of ctx.prevEntries) {
+          queryClient.setQueryData(key, data);
+        }
       }
       toast({
         title: "Gagal mengubah urutan sub-kategori",

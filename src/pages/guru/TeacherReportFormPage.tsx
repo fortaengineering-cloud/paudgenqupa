@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Edit2, Loader2, Plus, Printer, Save, Trash2 } from "lucide-react";
 import {
   PolarAngleAxis,
@@ -199,7 +199,35 @@ const TAHSIN_LEVELS = [
   const [indicatorEditorOpen, setIndicatorEditorOpen] = useState(false);
   const [manageIndicatorsOpen, setManageIndicatorsOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<AssessmentIndicator | null>(null);
-  const [activeTab, setActiveTab] = useState("tab1");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const VALID_TABS = ["tab1", "tab2", "tab3", "tab4", "tab5", "tab6", "tab7", "tab8"];
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    const urlTab = searchParams.get("tab");
+    if (urlTab && VALID_TABS.includes(urlTab)) return urlTab;
+    try {
+      const saved = localStorage.getItem("teacher_report_active_tab");
+      if (saved && VALID_TABS.includes(saved)) return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return "tab1";
+  });
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    try {
+      localStorage.setItem("teacher_report_active_tab", tab);
+    } catch {
+      // Ignore storage errors
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("tab", tab);
+        return next;
+      },
+      { replace: true }
+    );
+  };
   const [indicatorEditorCategory, setIndicatorEditorCategory] =
     useState<AssessmentIndicator["category"]>("islamic");
   const [kmNarratives, setKmNarratives] = useState<KurikulumMerdekaNarratives>({
@@ -637,35 +665,39 @@ const TAHSIN_LEVELS = [
       return { category, reordered };
     },
     onMutate: async ({ category, subCategory, fromIndex, toIndex }) => {
-      const qKey = ["teacher-report-setup", selectedStudentId];
-      await queryClient.cancelQueries({ queryKey: qKey });
-      const prev = queryClient.getQueryData<typeof setupData>(qKey);
-      if (prev?.indicators) {
-        const catItems = prev.indicators.filter((i) => i.category === category);
-        const reordered = computeReorderedCategoryIndicators(
-          catItems,
-          subCategory,
-          fromIndex,
-          toIndex
-        );
-        const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
-        const nextIndicators = prev.indicators
-          .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
-          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-        queryClient.setQueryData(qKey, { ...prev, indicators: nextIndicators });
-      }
-      return { prev };
+      await queryClient.cancelQueries({ queryKey: ["teacher-report-setup"] });
+      const prevEntries = queryClient.getQueriesData<typeof setupData>({
+        queryKey: ["teacher-report-setup"],
+      });
+      queryClient.setQueriesData<typeof setupData>(
+        { queryKey: ["teacher-report-setup"] },
+        (prev) => {
+          if (!prev?.indicators) return prev;
+          const catItems = prev.indicators.filter((i) => i.category === category);
+          const reordered = computeReorderedCategoryIndicators(
+            catItems,
+            subCategory,
+            fromIndex,
+            toIndex
+          );
+          const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
+          const nextIndicators = prev.indicators
+            .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
+            .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+          return { ...prev, indicators: nextIndicators };
+        }
+      );
+      return { prevEntries };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
       toast({ title: "Urutan indikator diperbarui" });
     },
     onError: (err: Error, _vars, ctx) => {
-      if (ctx?.prev) {
-        queryClient.setQueryData(
-          ["teacher-report-setup", selectedStudentId],
-          ctx.prev
-        );
+      if (ctx?.prevEntries) {
+        for (const [key, data] of ctx.prevEntries) {
+          queryClient.setQueryData(key, data);
+        }
       }
       toast({
         title: "Gagal mengubah urutan",
@@ -691,30 +723,34 @@ const TAHSIN_LEVELS = [
       return { category, reordered };
     },
     onMutate: async ({ category, subCategory, toIndex }) => {
-      const qKey = ["teacher-report-setup", selectedStudentId];
-      await queryClient.cancelQueries({ queryKey: qKey });
-      const prev = queryClient.getQueryData<typeof setupData>(qKey);
-      if (prev?.indicators) {
-        const catItems = prev.indicators.filter((i) => i.category === category);
-        const reordered = computeReorderedSubCategories(catItems, subCategory, toIndex);
-        const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
-        const nextIndicators = prev.indicators
-          .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
-          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-        queryClient.setQueryData(qKey, { ...prev, indicators: nextIndicators });
-      }
-      return { prev };
+      await queryClient.cancelQueries({ queryKey: ["teacher-report-setup"] });
+      const prevEntries = queryClient.getQueriesData<typeof setupData>({
+        queryKey: ["teacher-report-setup"],
+      });
+      queryClient.setQueriesData<typeof setupData>(
+        { queryKey: ["teacher-report-setup"] },
+        (prev) => {
+          if (!prev?.indicators) return prev;
+          const catItems = prev.indicators.filter((i) => i.category === category);
+          const reordered = computeReorderedSubCategories(catItems, subCategory, toIndex);
+          const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
+          const nextIndicators = prev.indicators
+            .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
+            .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+          return { ...prev, indicators: nextIndicators };
+        }
+      );
+      return { prevEntries };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
       toast({ title: "Urutan sub-kategori diperbarui" });
     },
     onError: (err: Error, _vars, ctx) => {
-      if (ctx?.prev) {
-        queryClient.setQueryData(
-          ["teacher-report-setup", selectedStudentId],
-          ctx.prev
-        );
+      if (ctx?.prevEntries) {
+        for (const [key, data] of ctx.prevEntries) {
+          queryClient.setQueryData(key, data);
+        }
       }
       toast({
         title: "Gagal mengubah urutan sub-kategori",
