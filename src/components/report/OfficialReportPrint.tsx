@@ -1764,7 +1764,7 @@ export default function OfficialReportPrint({
                         strokeDasharray="5 4"
                         opacity="0.6"
                       />
-                      <text x="476" y={Math.max(11, tY(tTarget) - 4)} textAnchor="end" className="text-[9px] fill-teal-700">
+                      <text x="24" y={Math.max(12, tY(tTarget))} dy="-5" textAnchor="start" className="text-[9px] font-semibold fill-teal-700">
                         Target: Hal. {tTarget}
                       </text>
                       <polygon
@@ -1826,7 +1826,7 @@ export default function OfficialReportPrint({
                         strokeDasharray="5 4"
                         opacity="0.6"
                       />
-                      <text x="476" y={Math.max(11, fY(fTarget) - 4)} textAnchor="end" className="text-[9px] fill-amber-700">
+                      <text x="24" y={Math.max(12, fY(fTarget))} dy="-5" textAnchor="start" className="text-[9px] font-semibold fill-amber-700">
                         Target: {fTarget} Surat
                       </text>
                       <polygon

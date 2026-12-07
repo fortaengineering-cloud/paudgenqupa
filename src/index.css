@@ -163,7 +163,7 @@
   }
 
   .report-scale-125 {
-    font-size: 1.1em;
+    font-size: 1.15em;
   }
   .report-scale-125 table,
   .report-scale-125 th,
@@ -175,12 +175,12 @@
   .report-scale-125 table td,
   .report-scale-125 table td p,
   .report-scale-125 table td span:not(.italic) {
-    font-size: 12.5px !important;
+    font-size: 13px !important;
     line-height: 1.45 !important;
   }
   .report-scale-125 table td .italic,
   .report-scale-125 table th .italic {
-    font-size: 11px !important;
+    font-size: 11.5px !important;
     line-height: 1.35 !important;
   }
   .report-scale-125 h2 {
@@ -216,12 +216,22 @@
     break-before: page;
     page-break-before: always;
   }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
   thead {
-    display: table-header-group;
+    display: table-header-group !important;
+  }
+  tbody {
+    display: table-row-group;
   }
   tr {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+  .touch-scroll-x {
+    overflow: visible !important;
   }
   thead {
     display: table-row-group !important;
