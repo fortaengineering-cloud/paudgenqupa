@@ -2160,7 +2160,19 @@ export default function OfficialReportPrint({
                 </p>
                 <div className="h-24" />
                 <div className="border-t border-slate-400 mx-4 pt-1 font-bold text-slate-900">
-                  {bundle?.guardians?.[0]?.full_name || "( Orang Tua )"}
+                  {(() => {
+                    const raw = bundle?.guardians?.[0]?.full_name || "( Orang Tua )";
+                    const parts = raw.split("/").map((p) => p.trim()).filter(Boolean);
+                    if (parts.length <= 1) return raw;
+                    return (
+                      <>
+                        <span>{parts[0]}</span>
+                        <span className="block text-[0.8em] font-medium text-slate-700 leading-tight mt-0.5">
+                          {parts.slice(1).join(" / ")}
+                        </span>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
               <div className="flex flex-col">
