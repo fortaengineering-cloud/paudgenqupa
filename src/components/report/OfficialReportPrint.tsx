@@ -1525,26 +1525,67 @@ export default function OfficialReportPrint({
                 </tr>
               </thead>
               <tbody>
-                {checklistIndicators.map((ind, idx) => {
-                  const item = checklistScoreMap.get(ind.id);
-                  const sc = item?.score as AssessmentScale | undefined;
-                  return (
-                    <tr key={ind.id}>
-                      <td className="border border-slate-300 px-1.5 py-1.5 text-center">{idx + 1}</td>
-                      <td className="border border-slate-300 px-2 py-1.5">
-                        <div className="font-semibold text-slate-900">{formatSalawat(ind.title_id)}</div>
-                        <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
-                      </td>
-                      <CheckCell compact checked={sc === "BB"} />
-                      <CheckCell compact checked={sc === "MB"} />
-                      <CheckCell compact checked={sc === "BSH"} />
-                      <CheckCell compact checked={sc === "BSB"} />
-                      <td className="border border-slate-300 px-2 py-1.5 text-slate-600 break-words">
-                        {item?.note || "—"}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {(() => {
+                  const groups: Array<{ subCategory: string; items: typeof checklistIndicators }> = [];
+                  for (const ind of checklistIndicators) {
+                    const sub = (ind.sub_category || "Lainnya").trim();
+                    let g = groups.find((x) => x.subCategory === sub);
+                    if (!g) {
+                      g = { subCategory: sub, items: [] };
+                      groups.push(g);
+                    }
+                    g.items.push(ind);
+                  }
+                  let runningIdx = 0;
+                  return groups.map((grp, gIdx) => {
+                    const letter = String.fromCharCode(65 + gIdx);
+                    const headingText = grp.subCategory.toLowerCase().startsWith("kategori")
+                      ? grp.subCategory
+                      : `Kategori ${grp.subCategory}`;
+                    return (
+                      <Fragment key={grp.subCategory}>
+                        <tr
+                          className="bg-teal-50/70"
+                          style={{ breakAfter: "avoid", pageBreakAfter: "avoid" }}
+                        >
+                          <td
+                            colSpan={7}
+                            className="border border-slate-300 px-3 py-1.5 font-bold text-teal-900"
+                          >
+                            {letter}. {headingText}
+                          </td>
+                        </tr>
+                        {grp.items.map((ind) => {
+                          runningIdx += 1;
+                          const item = checklistScoreMap.get(ind.id);
+                          const sc = item?.score as AssessmentScale | undefined;
+                          return (
+                            <tr key={ind.id}>
+                              <td className="border border-slate-300 px-1.5 py-1.5 text-center">
+                                {runningIdx}
+                              </td>
+                              <td className="border border-slate-300 px-2 py-1.5">
+                                <div className="font-semibold text-slate-900">
+                                  {formatSalawat(ind.title_id)}
+                                </div>
+                                <div className="text-[13.75px] text-teal-700 italic">
+                                  {formatSalawat(ind.title_en)}
+                                </div>
+                              </td>
+                              <CheckCell compact checked={sc === "BB"} />
+                              <CheckCell compact checked={sc === "MB"} />
+                              <CheckCell compact checked={sc === "BSH"} />
+                              <CheckCell compact checked={sc === "BSB"} />
+                              <td className="border border-slate-300 px-2 py-1.5 text-slate-600 break-words">
+                                {item?.note || "—"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </Fragment>
+                    );
+                  });
+                })()}
               </tbody>
             </table>
             </div>
