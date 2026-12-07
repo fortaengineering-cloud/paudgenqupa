@@ -1278,7 +1278,7 @@ export default function OfficialReportPrint({
               <p className="text-xs font-bold text-teal-800">
                 E. Antropometri &amp; Pertumbuhan / <span className="italic">Anthropometry &amp; Growth</span>
               </p>
-              <div className="w-full touch-scroll-x print:overflow-visible">
+              <div className="w-full touch-scroll-x print:overflow-visible print:block">
               <table className="w-full min-w-[540px] print:min-w-0 text-xs border-collapse border border-slate-300">
                 <thead>
                   <tr className="bg-teal-50 text-teal-900">
@@ -1519,7 +1519,7 @@ export default function OfficialReportPrint({
             <p className="sm:hidden print:hidden text-[11px] text-teal-700 font-medium">
               ← Geser tabel ke samping untuk melihat seluruh kolom →
             </p>
-            <div className="w-full touch-scroll-x print:overflow-visible">
+            <div className="w-full touch-scroll-x print:overflow-visible print:block">
             <table className="w-full min-w-[640px] print:min-w-0 table-fixed text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
@@ -1625,7 +1625,7 @@ export default function OfficialReportPrint({
               Bagian III — Pencapaian Pembelajaran Keislaman /{" "}
               <span className="italic font-semibold">Islamic Learning Achievements</span>
             </h2>
-            <div className="w-full touch-scroll-x print:overflow-visible">
+            <div className="w-full touch-scroll-x print:overflow-visible print:block">
             <table className="w-full min-w-[640px] print:min-w-0 text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
@@ -1874,7 +1874,7 @@ export default function OfficialReportPrint({
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
               Bagian IV — Praktik Life Skill / <span className="italic font-semibold">Practical Life Skills</span>
             </h2>
-            <div className="w-full touch-scroll-x print:overflow-visible">
+            <div className="w-full touch-scroll-x print:overflow-visible print:block">
             <table className="w-full min-w-[600px] print:min-w-0 text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
@@ -1931,7 +1931,7 @@ export default function OfficialReportPrint({
               Bagian V — Perkembangan Holistik &amp; Kecerdasan Majemuk /{" "}
               <span className="italic font-semibold">Holistic &amp; Multiple Intelligences</span>
             </h2>
-            <div className="w-full touch-scroll-x print:overflow-visible">
+            <div className="w-full touch-scroll-x print:overflow-visible print:block">
             <table className="w-full min-w-[600px] print:min-w-0 text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
