@@ -1646,6 +1646,7 @@ export default function OfficialReportPrint({
                 tahsin_progress?: {
                   start_level?: string;
                   end_level?: string;
+                  start_page?: number;
                   current_page?: number;
                   total_pages?: number;
                   notes?: string;
@@ -1681,7 +1682,7 @@ export default function OfficialReportPrint({
                   <p className="text-[11px] text-slate-700">
                     Halaman:{" "}
                     <strong>
-                      Hal. {tahsin?.current_page ?? 1} / {tahsin?.total_pages ?? 40}
+                      Hal. {tahsin?.start_page ?? 1} → Hal. {tahsin?.current_page ?? 1}
                     </strong>
                   </p>
                   <div className="h-2 w-full rounded-full bg-teal-100 overflow-hidden">

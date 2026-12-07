@@ -173,8 +173,8 @@ const TAHSIN_LEVELS = [
   const [tahsinProgress, setTahsinProgress] = useState({
     start_level: "Jilid 1",
     end_level: "Jilid 1",
+    start_page: 1,
     current_page: 1,
-    total_pages: 40,
     notes: "",
   });
   const [tahfizhProgress, setTahfizhProgress] = useState<{
@@ -337,8 +337,8 @@ const TAHSIN_LEVELS = [
       setTahsinProgress({
         start_level: savedTahsin?.start_level ?? "Jilid 1",
         end_level: savedTahsin?.end_level ?? "Jilid 1",
+        start_page: savedTahsin?.start_page ?? 1,
         current_page: savedTahsin?.current_page ?? 1,
-        total_pages: savedTahsin?.total_pages ?? 40,
         notes: savedTahsin?.notes ?? "",
       });
       const savedTahfizh = (r as unknown as { tahfizh_progress?: typeof tahfizhProgress | null }).tahfizh_progress;
@@ -1168,7 +1168,22 @@ const TAHSIN_LEVELS = [
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[11px]">Halaman Terakhir</Label>
+                        <Label className="text-[11px]">Halaman Awal</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={tahsinProgress.start_page}
+                          onChange={(e) =>
+                            setTahsinProgress((p) => ({
+                              ...p,
+                              start_page: Number(e.target.value) || 0,
+                            }))
+                          }
+                          className="rounded-xl bg-white h-9 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">Halaman Akhir</Label>
                         <Input
                           type="number"
                           min={0}
@@ -1177,21 +1192,6 @@ const TAHSIN_LEVELS = [
                             setTahsinProgress((p) => ({
                               ...p,
                               current_page: Number(e.target.value) || 0,
-                            }))
-                          }
-                          className="rounded-xl bg-white h-9 text-xs"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-[11px]">Total Halaman</Label>
-                        <Input
-                          type="number"
-                          min={1}
-                          value={tahsinProgress.total_pages}
-                          onChange={(e) =>
-                            setTahsinProgress((p) => ({
-                              ...p,
-                              total_pages: Number(e.target.value) || 1,
                             }))
                           }
                           className="rounded-xl bg-white h-9 text-xs"
