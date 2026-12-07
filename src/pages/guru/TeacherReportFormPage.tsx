@@ -1612,18 +1612,36 @@ const TAHSIN_LEVELS = [
                       intelligences.linguistic,
                       (c, sub) =>
                         (c === "holistic" &&
-                          (sub.includes("bahasa") || sub.includes("membaca") || sub.includes("menulis"))) ||
-                        (c === "islamic" && (sub.includes("arab") || sub.includes("inggris")))
+                          (sub.includes("bahasa") ||
+                            sub.includes("komunikasi") ||
+                            sub.includes("membaca") ||
+                            sub.includes("menulis"))) ||
+                        (c === "islamic" &&
+                          (sub.includes("arab") ||
+                            sub.includes("inggris") ||
+                            sub.includes("tahsin") ||
+                            sub.includes("tahfizh") ||
+                            sub.includes("tilawah") ||
+                            sub.includes("doa") ||
+                            sub.includes("hadits")))
                     ),
                     logical_mathematical: avgFor(
                       intelligences.logical_mathematical,
                       (c, sub) =>
-                        c === "holistic" && (sub.includes("berhitung") || sub.includes("penalaran"))
+                        c === "holistic" &&
+                        (sub.includes("berhitung") ||
+                          sub.includes("matematika") ||
+                          sub.includes("penalaran") ||
+                          sub.includes("kritis") ||
+                          sub.includes("logika"))
                     ),
                     visual_spatial: avgFor(
                       intelligences.visual_spatial,
                       (c, sub) =>
-                        (c === "holistic" && (sub.includes("prakarya") || sub.includes("kreativitas"))) ||
+                        (c === "holistic" &&
+                          (sub.includes("prakarya") ||
+                            sub.includes("kreativitas") ||
+                            sub.includes("seni"))) ||
                         (c === "habituation_checklist" && sub.includes("halus"))
                     ),
                     kinesthetic: avgFor(
@@ -1636,20 +1654,38 @@ const TAHSIN_LEVELS = [
                       intelligences.interpersonal,
                       (c, sub) =>
                         (c === "habituation_checklist" && sub.includes("sosial")) ||
-                        (c === "islamic" && (sub.includes("adab") || sub.includes("akhlak")))
+                        (c === "islamic" && (sub.includes("adab") || sub.includes("akhlak"))) ||
+                        (c === "life_skill" && sub.includes("sosial"))
                     ),
                     intrapersonal: avgFor(
                       intelligences.intrapersonal,
                       (c, sub) =>
                         (c === "habituation_checklist" &&
-                          (sub.includes("kemandirian") || sub.includes("kedisiplinan"))) ||
+                          (sub.includes("kemandirian") ||
+                            sub.includes("kedisiplinan") ||
+                            sub.includes("pembiasaan") ||
+                            sub.includes("life skill"))) ||
                         (c === "life_skill" &&
-                          (sub.includes("kesehatan") || sub.includes("emosi") || sub.includes("kemandirian")))
+                          (sub.includes("kesehatan") ||
+                            sub.includes("emosi") ||
+                            sub.includes("kemandirian") ||
+                            sub.includes("disiplin") ||
+                            sub.includes("perawatan") ||
+                            sub.includes("berpakaian") ||
+                            sub.includes("makan"))) ||
+                        (c === "islamic" &&
+                          (sub.includes("ibadah") ||
+                            sub.includes("shalat") ||
+                            sub.includes("wudhu") ||
+                            sub.includes("fikih")))
                     ),
                     naturalist: avgFor(
                       intelligences.naturalist,
                       (c, sub) =>
-                        (c === "holistic" && (sub.includes("penalaran") || sub.includes("prakarya"))) ||
+                        (c === "holistic" &&
+                          (sub.includes("penalaran") ||
+                            sub.includes("alam") ||
+                            sub.includes("prakarya"))) ||
                         (c === "islamic" && sub.includes("akidah"))
                     ),
                   };
