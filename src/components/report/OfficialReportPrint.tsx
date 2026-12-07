@@ -844,55 +844,6 @@ export default function OfficialReportPrint({
             </div>
           </header>
 
-          {/* IDENTITAS SATUAN PENDIDIKAN / SCHOOL PROFILE */}
-          <section className="rounded-xl border border-teal-200 bg-teal-50/30 p-3.5 break-inside-avoid">
-            <h2 className="text-xs font-bold text-teal-900 mb-2 uppercase tracking-wide">
-              Identitas Satuan Pendidikan /{" "}
-              <span className="italic font-semibold normal-case">School Profile</span>
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-[11px] text-slate-700">
-              <div className="flex gap-2">
-                <span className="font-semibold text-slate-900 w-32 shrink-0">Nama Sekolah</span>
-                <span>: {schoolProfile.school_name}</span>
-              </div>
-              <div className="flex gap-2">
-                <span className="font-semibold text-slate-900 w-32 shrink-0">NPSN</span>
-                <span>: {schoolProfile.npsn || "-"}</span>
-              </div>
-              <div className="flex gap-2 sm:col-span-2">
-                <span className="font-semibold text-slate-900 w-32 shrink-0">Alamat Lengkap</span>
-                <span>
-                  :{" "}
-                  {[
-                    schoolProfile.address,
-                    schoolProfile.village ? `Desa/Kel. ${schoolProfile.village}` : "",
-                    schoolProfile.district ? `Kec. ${schoolProfile.district}` : "",
-                    schoolProfile.regency,
-                    schoolProfile.province,
-                    schoolProfile.postal_code,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </span>
-              </div>
-              <div className="flex gap-2">
-                <span className="font-semibold text-slate-900 w-32 shrink-0">Kontak / Email</span>
-                <span>
-                  :{" "}
-                  {[schoolProfile.phone, schoolProfile.email].filter(Boolean).join(" • ") || "-"}
-                </span>
-              </div>
-              <div className="flex gap-2">
-                <span className="font-semibold text-slate-900 w-32 shrink-0">Website</span>
-                <span>: {schoolProfile.website || "-"}</span>
-              </div>
-              <div className="flex gap-2 sm:col-span-2">
-                <span className="font-semibold text-slate-900 w-32 shrink-0">Kepala Sekolah</span>
-                <span>: {schoolProfile.principal_name}</span>
-              </div>
-            </div>
-          </section>
-
           {/* BAGIAN I — IDENTITAS, KEHADIRAN & KESEHATAN */}
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
@@ -1377,12 +1328,182 @@ export default function OfficialReportPrint({
             </div>
           </section>
 
+          {/* E. GRAFIK TREN PERTUMBUHAN FISIK */}
+          {(bundle?.anthroList ?? []).length > 0 && (
+            <section className="rounded-xl border border-teal-200 bg-teal-50/20 p-3.5 space-y-2.5 break-inside-avoid">
+              <p className="text-xs font-bold text-teal-900">
+                E. Grafik Tren Pertumbuhan Fisik /{" "}
+                <span className="italic font-semibold text-slate-600">Physical Growth Trend</span>
+              </p>
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { label: "Berat Badan (BB)", unit: "kg", key: "weight_kg" as const, color: "#0D9488" },
+                  { label: "Tinggi Badan (TB)", unit: "cm", key: "height_cm" as const, color: "#2563EB" },
+                  { label: "Lingkar Kepala (LK)", unit: "cm", key: "head_circumference_cm" as const, color: "#D97706" },
+                ].map((metric) => {
+                  const pts = (bundle?.anthroList ?? [])
+                    .map((a) => Number(a[metric.key]))
+                    .filter((v) => Number.isFinite(v) && v > 0);
+                  const latest = pts[pts.length - 1];
+                  const first = pts[0];
+                  const delta = pts.length > 1 ? +(latest - first).toFixed(1) : null;
+                  const minV = pts.length ? Math.min(...pts) - 1 : 0;
+                  const maxV = pts.length ? Math.max(...pts) + 1 : 10;
+                  const span = Math.max(1, maxV - minV);
+                  const svgPts = pts
+                    .map((v, i) => {
+                      const x = pts.length === 1 ? 60 : 10 + (i / (pts.length - 1)) * 100;
+                      const y = 38 - ((v - minV) / span) * 28;
+                      return `${x},${y}`;
+                    })
+                    .join(" ");
+
+                  return (
+                    <div
+                      key={metric.key}
+                      className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-semibold text-slate-600">{metric.label}</span>
+                        {delta !== null && (
+                          <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">
+                            {delta >= 0 ? `+${delta}` : delta} {metric.unit}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm font-extrabold text-slate-900">
+                        {latest != null ? `${latest} ${metric.unit}` : "-"}
+                      </p>
+                      {pts.length > 1 ? (
+                        <svg viewBox="0 0 120 44" className="w-full h-10">
+                          <polyline
+                            fill="none"
+                            stroke={metric.color}
+                            strokeWidth="2.2"
+                            points={svgPts}
+                          />
+                          {pts.map((v, i) => {
+                            const x = 10 + (i / (pts.length - 1)) * 100;
+                            const y = 38 - ((v - minV) / span) * 28;
+                            return <circle key={i} cx={x} cy={y} r="3" fill={metric.color} />;
+                          })}
+                        </svg>
+                      ) : (
+                        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden mt-2">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: "65%", backgroundColor: metric.color }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* BAGIAN II — CEKLIS PEMBIASAAN */}
           <section className="space-y-3 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
               Bagian II — Ceklis Pembiasaan &amp; Pengembangan /{" "}
               <span className="italic font-semibold">Habituation &amp; Development Checklist</span>
             </h2>
+
+            {/* Grafik Ringkasan Perkembangan Ceklis */}
+            {(() => {
+              const groups = [
+                {
+                  label: "Motorik Halus",
+                  match: (sub: string) => sub.toLowerCase().includes("halus"),
+                },
+                {
+                  label: "Motorik Kasar",
+                  match: (sub: string) => sub.toLowerCase().includes("kasar"),
+                },
+                {
+                  label: "Life Skill & Pembiasaan",
+                  match: (sub: string) =>
+                    !sub.toLowerCase().includes("halus") && !sub.toLowerCase().includes("kasar"),
+                },
+              ];
+              const items = bundle?.checklistItems ?? [];
+              if (items.length === 0) return null;
+
+              return (
+                <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2 break-inside-avoid">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-slate-900">
+                      Ringkasan Perkembangan Ceklis /{" "}
+                      <span className="italic font-normal text-slate-600">
+                        Checklist Summary
+                      </span>
+                    </p>
+                    <div className="flex items-center gap-3 text-[10px] font-semibold">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" /> BB
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-amber-400" /> MB
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-teal-500" /> BSH
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-emerald-700" /> BSB
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    {groups.map((g) => {
+                      const gItems = items.filter((it) =>
+                        g.match(it.indicator?.sub_category ?? "")
+                      );
+                      const total = gItems.length || 1;
+                      const counts = {
+                        BB: gItems.filter((x) => x.score === "BB").length,
+                        MB: gItems.filter((x) => x.score === "MB").length,
+                        BSH: gItems.filter((x) => x.score === "BSH").length,
+                        BSB: gItems.filter((x) => x.score === "BSB").length,
+                      };
+                      return (
+                        <div key={g.label} className="flex items-center gap-3 text-[11px]">
+                          <span className="w-40 shrink-0 font-medium text-slate-700">
+                            {g.label}
+                          </span>
+                          <div className="flex-1 h-3.5 rounded-full bg-slate-100 overflow-hidden flex">
+                            {counts.BB > 0 && (
+                              <div
+                                className="bg-rose-500 h-full"
+                                style={{ width: `${(counts.BB / total) * 100}%` }}
+                              />
+                            )}
+                            {counts.MB > 0 && (
+                              <div
+                                className="bg-amber-400 h-full"
+                                style={{ width: `${(counts.MB / total) * 100}%` }}
+                              />
+                            )}
+                            {counts.BSH > 0 && (
+                              <div
+                                className="bg-teal-500 h-full"
+                                style={{ width: `${(counts.BSH / total) * 100}%` }}
+                              />
+                            )}
+                            {counts.BSB > 0 && (
+                              <div
+                                className="bg-emerald-700 h-full"
+                                style={{ width: `${(counts.BSB / total) * 100}%` }}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
             <p className="sm:hidden print:hidden text-[11px] text-teal-700 font-medium">
               ← Geser tabel ke samping untuk melihat seluruh kolom →
             </p>
@@ -1514,6 +1635,125 @@ export default function OfficialReportPrint({
               </div>
             )}
           </section>
+
+          {/* Grafik Capaian Tahsin & Tahfizh Al-Qur'an */}
+          {(() => {
+            const tahsin = (
+              report as unknown as {
+                tahsin_progress?: {
+                  start_level?: string;
+                  end_level?: string;
+                  current_page?: number;
+                  total_pages?: number;
+                  notes?: string;
+                } | null;
+              }
+            )?.tahsin_progress;
+            const tahfizh = (
+              report as unknown as {
+                tahfizh_progress?: {
+                  target_surahs?: number;
+                  memorized_surahs?: string[];
+                } | null;
+              }
+            )?.tahfizh_progress;
+            if (!tahsin && !tahfizh) return null;
+
+            const memorized = tahfizh?.memorized_surahs ?? [];
+            const target = tahfizh?.target_surahs || 15;
+            const pct = Math.min(100, Math.round((memorized.length / target) * 100));
+            const r = 24;
+            const circ = 2 * Math.PI * r;
+            const dashOffset = circ - (pct / 100) * circ;
+
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 break-inside-avoid">
+                <div className="rounded-xl border border-teal-200 bg-teal-50/30 p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold text-teal-900">Capaian Tahsin / Tilawah</p>
+                    <span className="text-[10px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">
+                      {tahsin?.start_level || "Jilid 1"} → {tahsin?.end_level || "Jilid 1"}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-700">
+                    Halaman:{" "}
+                    <strong>
+                      Hal. {tahsin?.current_page ?? 1} / {tahsin?.total_pages ?? 40}
+                    </strong>
+                  </p>
+                  <div className="h-2 w-full rounded-full bg-teal-100 overflow-hidden">
+                    <div
+                      className="h-full bg-teal-600 rounded-full"
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.round(
+                            ((tahsin?.current_page ?? 0) / (tahsin?.total_pages || 40)) * 100
+                          )
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                  {tahsin?.notes && (
+                    <p className="text-[10px] italic text-slate-600">{tahsin.notes}</p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-amber-200 bg-amber-50/30 p-3 space-y-2">
+                  <div className="flex items-center gap-3">
+                    <svg viewBox="0 0 60 60" className="w-14 h-14 shrink-0">
+                      <circle
+                        cx="30"
+                        cy="30"
+                        r={r}
+                        fill="none"
+                        stroke="#FDE68A"
+                        strokeWidth="6"
+                      />
+                      <circle
+                        cx="30"
+                        cy="30"
+                        r={r}
+                        fill="none"
+                        stroke="#D97706"
+                        strokeWidth="6"
+                        strokeDasharray={circ}
+                        strokeDashoffset={dashOffset}
+                        strokeLinecap="round"
+                        transform="rotate(-90 30 30)"
+                      />
+                      <text
+                        x="30"
+                        y="34"
+                        textAnchor="middle"
+                        className="text-[11px] font-bold fill-amber-900"
+                      >
+                        {pct}%
+                      </text>
+                    </svg>
+                    <div>
+                      <p className="text-xs font-bold text-amber-900">Tahfizh Juz 30</p>
+                      <p className="text-[11px] text-slate-700">
+                        <strong>{memorized.length}</strong> / {target} Surat
+                      </p>
+                    </div>
+                  </div>
+                  {memorized.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {memorized.map((s) => (
+                        <span
+                          key={s}
+                          className="px-1.5 py-0.5 rounded bg-white border border-amber-200 text-[9px] font-medium text-amber-900"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* BAGIAN IV — PRAKTIK LIFE SKILL */}
           <section className="space-y-3 break-before-page">
@@ -1742,7 +1982,10 @@ export default function OfficialReportPrint({
                 { title: "1. Nilai Agama & Budi Pekerti", text: km?.agama },
                 { title: "2. Jati Diri", text: km?.jati_diri },
                 { title: "3. Dasar Literasi & STEAM", text: km?.literasi_steam },
-                { title: "4. Kegiatan Projek Semester (P5)", text: km?.projek },
+                {
+                  title: "4. Kegiatan Kokurikuler / Projek Penguatan Profil Lulusan",
+                  text: km?.projek,
+                },
               ].filter((x) => Boolean(x.text?.trim()));
 
               if (items.length === 0) return null;

@@ -145,7 +145,7 @@ export function generateKurikulumMerdekaNarratives(params: {
       buckets.literasi_steam.developing,
       "membacakan buku cerita dan mengajak berhitung benda di sekitar rumah"
     ),
-    projek: `Pada kegiatan Projek Penguatan Profil Pelajar Pancasila (P5) semester ini, ananda ${name} berpartisipasi aktif dalam kegiatan kolaboratif di kelas. Ananda menunjukkan rasa ingin tahu, kerja sama, dan antusiasme saat mengeksplorasi tema projek bersama teman-teman.`,
+    projek: `Pada kegiatan Kokurikuler / Projek Penguatan Profil Lulusan semester ini, ananda ${name} berpartisipasi aktif dalam kegiatan kolaboratif di kelas. Ananda menunjukkan rasa ingin tahu, kerja sama, dan antusiasme saat mengeksplorasi tema projek bersama teman-teman.`,
   };
 }
 

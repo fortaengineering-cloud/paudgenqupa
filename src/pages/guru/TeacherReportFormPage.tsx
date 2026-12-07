@@ -140,7 +140,36 @@ export default function TeacherReportFormPage() {
     Record<string, { score: string; narrative_id: string; narrative_en: string }>
   >({});
 
+const JUZ_30_SURAHS = [
+  "An-Nas", "Al-Falaq", "Al-Ikhlas", "Al-Lahab", "An-Nasr", "Al-Kafirun",
+  "Al-Kautsar", "Al-Ma'un", "Quraisy", "Al-Fil", "Al-Humazah", "Al-'Asr",
+  "At-Takatsur", "Al-Qari'ah", "Al-'Adiyat", "Az-Zalzalah", "Al-Bayyinah",
+  "Al-Qadr", "Al-'Alaq", "At-Tin", "Al-Insyirah", "Ad-Dhuha", "Al-Lail",
+  "Asy-Syams", "Al-Balad", "Al-Fajr", "Al-Ghasyiyah", "Al-A'la", "At-Tariq",
+  "Al-Buruj", "Al-Insyiqaq", "Al-Muthaffifin", "Al-Infithar", "At-Takwir",
+  "'Abasa", "An-Nazi'at", "An-Naba'",
+];
+
+const TAHSIN_LEVELS = [
+  "Jilid 1", "Jilid 2", "Jilid 3", "Jilid 4", "Jilid 5", "Jilid 6",
+  "Pra-Al-Qur'an", "Al-Qur'an",
+];
+
   const [islamicNotes, setIslamicNotes] = useState("");
+  const [tahsinProgress, setTahsinProgress] = useState({
+    start_level: "Jilid 1",
+    end_level: "Jilid 1",
+    current_page: 1,
+    total_pages: 40,
+    notes: "",
+  });
+  const [tahfizhProgress, setTahfizhProgress] = useState<{
+    target_surahs: number;
+    memorized_surahs: string[];
+  }>({
+    target_surahs: 15,
+    memorized_surahs: [],
+  });
   const [lifeSkillNotes, setLifeSkillNotes] = useState("");
   const [holisticNotes, setHolisticNotes] = useState("");
   const [intelligences, setIntelligences] =
@@ -289,6 +318,19 @@ export default function TeacherReportFormPage() {
       );
       setHealthNotes(r.health_notes ?? "");
       setIslamicNotes(r.islamic_notes ?? "");
+      const savedTahsin = (r as unknown as { tahsin_progress?: typeof tahsinProgress | null }).tahsin_progress;
+      setTahsinProgress({
+        start_level: savedTahsin?.start_level ?? "Jilid 1",
+        end_level: savedTahsin?.end_level ?? "Jilid 1",
+        current_page: savedTahsin?.current_page ?? 1,
+        total_pages: savedTahsin?.total_pages ?? 40,
+        notes: savedTahsin?.notes ?? "",
+      });
+      const savedTahfizh = (r as unknown as { tahfizh_progress?: typeof tahfizhProgress | null }).tahfizh_progress;
+      setTahfizhProgress({
+        target_surahs: savedTahfizh?.target_surahs ?? 15,
+        memorized_surahs: Array.isArray(savedTahfizh?.memorized_surahs) ? savedTahfizh.memorized_surahs : [],
+      });
       setLifeSkillNotes("");
       setHolisticNotes("");
       setIntelligences(
@@ -446,6 +488,8 @@ export default function TeacherReportFormPage() {
         grooming_status: grooming as unknown as Record<string, string>,
         health_notes: healthNotes.trim() || null,
         islamic_notes: islamicNotes.trim() || null,
+        tahsin_progress: tahsinProgress as unknown as Record<string, unknown>,
+        tahfizh_progress: tahfizhProgress as unknown as Record<string, unknown>,
         multiple_intelligences: intelligences as unknown as Record<string, number>,
         teacher_prayers:
           [doaHarapanId.trim(), doaHarapanEn.trim()].filter(Boolean).join("\n\n") || null,
@@ -1045,6 +1089,164 @@ export default function TeacherReportFormPage() {
                   className="rounded-xl bg-white"
                 />
               </div>
+
+              {/* Capaian Tahsin & Tahfizh Al-Qur'an */}
+              <div className="pt-3 border-t border-slate-100 space-y-4">
+                <h4 className="text-sm font-bold text-teal-900">
+                  Capaian Tahsin &amp; Tahfizh Al-Qur&apos;an
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="rounded-xl border border-teal-200 bg-teal-50/30 p-3.5 space-y-3">
+                    <p className="text-xs font-bold text-teal-900">Tahsin / Tilawah</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">Level Awal</Label>
+                        <Select
+                          value={tahsinProgress.start_level}
+                          onValueChange={(v) =>
+                            setTahsinProgress((p) => ({ ...p, start_level: v }))
+                          }
+                        >
+                          <SelectTrigger className="rounded-xl bg-white h-9 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {TAHSIN_LEVELS.map((lvl) => (
+                              <SelectItem key={lvl} value={lvl}>
+                                {lvl}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">Level Akhir</Label>
+                        <Select
+                          value={tahsinProgress.end_level}
+                          onValueChange={(v) =>
+                            setTahsinProgress((p) => ({ ...p, end_level: v }))
+                          }
+                        >
+                          <SelectTrigger className="rounded-xl bg-white h-9 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {TAHSIN_LEVELS.map((lvl) => (
+                              <SelectItem key={lvl} value={lvl}>
+                                {lvl}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">Halaman Terakhir</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={tahsinProgress.current_page}
+                          onChange={(e) =>
+                            setTahsinProgress((p) => ({
+                              ...p,
+                              current_page: Number(e.target.value) || 0,
+                            }))
+                          }
+                          className="rounded-xl bg-white h-9 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">Total Halaman</Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          value={tahsinProgress.total_pages}
+                          onChange={(e) =>
+                            setTahsinProgress((p) => ({
+                              ...p,
+                              total_pages: Number(e.target.value) || 1,
+                            }))
+                          }
+                          className="rounded-xl bg-white h-9 text-xs"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px]">Catatan Makhraj &amp; Kelancaran</Label>
+                      <Input
+                        value={tahsinProgress.notes}
+                        onChange={(e) =>
+                          setTahsinProgress((p) => ({ ...p, notes: e.target.value }))
+                        }
+                        placeholder="Contoh: Makhraj huruf jelas, bacaan lancar"
+                        className="rounded-xl bg-white h-9 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/30 p-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-amber-900">Tahfizh Juz 30</p>
+                      <span className="text-[11px] font-semibold text-amber-800">
+                        {tahfizhProgress.memorized_surahs.length} / {tahfizhProgress.target_surahs}{" "}
+                        Surat (
+                        {tahfizhProgress.target_surahs > 0
+                          ? Math.min(
+                              100,
+                              Math.round(
+                                (tahfizhProgress.memorized_surahs.length /
+                                  tahfizhProgress.target_surahs) *
+                                  100
+                              )
+                            )
+                          : 0}
+                        %)
+                      </span>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px]">Target Surat</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={37}
+                        value={tahfizhProgress.target_surahs}
+                        onChange={(e) =>
+                          setTahfizhProgress((p) => ({
+                            ...p,
+                            target_surahs: Number(e.target.value) || 1,
+                          }))
+                        }
+                        className="rounded-xl bg-white h-9 text-xs w-28"
+                      />
+                    </div>
+                    <div className="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 pt-1">
+                      {JUZ_30_SURAHS.map((surah) => {
+                        const checked = tahfizhProgress.memorized_surahs.includes(surah);
+                        return (
+                          <button
+                            key={surah}
+                            type="button"
+                            onClick={() =>
+                              setTahfizhProgress((p) => ({
+                                ...p,
+                                memorized_surahs: checked
+                                  ? p.memorized_surahs.filter((s) => s !== surah)
+                                  : [...p.memorized_surahs, surah],
+                              }))
+                            }
+                            className={`px-2 py-1 rounded-lg text-[11px] border transition-colors ${
+                              checked
+                                ? "bg-amber-600 text-white border-amber-600 font-semibold"
+                                : "bg-white text-slate-700 border-slate-200 hover:bg-amber-50"
+                            }`}
+                          >
+                            {surah}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -1403,7 +1605,7 @@ export default function TeacherReportFormPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>4. Kegiatan Projek Semester (P5)</Label>
+                  <Label>4. Kegiatan Kokurikuler / Projek Penguatan Profil Lulusan</Label>
                   <Textarea
                     rows={4}
                     value={kmNarratives.projek}

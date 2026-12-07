@@ -19,7 +19,7 @@ export interface MultipleIntelligencesScores {
   logical_mathematical: number;
   visual_spatial: number;
   kinesthetic: number;
-  musical: number;
+  musical?: number;
   interpersonal: number;
   intrapersonal: number;
   naturalist: number;
@@ -397,7 +397,6 @@ export const MULTIPLE_INTELLIGENCES_META: Array<{
   { key: "logical_mathematical", id: "Logika-Matematika", en: "Logical-Math" },
   { key: "visual_spatial", id: "Visual-Spasial", en: "Visual-Spatial" },
   { key: "kinesthetic", id: "Kinestetik", en: "Kinesthetic" },
-  { key: "musical", id: "Musikal / Ritmik", en: "Musical" },
   { key: "interpersonal", id: "Interpersonal", en: "Interpersonal" },
   { key: "intrapersonal", id: "Intrapersonal", en: "Intrapersonal" },
   { key: "naturalist", id: "Naturalis", en: "Naturalist" },
