@@ -44,13 +44,17 @@ function ScrollPersistence() {
   const key = `scroll:${pathname}${search}`;
 
   useEffect(() => {
-    const saved = sessionStorage.getItem(key);
-    if (saved) {
-      const y = Number(saved);
-      if (!Number.isNaN(y) && y > 0) {
-        const timer = setTimeout(() => window.scrollTo(0, y), 120);
-        return () => clearTimeout(timer);
+    try {
+      const saved = sessionStorage.getItem(key);
+      if (saved) {
+        const y = Number(saved);
+        if (!Number.isNaN(y) && y > 0) {
+          const timer = setTimeout(() => window.scrollTo(0, y), 120);
+          return () => clearTimeout(timer);
+        }
       }
+    } catch {
+      // Ignore storage errors in restricted WebViews
     }
   }, [key]);
 
@@ -60,7 +64,11 @@ function ScrollPersistence() {
       if (!ticking) {
         ticking = true;
         requestAnimationFrame(() => {
-          sessionStorage.setItem(key, String(window.scrollY));
+          try {
+            sessionStorage.setItem(key, String(window.scrollY));
+          } catch {
+            // Ignore storage errors in restricted WebViews
+          }
           ticking = false;
         });
       }

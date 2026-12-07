@@ -2,7 +2,28 @@
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App.tsx";
+import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import "./index.css";
+
+window.addEventListener("vite:preloadError", (event) => {
+  event.preventDefault();
+  try {
+    if (sessionStorage.getItem("app_preload_reloaded") !== "1") {
+      sessionStorage.setItem("app_preload_reloaded", "1");
+      window.location.reload();
+    }
+  } catch {
+    window.location.reload();
+  }
+});
+
+window.addEventListener("error", (event) => {
+  console.error("Global window error:", event.error || event.message);
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+  console.error("Unhandled promise rejection:", event.reason);
+});
 
 const UPDATE_INTERVAL_MS = 15 * 60 * 1000; // 15 menit
 
@@ -22,4 +43,8 @@ registerSW({
   },
 });
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>
+);
