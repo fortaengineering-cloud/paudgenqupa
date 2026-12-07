@@ -69,15 +69,35 @@ export default function AssessmentIndicatorEditorDialog({
     setIsTranslating(true);
     setTranslationError("");
     try {
-      const { data, error } = await supabase.functions.invoke("translate-indicator", {
-        body: { text: text.trim() },
-      });
-      if (error) throw error;
-      if (typeof data?.translation !== "string" || !data.translation.trim()) {
+      let translated = "";
+      try {
+        const { data, error } = await supabase.functions.invoke("translate-indicator", {
+          body: { text: text.trim() },
+        });
+        if (!error && typeof data?.translation === "string" && data.translation.trim()) {
+          translated = data.translation.trim();
+        }
+      } catch {
+        // Fallback to public Google Translate endpoint below
+      }
+
+      if (!translated) {
+        const res = await fetch(
+          `https://translate.googleapis.com/translate_a/single?client=gtx&sl=id&tl=en&dt=t&q=${encodeURIComponent(
+            text.trim()
+          )}`
+        );
+        if (res.ok) {
+          const json = (await res.json()) as [[string[]]];
+          translated = (json?.[0] ?? []).map((seg) => seg[0]).join("").trim();
+        }
+      }
+
+      if (!translated) {
         throw new Error("Terjemahan tidak tersedia. Silakan coba lagi.");
       }
       if (requestId === translationRequestRef.current) {
-        setTitleEn(data.translation.trim());
+        setTitleEn(translated);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Terjemahan gagal.";
