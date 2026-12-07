@@ -1491,11 +1491,24 @@ const TAHSIN_LEVELS = [
                 onClick={() => {
                   const scoreToNum = (s?: string): number | null => {
                     if (!s) return null;
-                    const v = s.trim();
-                    if (v === "BSB" || v === "Praktik Keseharian" || v === "Inisiatif Sendiri") return 5;
-                    if (v === "BSH") return 4;
-                    if (v === "MB" || v === "Mencoba") return 3;
-                    if (v === "BB" || v === "Perlu Bimbingan" || v === "Mendengar" || v === "Mengikuti") return 2;
+                    const v = s.trim().toLowerCase();
+                    if (
+                      v === "bsb" ||
+                      v.includes("praktik keseharian") ||
+                      v.includes("inisiatif sendiri") ||
+                      v.includes("meneladani")
+                    )
+                      return 5;
+                    if (v === "bsh" || v.includes("membiasakan")) return 4;
+                    if (v === "mb" || v.includes("mencoba") || v.includes("memahami")) return 3;
+                    if (
+                      v === "bb" ||
+                      v.includes("perlu bimbingan") ||
+                      v.includes("mendengar") ||
+                      v.includes("mengikuti") ||
+                      v.includes("mengetahui")
+                    )
+                      return 2;
                     return null;
                   };
                   const avgFor = (matcher: (cat: string, sub: string, title: string) => boolean) => {
