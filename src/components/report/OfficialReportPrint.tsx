@@ -1332,7 +1332,7 @@ export default function OfficialReportPrint({
           {(bundle?.anthroList ?? []).length > 0 && (
             <section className="rounded-xl border border-teal-200 bg-teal-50/20 p-3.5 space-y-2.5 break-inside-avoid">
               <p className="text-xs font-bold text-teal-900">
-                E. Grafik Tren Pertumbuhan Fisik /{" "}
+                G. Grafik Tren Pertumbuhan Fisik /{" "}
                 <span className="italic font-semibold text-slate-600">Physical Growth Trend</span>
               </p>
               <div className="grid grid-cols-3 gap-3">
@@ -1872,6 +1872,12 @@ export default function OfficialReportPrint({
 
             {miScores && (
               <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 border border-slate-200 rounded-xl p-4 items-center break-inside-avoid">
+                <p className="text-xs font-bold text-teal-900 md:col-span-2 print:col-span-2">
+                  Profil Kecerdasan Majemuk (1–5) /{" "}
+                  <span className="italic font-semibold text-slate-600">
+                    Multiple Intelligences Profile
+                  </span>
+                </p>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
