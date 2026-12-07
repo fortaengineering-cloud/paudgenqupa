@@ -174,9 +174,20 @@
   .report-scale-125 table th,
   .report-scale-125 table td,
   .report-scale-125 table td p,
-  .report-scale-125 table td span {
+  .report-scale-125 table td span:not(.italic) {
+    font-size: 12.5px !important;
+    line-height: 1.45 !important;
+  }
+  .report-scale-125 table td .italic,
+  .report-scale-125 table th .italic {
     font-size: 11px !important;
-    line-height: 1.4 !important;
+    line-height: 1.35 !important;
+  }
+  .report-scale-125 h2 {
+    font-size: 15px !important;
+  }
+  .report-scale-125 h2 .italic {
+    font-size: 12.5px !important;
   }
 }
 
