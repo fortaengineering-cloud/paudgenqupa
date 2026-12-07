@@ -1570,40 +1570,40 @@ const TAHSIN_LEVELS = [
                     return Math.min(5, Math.max(1, Math.round(avg)));
                   };
 
-                  setIntelligences((prev) => ({
-                    ...prev,
+                  const nextIntelligences = {
+                    ...intelligences,
                     linguistic: avgFor(
-                      prev.linguistic,
+                      intelligences.linguistic,
                       (c, sub) =>
                         (c === "holistic" &&
                           (sub.includes("bahasa") || sub.includes("membaca") || sub.includes("menulis"))) ||
                         (c === "islamic" && (sub.includes("arab") || sub.includes("inggris")))
                     ),
                     logical_mathematical: avgFor(
-                      prev.logical_mathematical,
+                      intelligences.logical_mathematical,
                       (c, sub) =>
                         c === "holistic" && (sub.includes("berhitung") || sub.includes("penalaran"))
                     ),
                     visual_spatial: avgFor(
-                      prev.visual_spatial,
+                      intelligences.visual_spatial,
                       (c, sub) =>
                         (c === "holistic" && (sub.includes("prakarya") || sub.includes("kreativitas"))) ||
                         (c === "habituation_checklist" && sub.includes("halus"))
                     ),
                     kinesthetic: avgFor(
-                      prev.kinesthetic,
+                      intelligences.kinesthetic,
                       (c, sub) =>
                         (c === "habituation_checklist" && sub.includes("kasar")) ||
                         (c === "holistic" && sub.includes("sensorial"))
                     ),
                     interpersonal: avgFor(
-                      prev.interpersonal,
+                      intelligences.interpersonal,
                       (c, sub) =>
                         (c === "habituation_checklist" && sub.includes("sosial")) ||
                         (c === "islamic" && (sub.includes("adab") || sub.includes("akhlak")))
                     ),
                     intrapersonal: avgFor(
-                      prev.intrapersonal,
+                      intelligences.intrapersonal,
                       (c, sub) =>
                         (c === "habituation_checklist" &&
                           (sub.includes("kemandirian") || sub.includes("kedisiplinan"))) ||
@@ -1611,12 +1611,21 @@ const TAHSIN_LEVELS = [
                           (sub.includes("kesehatan") || sub.includes("emosi") || sub.includes("kemandirian")))
                     ),
                     naturalist: avgFor(
-                      prev.naturalist,
+                      intelligences.naturalist,
                       (c, sub) =>
                         (c === "holistic" && (sub.includes("penalaran") || sub.includes("prakarya"))) ||
                         (c === "islamic" && sub.includes("akidah"))
                     ),
-                  }));
+                  };
+
+                  console.log("[Hitung Otomatis Kecerdasan Majemuk]", {
+                    formScoresCount: Object.values(scores).filter((x) => Boolean(x?.score)).length,
+                    checklistScoresCount: Object.keys(checklistScores).length,
+                    totalUsed,
+                    nextIntelligences,
+                  });
+
+                  setIntelligences(nextIntelligences);
 
                   toast({
                     title: "Skor Kecerdasan Majemuk Diperbarui",
