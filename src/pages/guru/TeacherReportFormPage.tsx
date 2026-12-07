@@ -1505,8 +1505,13 @@ const TAHSIN_LEVELS = [
                 size="sm"
                 variant="outline"
                 onClick={async () => {
-                  // Also fetch latest Bagian II (habituation_checklist) scores for this student
+                  // Also fetch latest Bagian II (habituation_checklist) scores + indicator metadata
                   const checklistScores: Record<string, string> = {};
+                  const checklistIndicators: Array<{
+                    id: string;
+                    category: string;
+                    sub_category: string | null;
+                  }> = [];
                   if (selectedStudentId) {
                     const { data: sess } = await supabase
                       .from("student_checklist_sessions")
@@ -1518,10 +1523,25 @@ const TAHSIN_LEVELS = [
                     if (sess?.id) {
                       const { data: items } = await supabase
                         .from("student_checklist_items")
-                        .select("indicator_id, score")
+                        .select(
+                          "indicator_id, score, indicator:assessment_indicators(id, category, sub_category, is_active)"
+                        )
                         .eq("session_id", sess.id);
                       for (const it of items ?? []) {
                         if (it.score) checklistScores[it.indicator_id] = it.score;
+                        const indObj = (
+                          it as unknown as {
+                            indicator?: {
+                              id: string;
+                              category: string;
+                              sub_category: string | null;
+                              is_active: boolean;
+                            } | null;
+                          }
+                        ).indicator;
+                        if (indObj && indObj.is_active !== false) {
+                          checklistIndicators.push(indObj);
+                        }
                       }
                     }
                   }
@@ -1556,13 +1576,20 @@ const TAHSIN_LEVELS = [
                     return null;
                   };
 
+                  const allIndicators = [
+                    ...(setupData?.indicators ?? []),
+                    ...checklistIndicators.filter(
+                      (ci) => !(setupData?.indicators ?? []).some((si) => si.id === ci.id)
+                    ),
+                  ];
+
                   let totalUsed = 0;
                   const avgFor = (
                     fallback: number,
                     matcher: (cat: string, sub: string) => boolean
                   ) => {
                     const vals: number[] = [];
-                    for (const ind of setupData?.indicators ?? []) {
+                    for (const ind of allIndicators) {
                       const rawScore = scores[ind.id]?.score || checklistScores[ind.id];
                       const num = scoreToNum(rawScore);
                       if (num === null) continue;
