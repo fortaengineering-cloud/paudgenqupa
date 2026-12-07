@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Edit2, EyeOff, Loader2, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Edit2, EyeOff, Loader2, Plus, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
@@ -138,6 +138,49 @@ export default function AdminCurriculumPage() {
     },
   });
 
+  const reorderMutation = useMutation({
+    mutationFn: async ({
+      list,
+      fromIndex,
+      toIndex,
+    }: {
+      list: AssessmentIndicator[];
+      fromIndex: number;
+      toIndex: number;
+    }) => {
+      const next = [...list];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+
+      await Promise.all(
+        next.map(async (ind, idx) => {
+          const newOrder = idx + 1;
+          if (ind.sort_order !== newOrder) {
+            const { error } = await supabase
+              .from("assessment_indicators")
+              .update({ sort_order: newOrder })
+              .eq("id", ind.id);
+            if (error) throw error;
+          }
+        })
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["assessment-indicators"] });
+      toast({
+        title: "Urutan diperbarui / Order updated",
+        description: "Urutan indikator berhasil disimpan.",
+      });
+    },
+    onError: (err: Error) => {
+      toast({
+        title: "Gagal mengubah urutan / Reorder failed",
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const openCreate = () => {
     const categoryItems = indicators.filter((i) => i.category === activeCategory);
     setForm({
@@ -262,7 +305,79 @@ export default function AdminCurriculumPage() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                        <div className="flex items-center gap-1 mr-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8 rounded-lg border-slate-200"
+                            title="Naikkan urutan"
+                            disabled={
+                              reorderMutation.isPending ||
+                              filtered.findIndex((x) => x.id === item.id) <= 0
+                            }
+                            onClick={() => {
+                              const idx = filtered.findIndex((x) => x.id === item.id);
+                              if (idx > 0) {
+                                reorderMutation.mutate({
+                                  list: filtered,
+                                  fromIndex: idx,
+                                  toIndex: idx - 1,
+                                });
+                              }
+                            }}
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8 rounded-lg border-slate-200"
+                            title="Turunkan urutan"
+                            disabled={
+                              reorderMutation.isPending ||
+                              filtered.findIndex((x) => x.id === item.id) >=
+                                filtered.length - 1
+                            }
+                            onClick={() => {
+                              const idx = filtered.findIndex((x) => x.id === item.id);
+                              if (idx >= 0 && idx < filtered.length - 1) {
+                                reorderMutation.mutate({
+                                  list: filtered,
+                                  fromIndex: idx,
+                                  toIndex: idx + 1,
+                                });
+                              }
+                            }}
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </Button>
+                          <select
+                            aria-label="Urutan indikator"
+                            disabled={reorderMutation.isPending}
+                            value={filtered.findIndex((x) => x.id === item.id) + 1}
+                            onChange={(e) => {
+                              const fromIndex = filtered.findIndex((x) => x.id === item.id);
+                              const toIndex = Number(e.target.value) - 1;
+                              if (fromIndex >= 0 && toIndex >= 0 && toIndex !== fromIndex) {
+                                reorderMutation.mutate({
+                                  list: filtered,
+                                  fromIndex,
+                                  toIndex,
+                                });
+                              }
+                            }}
+                            className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700"
+                          >
+                            {filtered.map((_, posIdx) => (
+                              <option key={posIdx} value={posIdx + 1}>
+                                #{posIdx + 1}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                         <Button
                           variant="outline"
                           size="sm"

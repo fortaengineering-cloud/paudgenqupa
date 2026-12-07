@@ -46,6 +46,7 @@ export default function AssessmentIndicatorEditorDialog({
   const [titleId, setTitleId] = useState("");
   const [titleEn, setTitleEn] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [intelligenceKeys, setIntelligenceKeys] = useState<string[]>([]);
   const [translationRequested, setTranslationRequested] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const [translationError, setTranslationError] = useState("");
@@ -58,6 +59,11 @@ export default function AssessmentIndicatorEditorDialog({
     setTitleId(indicator?.title_id ?? "");
     setTitleEn(indicator?.title_en ?? "");
     setIsActive(indicator?.is_active ?? true);
+    setIntelligenceKeys(
+      Array.isArray((indicator as (AssessmentIndicator & { intelligence_keys?: string[] }) | null)?.intelligence_keys)
+        ? ((indicator as AssessmentIndicator & { intelligence_keys?: string[] }).intelligence_keys ?? [])
+        : []
+    );
     setTranslationRequested(false);
     setIsTranslating(false);
     setTranslationError("");
@@ -134,7 +140,13 @@ export default function AssessmentIndicatorEditorDialog({
         throw new Error("Pilih atau masukkan sub-kategori.");
       }
       const sub_category = selectedSubCategory || "Umum";
-      const values = { title_id, title_en, is_active: isActive, sub_category };
+      const values = {
+        title_id,
+        title_en,
+        is_active: isActive,
+        sub_category,
+        intelligence_keys: intelligenceKeys,
+      };
 
       if (indicator) {
         const { error } = await supabase
@@ -280,6 +292,48 @@ export default function AssessmentIndicatorEditorDialog({
             {translationError && (
               <p role="alert" className="text-xs text-red-600">{translationError}</p>
             )}
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+            <Label className="text-xs font-semibold text-slate-700">
+              Pemetaan Kecerdasan Majemuk / Multiple Intelligences (Opsional)
+            </Label>
+            <p className="text-[11px] text-slate-500">
+              Jika dikosongkan, sistem otomatis memetakan berdasarkan kata kunci &amp; kategori.
+            </p>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {[
+                { key: "linguistic", label: "Linguistik" },
+                { key: "logical_mathematical", label: "Logika-Matematika" },
+                { key: "visual_spatial", label: "Visual-Spasial" },
+                { key: "kinesthetic", label: "Kinestetik" },
+                { key: "interpersonal", label: "Interpersonal" },
+                { key: "intrapersonal", label: "Intrapersonal" },
+                { key: "naturalist", label: "Naturalis" },
+              ].map((opt) => {
+                const checked = intelligenceKeys.includes(opt.key);
+                return (
+                  <label
+                    key={opt.key}
+                    className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        setIntelligenceKeys((prev) =>
+                          e.target.checked
+                            ? [...prev, opt.key]
+                            : prev.filter((k) => k !== opt.key)
+                        );
+                      }}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-slate-200 p-3">

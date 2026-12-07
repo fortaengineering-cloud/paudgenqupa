@@ -1609,6 +1609,7 @@ const TAHSIN_LEVELS = [
                     id: string;
                     category: string;
                     sub_category: string | null;
+                    intelligence_keys?: string[] | null;
                   }> = [];
                   if (selectedStudentId) {
                     const { data: sess } = await supabase
@@ -1622,7 +1623,7 @@ const TAHSIN_LEVELS = [
                       const { data: items } = await supabase
                         .from("student_checklist_items")
                         .select(
-                          "indicator_id, score, indicator:assessment_indicators(id, category, sub_category, is_active)"
+                          "indicator_id, score, indicator:assessment_indicators(id, category, sub_category, is_active, intelligence_keys)"
                         )
                         .eq("session_id", sess.id);
                       for (const it of items ?? []) {
@@ -1634,6 +1635,7 @@ const TAHSIN_LEVELS = [
                               category: string;
                               sub_category: string | null;
                               is_active: boolean;
+                              intelligence_keys?: string[] | null;
                             } | null;
                           }
                         ).indicator;
@@ -1685,17 +1687,115 @@ const TAHSIN_LEVELS = [
                     ),
                   ];
 
+                  const getMatchedIntelligences = (ind: {
+                    category: string;
+                    sub_category?: string | null;
+                    intelligence_keys?: string[] | null;
+                  }): string[] => {
+                    if (Array.isArray(ind.intelligence_keys) && ind.intelligence_keys.length > 0) {
+                      return ind.intelligence_keys;
+                    }
+                    const c = ind.category.toLowerCase();
+                    const sub = (ind.sub_category ?? "").toLowerCase();
+                    const matched: string[] = [];
+
+                    if (
+                      (c === "holistic" &&
+                        (sub.includes("bahasa") ||
+                          sub.includes("komunikasi") ||
+                          sub.includes("membaca") ||
+                          sub.includes("menulis"))) ||
+                      (c === "islamic" &&
+                        (sub.includes("arab") ||
+                          sub.includes("inggris") ||
+                          sub.includes("tahsin") ||
+                          sub.includes("tahfizh") ||
+                          sub.includes("tilawah") ||
+                          sub.includes("doa") ||
+                          sub.includes("hadits")))
+                    ) {
+                      matched.push("linguistic");
+                    }
+                    if (
+                      c === "holistic" &&
+                      (sub.includes("berhitung") ||
+                        sub.includes("matematika") ||
+                        sub.includes("penalaran") ||
+                        sub.includes("kritis") ||
+                        sub.includes("logika"))
+                    ) {
+                      matched.push("logical_mathematical");
+                    }
+                    if (
+                      (c === "holistic" &&
+                        (sub.includes("prakarya") ||
+                          sub.includes("kreativitas") ||
+                          sub.includes("seni"))) ||
+                      (c === "habituation_checklist" && sub.includes("halus"))
+                    ) {
+                      matched.push("visual_spatial");
+                    }
+                    if (
+                      c === "habituation_checklist" &&
+                      (sub.includes("kasar") || sub.includes("halus"))
+                    ) {
+                      matched.push("kinesthetic");
+                    }
+                    if (
+                      (c === "islamic" && sub.includes("adab")) ||
+                      (c === "habituation_checklist" &&
+                        (sub.includes("sosial") || sub.includes("emosional"))) ||
+                      (c === "life_skill" && sub.includes("sosial"))
+                    ) {
+                      matched.push("interpersonal");
+                    }
+                    if (
+                      c === "life_skill" ||
+                      (c === "islamic" &&
+                        (sub.includes("akidah") ||
+                          sub.includes("ibadah") ||
+                          sub.includes("adab"))) ||
+                      (c === "habituation_checklist" && sub.includes("kemandirian"))
+                    ) {
+                      matched.push("intrapersonal");
+                    }
+                    if (
+                      sub.includes("alam") ||
+                      sub.includes("sains") ||
+                      sub.includes("lingkungan") ||
+                      sub.includes("natural")
+                    ) {
+                      matched.push("naturalist");
+                    }
+
+                    // Mandatory catch-all fallback so 100% of active filled indicators are counted
+                    if (matched.length === 0) {
+                      if (c === "islamic") return ["intrapersonal", "interpersonal"];
+                      if (c === "life_skill") return ["intrapersonal"];
+                      if (c === "habituation_checklist") return ["intrapersonal", "kinesthetic"];
+                      return ["logical_mathematical", "linguistic"];
+                    }
+                    return matched;
+                  };
+
                   let totalUsed = 0;
                   const avgFor = (
                     fallback: number,
-                    matcher: (cat: string, sub: string) => boolean
+                    keyOrMatcher: string | ((cat: string, sub: string) => boolean)
                   ) => {
                     const vals: number[] = [];
                     for (const ind of allIndicators) {
                       const rawScore = scores[ind.id]?.score || checklistScores[ind.id];
                       const num = scoreToNum(rawScore);
                       if (num === null) continue;
-                      if (matcher(ind.category.toLowerCase(), (ind.sub_category ?? "").toLowerCase())) {
+                      const isMatch =
+                        typeof keyOrMatcher === "string"
+                          ? getMatchedIntelligences(ind).includes(keyOrMatcher)
+                          : keyOrMatcher(
+                              ind.category.toLowerCase(),
+                              (ind.sub_category ?? "").toLowerCase()
+                            );
+                      if (isMatch) {
                         vals.push(num);
                       }
                     }
@@ -1706,86 +1806,16 @@ const TAHSIN_LEVELS = [
                   };
 
                   const nextIntelligences = {
-                    linguistic: avgFor(
-                      intelligences.linguistic,
-                      (c, sub) =>
-                        (c === "holistic" &&
-                          (sub.includes("bahasa") ||
-                            sub.includes("komunikasi") ||
-                            sub.includes("membaca") ||
-                            sub.includes("menulis"))) ||
-                        (c === "islamic" &&
-                          (sub.includes("arab") ||
-                            sub.includes("inggris") ||
-                            sub.includes("tahsin") ||
-                            sub.includes("tahfizh") ||
-                            sub.includes("tilawah") ||
-                            sub.includes("doa") ||
-                            sub.includes("hadits")))
-                    ),
+                    linguistic: avgFor(intelligences.linguistic, "linguistic"),
                     logical_mathematical: avgFor(
                       intelligences.logical_mathematical,
-                      (c, sub) =>
-                        c === "holistic" &&
-                        (sub.includes("berhitung") ||
-                          sub.includes("matematika") ||
-                          sub.includes("penalaran") ||
-                          sub.includes("kritis") ||
-                          sub.includes("logika"))
+                      "logical_mathematical"
                     ),
-                    visual_spatial: avgFor(
-                      intelligences.visual_spatial,
-                      (c, sub) =>
-                        (c === "holistic" &&
-                          (sub.includes("prakarya") ||
-                            sub.includes("kreativitas") ||
-                            sub.includes("seni"))) ||
-                        (c === "habituation_checklist" && sub.includes("halus"))
-                    ),
-                    kinesthetic: avgFor(
-                      intelligences.kinesthetic,
-                      (c, sub) =>
-                        (c === "habituation_checklist" && sub.includes("kasar")) ||
-                        (c === "holistic" && sub.includes("sensorial"))
-                    ),
-                    interpersonal: avgFor(
-                      intelligences.interpersonal,
-                      (c, sub) =>
-                        (c === "habituation_checklist" && sub.includes("sosial")) ||
-                        (c === "islamic" && (sub.includes("adab") || sub.includes("akhlak"))) ||
-                        (c === "life_skill" && sub.includes("sosial"))
-                    ),
-                    intrapersonal: avgFor(
-                      intelligences.intrapersonal,
-                      (c, sub) =>
-                        (c === "habituation_checklist" &&
-                          (sub.includes("kemandirian") ||
-                            sub.includes("kedisiplinan") ||
-                            sub.includes("pembiasaan") ||
-                            sub.includes("life skill"))) ||
-                        (c === "life_skill" &&
-                          (sub.includes("kesehatan") ||
-                            sub.includes("emosi") ||
-                            sub.includes("kemandirian") ||
-                            sub.includes("disiplin") ||
-                            sub.includes("perawatan") ||
-                            sub.includes("berpakaian") ||
-                            sub.includes("makan"))) ||
-                        (c === "islamic" &&
-                          (sub.includes("ibadah") ||
-                            sub.includes("shalat") ||
-                            sub.includes("wudhu") ||
-                            sub.includes("fikih")))
-                    ),
-                    naturalist: avgFor(
-                      intelligences.naturalist,
-                      (c, sub) =>
-                        (c === "holistic" &&
-                          (sub.includes("penalaran") ||
-                            sub.includes("alam") ||
-                            sub.includes("prakarya"))) ||
-                        (c === "islamic" && sub.includes("akidah"))
-                    ),
+                    visual_spatial: avgFor(intelligences.visual_spatial, "visual_spatial"),
+                    kinesthetic: avgFor(intelligences.kinesthetic, "kinesthetic"),
+                    interpersonal: avgFor(intelligences.interpersonal, "interpersonal"),
+                    intrapersonal: avgFor(intelligences.intrapersonal, "intrapersonal"),
+                    naturalist: avgFor(intelligences.naturalist, "naturalist"),
                   };
 
                   const activeIds = new Set(allIndicators.map((i) => i.id));
