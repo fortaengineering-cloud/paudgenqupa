@@ -1526,9 +1526,15 @@ const TAHSIN_LEVELS = [
                     }
                   }
 
-                  const scoreToNum = (s?: string): number | null => {
-                    if (!s) return null;
-                    const v = s.trim().toLowerCase();
+                  const scoreToNum = (s?: string | number): number | null => {
+                    if (s === undefined || s === null) return null;
+                    const v = String(s).trim().toLowerCase().replace(/_/g, " ");
+                    if (!v) return null;
+                    if (v === "5") return 5;
+                    if (v === "4") return 4.5;
+                    if (v === "3") return 3.5;
+                    if (v === "2") return 2.5;
+                    if (v === "1") return 1.5;
                     if (
                       v === "bsb" ||
                       v.includes("praktik") ||
@@ -1571,7 +1577,6 @@ const TAHSIN_LEVELS = [
                   };
 
                   const nextIntelligences = {
-                    ...intelligences,
                     linguistic: avgFor(
                       intelligences.linguistic,
                       (c, sub) =>
