@@ -1557,17 +1557,21 @@ const TAHSIN_LEVELS = [
                     if (v === "1") return 1.5;
                     if (
                       v === "bsb" ||
+                      v === "self initiated" ||
+                      v === "daily practice" ||
                       v.includes("praktik") ||
                       v.includes("inisiatif") ||
                       v.includes("meneladani")
                     )
                       return 5;
-                    if (v === "bsh" || v.includes("membiasakan") || v === "mencoba") return 4;
-                    if (v.includes("mau mencoba")) return 3.5;
-                    if (v === "mb" || v.includes("memahami")) return 2.5;
-                    if (v.includes("perlu bimbingan")) return 2;
+                    if (v === "bsh" || v === "trying" || v.includes("membiasakan") || v === "mencoba")
+                      return 4;
+                    if (v === "willing to try" || v.includes("mau mencoba")) return 3.5;
+                    if (v === "mb" || v === "following" || v.includes("memahami")) return 2.5;
+                    if (v === "needs guidance" || v.includes("perlu bimbingan")) return 2;
                     if (
                       v === "bb" ||
+                      v === "listening" ||
                       v.includes("mendengar") ||
                       v.includes("mengikuti") ||
                       v.includes("mengetahui")
