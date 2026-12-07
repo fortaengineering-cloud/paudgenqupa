@@ -566,6 +566,25 @@ export default function TeacherChecklistPage() {
           ]).then(() => undefined)
         }
       />
+
+      {/* Floating Save Button */}
+      {selectedStudentId && (
+        <div className="fixed bottom-5 right-5 z-40">
+          <Button
+            type="button"
+            disabled={saveMutation.isPending}
+            onClick={() => saveMutation.mutate()}
+            className="rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl px-5 h-11 text-sm font-semibold"
+          >
+            {saveMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Simpan Ceklis
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
