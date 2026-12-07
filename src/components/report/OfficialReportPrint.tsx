@@ -709,7 +709,7 @@ export default function OfficialReportPrint({
       ) : (
         <div
           className={cn(
-            "report-scale-125 mx-auto bg-white text-slate-900 border border-teal-900/15 rounded-2xl shadow-sm p-6 sm:p-10 space-y-6 print:border-0 print:shadow-none print:rounded-none print:p-0",
+            "report-print-root report-scale-125 mx-auto bg-white text-slate-900 border border-teal-900/15 rounded-2xl shadow-sm p-6 sm:p-10 space-y-6 print:border-0 print:shadow-none print:rounded-none print:p-0",
             paperSize === "F4" ? "max-w-[215mm]" : "max-w-[210mm]"
           )}
         >

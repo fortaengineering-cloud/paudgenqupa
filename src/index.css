@@ -216,6 +216,23 @@
     break-before: page;
     page-break-before: always;
   }
+  html,
+  body,
+  #root,
+  main,
+  .report-print-root,
+  .report-print-root .touch-scroll-x {
+    display: block !important;
+    overflow: visible !important;
+    contain: none !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    transform: none !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
   table {
     border-collapse: collapse;
     width: 100%;
@@ -224,7 +241,7 @@
     display: table-header-group !important;
   }
   tbody {
-    display: table-row-group;
+    display: table-row-group !important;
   }
   tr {
     break-inside: avoid;
@@ -232,12 +249,5 @@
   }
   .touch-scroll-x {
     overflow: visible !important;
-  }
-  thead {
-    display: table-row-group !important;
-  }
-  tr {
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 }
