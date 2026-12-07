@@ -289,6 +289,7 @@ export default function OfficialReportPrint({
         supabase
           .from("assessment_indicators")
           .select("*")
+          .eq("is_active", true)
           .order("sort_order", { ascending: true }),
         supabase
           .from("student_portfolios")
@@ -1427,7 +1428,9 @@ export default function OfficialReportPrint({
                     !sub.toLowerCase().includes("halus") && !sub.toLowerCase().includes("kasar"),
                 },
               ];
-              const items = bundle?.checklistItems ?? [];
+              const items = (bundle?.checklistItems ?? []).filter(
+                (it) => it.indicator?.is_active !== false
+              );
               if (items.length === 0) return null;
 
               return (

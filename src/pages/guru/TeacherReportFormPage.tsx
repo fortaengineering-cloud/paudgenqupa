@@ -15,6 +15,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useToast } from "@/hooks/use-toast";
+import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
+import { SlidersHorizontal } from "lucide-react";
 import {
   generateKurikulumMerdekaNarratives,
   generateTeacherPrayersNarrative,
@@ -190,6 +192,7 @@ const TAHSIN_LEVELS = [
   const [doaHarapanId, setDoaHarapanId] = useState("");
   const [doaHarapanEn, setDoaHarapanEn] = useState("");
   const [indicatorEditorOpen, setIndicatorEditorOpen] = useState(false);
+  const [manageIndicatorsOpen, setManageIndicatorsOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<AssessmentIndicator | null>(null);
   const [indicatorEditorCategory, setIndicatorEditorCategory] =
     useState<AssessmentIndicator["category"]>("islamic");
@@ -704,6 +707,19 @@ const TAHSIN_LEVELS = [
           </div>
         </CardContent>
       </Card>
+
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setManageIndicatorsOpen(true)}
+          className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 text-xs"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" />
+          Kelola Indikator (ON / OFF)
+        </Button>
+      </div>
 
       {/* 5 Tabs */}
       <Tabs defaultValue="tab1">
@@ -1882,6 +1898,11 @@ const TAHSIN_LEVELS = [
             queryClient.invalidateQueries({ queryKey: ["official-report-bundle"] }),
           ]).then(() => undefined)
         }
+      />
+
+      <ManageIndicatorsDialog
+        open={manageIndicatorsOpen}
+        onOpenChange={setManageIndicatorsOpen}
       />
 
       {/* Floating Save Button */}
