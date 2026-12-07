@@ -1504,45 +1504,68 @@ const TAHSIN_LEVELS = [
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => {
+                onClick={async () => {
+                  // Also fetch latest Bagian II (habituation_checklist) scores for this student
+                  const checklistScores: Record<string, string> = {};
+                  if (selectedStudentId) {
+                    const { data: sess } = await supabase
+                      .from("student_checklist_sessions")
+                      .select("id")
+                      .eq("student_id", selectedStudentId)
+                      .order("assessment_date", { ascending: false })
+                      .limit(1)
+                      .maybeSingle();
+                    if (sess?.id) {
+                      const { data: items } = await supabase
+                        .from("student_checklist_items")
+                        .select("indicator_id, score")
+                        .eq("session_id", sess.id);
+                      for (const it of items ?? []) {
+                        if (it.score) checklistScores[it.indicator_id] = it.score;
+                      }
+                    }
+                  }
+
                   const scoreToNum = (s?: string): number | null => {
                     if (!s) return null;
                     const v = s.trim().toLowerCase();
                     if (
                       v === "bsb" ||
-                      v.includes("praktik keseharian") ||
-                      v.includes("inisiatif sendiri") ||
+                      v.includes("praktik") ||
+                      v.includes("inisiatif") ||
                       v.includes("meneladani")
                     )
                       return 5;
-                    if (v === "bsh" || v.includes("membiasakan")) return 4;
-                    if (v === "mb" || v.includes("mencoba") || v.includes("memahami")) return 3;
+                    if (v === "bsh" || v.includes("membiasakan") || v === "mencoba") return 4;
+                    if (v.includes("mau mencoba")) return 3.5;
+                    if (v === "mb" || v.includes("memahami")) return 2.5;
+                    if (v.includes("perlu bimbingan")) return 2;
                     if (
                       v === "bb" ||
-                      v.includes("perlu bimbingan") ||
                       v.includes("mendengar") ||
                       v.includes("mengikuti") ||
                       v.includes("mengetahui")
                     )
-                      return 2;
+                      return 1.5;
                     return null;
                   };
-                  const avgFor = (matcher: (cat: string, sub: string, title: string) => boolean) => {
+
+                  let totalUsed = 0;
+                  const avgFor = (
+                    fallback: number,
+                    matcher: (cat: string, sub: string) => boolean
+                  ) => {
                     const vals: number[] = [];
                     for (const ind of setupData?.indicators ?? []) {
-                      const num = scoreToNum(scores[ind.id]?.score);
+                      const rawScore = scores[ind.id]?.score || checklistScores[ind.id];
+                      const num = scoreToNum(rawScore);
                       if (num === null) continue;
-                      if (
-                        matcher(
-                          ind.category.toLowerCase(),
-                          (ind.sub_category ?? "").toLowerCase(),
-                          ind.title_id.toLowerCase()
-                        )
-                      ) {
+                      if (matcher(ind.category.toLowerCase(), (ind.sub_category ?? "").toLowerCase())) {
                         vals.push(num);
                       }
                     }
-                    if (vals.length === 0) return 3;
+                    if (vals.length === 0) return fallback;
+                    totalUsed += vals.length;
                     const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
                     return Math.min(5, Math.max(1, Math.round(avg)));
                   };
@@ -1550,49 +1573,54 @@ const TAHSIN_LEVELS = [
                   setIntelligences((prev) => ({
                     ...prev,
                     linguistic: avgFor(
+                      prev.linguistic,
                       (c, sub) =>
                         (c === "holistic" &&
                           (sub.includes("bahasa") || sub.includes("membaca") || sub.includes("menulis"))) ||
                         (c === "islamic" && (sub.includes("arab") || sub.includes("inggris")))
                     ),
                     logical_mathematical: avgFor(
+                      prev.logical_mathematical,
                       (c, sub) =>
                         c === "holistic" && (sub.includes("berhitung") || sub.includes("penalaran"))
                     ),
                     visual_spatial: avgFor(
+                      prev.visual_spatial,
                       (c, sub) =>
-                        (c === "holistic" && sub.includes("prakarya")) ||
+                        (c === "holistic" && (sub.includes("prakarya") || sub.includes("kreativitas"))) ||
                         (c === "habituation_checklist" && sub.includes("halus"))
                     ),
                     kinesthetic: avgFor(
+                      prev.kinesthetic,
                       (c, sub) =>
                         (c === "habituation_checklist" && sub.includes("kasar")) ||
                         (c === "holistic" && sub.includes("sensorial"))
                     ),
                     interpersonal: avgFor(
+                      prev.interpersonal,
                       (c, sub) =>
                         (c === "habituation_checklist" && sub.includes("sosial")) ||
                         (c === "islamic" && (sub.includes("adab") || sub.includes("akhlak")))
                     ),
                     intrapersonal: avgFor(
+                      prev.intrapersonal,
                       (c, sub) =>
                         (c === "habituation_checklist" &&
                           (sub.includes("kemandirian") || sub.includes("kedisiplinan"))) ||
                         (c === "life_skill" &&
-                          (sub.includes("kesehatan") || sub.includes("kemandirian")))
+                          (sub.includes("kesehatan") || sub.includes("emosi") || sub.includes("kemandirian")))
                     ),
                     naturalist: avgFor(
-                      (c, sub, title) =>
-                        (c === "holistic" &&
-                          ((sub.includes("penalaran") && title.includes("alam")) ||
-                            (sub.includes("prakarya") && title.includes("alam")))) ||
+                      prev.naturalist,
+                      (c, sub) =>
+                        (c === "holistic" && (sub.includes("penalaran") || sub.includes("prakarya"))) ||
                         (c === "islamic" && sub.includes("akidah"))
                     ),
                   }));
 
                   toast({
                     title: "Skor Kecerdasan Majemuk Diperbarui",
-                    description: "Dihitung otomatis dari nilai indikator siswa.",
+                    description: `Skor dihitung dari ${totalUsed} indikator terisi.`,
                   });
                 }}
                 className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 text-xs shrink-0"

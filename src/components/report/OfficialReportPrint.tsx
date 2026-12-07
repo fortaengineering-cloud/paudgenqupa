@@ -507,7 +507,6 @@ export default function OfficialReportPrint({
   const dominantStrengths = miScores
     ? [...MULTIPLE_INTELLIGENCES_META]
         .sort((a, b) => (miScores[b.key] ?? 0) - (miScores[a.key] ?? 0))
-        .slice(0, 3)
     : [];
 
   const attendancePieData = report
