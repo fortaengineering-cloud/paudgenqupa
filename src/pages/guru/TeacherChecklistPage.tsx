@@ -679,9 +679,19 @@ export default function TeacherChecklistPage() {
         onOpenChange={setManageIndicatorsOpen}
       />
 
-      {/* Floating Save Button */}
+      {/* Floating Action Bar */}
       {selectedStudentId && (
-        <div className="fixed bottom-5 right-5 z-40">
+        <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2 max-w-[calc(100vw-2rem)]">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => openIndicatorEditor()}
+            className="rounded-full bg-white/95 backdrop-blur border-teal-600 text-teal-700 hover:bg-teal-50 shadow-xl px-4 h-11 text-sm font-semibold"
+          >
+            <Plus className="h-4 w-4 mr-1.5" />
+            <span className="sm:hidden">Indikator</span>
+            <span className="hidden sm:inline">Tambah Indikator</span>
+          </Button>
           <Button
             type="button"
             disabled={saveMutation.isPending}

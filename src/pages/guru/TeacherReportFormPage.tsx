@@ -197,6 +197,7 @@ const TAHSIN_LEVELS = [
   const [indicatorEditorOpen, setIndicatorEditorOpen] = useState(false);
   const [manageIndicatorsOpen, setManageIndicatorsOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<AssessmentIndicator | null>(null);
+  const [activeTab, setActiveTab] = useState("tab1");
   const [indicatorEditorCategory, setIndicatorEditorCategory] =
     useState<AssessmentIndicator["category"]>("islamic");
   const [kmNarratives, setKmNarratives] = useState<KurikulumMerdekaNarratives>({
@@ -673,7 +674,7 @@ const TAHSIN_LEVELS = [
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <BilingualHeading
           idText="Penilaian Rapor Semester"
@@ -800,7 +801,7 @@ const TAHSIN_LEVELS = [
       </div>
 
       {/* 5 Tabs */}
-      <Tabs defaultValue="tab1">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="w-full overflow-x-auto pb-1">
           <TabsList className="inline-flex w-max sm:w-auto h-auto p-1 bg-[#EFEAE0] rounded-2xl gap-1">
           <TabsTrigger value="tab1" className="rounded-xl py-2 px-3 text-xs font-semibold">
@@ -2262,9 +2263,27 @@ const TAHSIN_LEVELS = [
         onOpenChange={setManageIndicatorsOpen}
       />
 
-      {/* Floating Save Button */}
+      {/* Floating Action Bar */}
       {selectedStudentId && (
-        <div className="fixed bottom-5 right-5 z-40">
+        <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2 max-w-[calc(100vw-2rem)]">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const cat: AssessmentIndicator["category"] =
+                activeTab === "tab3"
+                  ? "life_skill"
+                  : activeTab === "tab4"
+                  ? "holistic"
+                  : "islamic";
+              openIndicatorEditor(cat);
+            }}
+            className="rounded-full bg-white/95 backdrop-blur border-teal-600 text-teal-700 hover:bg-teal-50 shadow-xl px-4 h-11 text-sm font-semibold"
+          >
+            <Plus className="h-4 w-4 mr-1.5" />
+            <span className="sm:hidden">Indikator</span>
+            <span className="hidden sm:inline">Tambah Indikator</span>
+          </Button>
           <Button
             type="button"
             disabled={saveReportMutation.isPending}

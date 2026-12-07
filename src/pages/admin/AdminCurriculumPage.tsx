@@ -529,6 +529,18 @@ export default function AdminCurriculumPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <div className="fixed bottom-5 right-5 z-40">
+        <Button
+          type="button"
+          onClick={openCreate}
+          className="rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl px-5 h-11 text-sm font-semibold"
+        >
+          <Plus className="h-4 w-4 mr-1.5" />
+          <span className="sm:hidden">Indikator</span>
+          <span className="hidden sm:inline">Tambah Indikator</span>
+        </Button>
+      </div>
     </div>
   );
 }
