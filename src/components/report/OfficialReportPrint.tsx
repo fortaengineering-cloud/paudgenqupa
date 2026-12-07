@@ -769,7 +769,7 @@ export default function OfficialReportPrint({
               {/* Bottom Section (Identitas Satuan Pendidikan) */}
               <div className="space-y-4">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs text-slate-700 space-y-1.5">
-                  <p className="font-bold text-teal-900 uppercase tracking-wide text-[11px] mb-1">
+                  <p className="font-bold text-teal-900 uppercase tracking-wide text-[11px] mb-1 text-center">
                     Identitas Satuan Pendidikan /{" "}
                     <span className="italic font-semibold normal-case">School Profile</span>
                   </p>
@@ -1602,7 +1602,7 @@ export default function OfficialReportPrint({
 
             <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-1 break-inside-avoid">
               <p className="font-bold text-teal-900">
-                Catatan Tindak Lanjut / Follow-up Notes:
+                Catatan Tindak Lanjut / <span className="italic">Follow-up Notes:</span>
               </p>
               <p className="text-slate-700">
                 {bundle?.checklistSession?.follow_up_notes || "—"}
@@ -1630,19 +1630,19 @@ export default function OfficialReportPrint({
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
                   <th className="border border-slate-300 px-2 py-1.5 text-left">
-                    Materi &amp; Indikator / Indicator
+                    Materi &amp; Indikator / <span className="italic">Indicator</span>
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-20">
-                    Mendengar / Listening
+                    Mendengar / <span className="italic">Listening</span>
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-20">
-                    Mengikuti / Imitating
+                    Mengikuti / <span className="italic">Imitating</span>
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-20">
-                    Mencoba / Practicing
+                    Mencoba / <span className="italic">Practicing</span>
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-24">
-                    Praktik Keseharian / Daily Habit
+                    Praktik Keseharian / <span className="italic">Daily Habit</span>
                   </th>
                 </tr>
               </thead>
@@ -1721,7 +1721,7 @@ export default function OfficialReportPrint({
             const tTarget = tahsin?.target_page ?? tahsin?.total_pages ?? 40;
             const tPct = tTarget > 0 ? Math.min(100, Math.round((tEnd / tTarget) * 100)) : 0;
             const tMax = Math.max(tStart, tEnd, tTarget, 1);
-            const tY = (v: number) => 52 - (v / tMax) * 38;
+            const tY = (v: number) => 150 - (v / tMax) * 120;
 
             const fStart = tahfizh?.start_surah_count ?? 0;
             const memorized = tahfizh?.memorized_surahs ?? [];
@@ -1729,10 +1729,10 @@ export default function OfficialReportPrint({
             const fTarget = tahfizh?.target_surahs || 27;
             const fPct = fTarget > 0 ? Math.round((fEnd / fTarget) * 100) : 0;
             const fMax = Math.max(fStart, fEnd, fTarget, 1);
-            const fY = (v: number) => 52 - (v / fMax) * 38;
+            const fY = (v: number) => 150 - (v / fMax) * 120;
 
             return (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 break-inside-avoid">
+              <div className="grid grid-cols-1 gap-3 break-inside-avoid">
                 {/* Left Card: Tahsin / Tilawah */}
                 <div className="rounded-xl border border-teal-200 bg-teal-50/30 p-3 space-y-2 flex flex-col justify-between">
                   <div className="space-y-2">
@@ -1753,41 +1753,41 @@ export default function OfficialReportPrint({
                         Target: <strong>Hal. {tTarget}</strong> ({tPct}%)
                       </span>
                     </div>
-                    <svg viewBox="0 0 220 66" className="w-full h-16 bg-white rounded-lg border border-teal-100">
+                    <svg viewBox="0 0 500 180" className="w-full h-48 bg-white rounded-lg border border-teal-100">
                       <line
-                        x1="16"
+                        x1="20"
                         y1={tY(tTarget)}
-                        x2="204"
+                        x2="480"
                         y2={tY(tTarget)}
                         stroke="#0D9488"
-                        strokeWidth="1"
-                        strokeDasharray="4 3"
-                        opacity="0.6"
+                        strokeWidth="1.5"
+                        strokeDasharray="6 4"
+                        opacity="0.65"
                       />
-                      <text x="202" y={Math.max(10, tY(tTarget) - 3)} textAnchor="end" className="text-[8px] fill-teal-700">
+                      <text x="24" y={Math.max(14, tY(tTarget) - 6)} textAnchor="start" className="text-[11px] font-semibold fill-teal-700">
                         Target: Hal. {tTarget}
                       </text>
                       <polygon
-                        points={`36,56 36,${tY(tStart)} 184,${tY(tEnd)} 184,56`}
+                        points={`44,152 44,${tY(tStart)} 456,${tY(tEnd)} 456,152`}
                         fill="#0D9488"
-                        opacity="0.12"
+                        opacity="0.14"
                       />
                       <polyline
                         fill="none"
                         stroke="#0D9488"
-                        strokeWidth="2.5"
-                        points={`36,${tY(tStart)} 184,${tY(tEnd)}`}
+                        strokeWidth="3"
+                        points={`44,${tY(tStart)} 456,${tY(tEnd)}`}
                       />
-                      <circle cx="36" cy={tY(tStart)} r="3.5" fill="#0D9488" />
-                      <text x="36" y={tY(tStart) - 6} textAnchor="middle" className="text-[9px] font-bold fill-slate-800">
+                      <circle cx="44" cy={tY(tStart)} r="5" fill="#0D9488" />
+                      <text x="44" y={tY(tStart) - 9} textAnchor="middle" className="text-[12px] font-bold fill-slate-800">
                         {tStart}
                       </text>
-                      <circle cx="184" cy={tY(tEnd)} r="3.5" fill="#0D9488" />
-                      <text x="184" y={tY(tEnd) - 6} textAnchor="middle" className="text-[9px] font-bold fill-teal-900">
+                      <circle cx="456" cy={tY(tEnd)} r="5" fill="#0D9488" />
+                      <text x="456" y={tY(tEnd) - 9} textAnchor="middle" className="text-[12px] font-bold fill-teal-900">
                         {tEnd}
                       </text>
-                      <text x="36" y="63" textAnchor="middle" className="text-[8px] fill-slate-500">Awal</text>
-                      <text x="184" y="63" textAnchor="middle" className="text-[8px] fill-slate-500">Akhir</text>
+                      <text x="44" y="170" textAnchor="middle" className="text-[11px] fill-slate-500">Awal</text>
+                      <text x="456" y="170" textAnchor="middle" className="text-[11px] fill-slate-500">Akhir</text>
                     </svg>
                   </div>
                   {tahsin?.notes && (
@@ -1815,41 +1815,41 @@ export default function OfficialReportPrint({
                         Target: <strong>{fTarget} Surat</strong>
                       </span>
                     </div>
-                    <svg viewBox="0 0 220 66" className="w-full h-16 bg-white rounded-lg border border-amber-100">
+                    <svg viewBox="0 0 500 180" className="w-full h-48 bg-white rounded-lg border border-amber-100">
                       <line
-                        x1="16"
+                        x1="20"
                         y1={fY(fTarget)}
-                        x2="204"
+                        x2="480"
                         y2={fY(fTarget)}
                         stroke="#D97706"
-                        strokeWidth="1"
-                        strokeDasharray="4 3"
-                        opacity="0.6"
+                        strokeWidth="1.5"
+                        strokeDasharray="6 4"
+                        opacity="0.65"
                       />
-                      <text x="202" y={Math.max(10, fY(fTarget) - 3)} textAnchor="end" className="text-[8px] fill-amber-700">
+                      <text x="24" y={Math.max(14, fY(fTarget) - 6)} textAnchor="start" className="text-[11px] font-semibold fill-amber-700">
                         Target: {fTarget} Surat
                       </text>
                       <polygon
-                        points={`36,56 36,${fY(fStart)} 184,${fY(fEnd)} 184,56`}
+                        points={`44,152 44,${fY(fStart)} 456,${fY(fEnd)} 456,152`}
                         fill="#D97706"
                         opacity="0.14"
                       />
                       <polyline
                         fill="none"
                         stroke="#D97706"
-                        strokeWidth="2.5"
-                        points={`36,${fY(fStart)} 184,${fY(fEnd)}`}
+                        strokeWidth="3"
+                        points={`44,${fY(fStart)} 456,${fY(fEnd)}`}
                       />
-                      <circle cx="36" cy={fY(fStart)} r="3.5" fill="#D97706" />
-                      <text x="36" y={fY(fStart) - 6} textAnchor="middle" className="text-[9px] font-bold fill-slate-800">
+                      <circle cx="44" cy={fY(fStart)} r="5" fill="#D97706" />
+                      <text x="44" y={fY(fStart) - 9} textAnchor="middle" className="text-[12px] font-bold fill-slate-800">
                         {fStart}
                       </text>
-                      <circle cx="184" cy={fY(fEnd)} r="3.5" fill="#D97706" />
-                      <text x="184" y={fY(fEnd) - 6} textAnchor="middle" className="text-[9px] font-bold fill-amber-900">
+                      <circle cx="456" cy={fY(fEnd)} r="5" fill="#D97706" />
+                      <text x="456" y={fY(fEnd) - 9} textAnchor="middle" className="text-[12px] font-bold fill-amber-900">
                         {fEnd}
                       </text>
-                      <text x="36" y="63" textAnchor="middle" className="text-[8px] fill-slate-500">Awal</text>
-                      <text x="184" y="63" textAnchor="middle" className="text-[8px] fill-slate-500">Akhir</text>
+                      <text x="44" y="170" textAnchor="middle" className="text-[11px] fill-slate-500">Awal</text>
+                      <text x="456" y="170" textAnchor="middle" className="text-[11px] fill-slate-500">Akhir</text>
                     </svg>
                   </div>
                   {memorized.length > 0 && (
@@ -1989,11 +1989,11 @@ export default function OfficialReportPrint({
                     Multiple Intelligences Profile
                   </span>
                 </p>
-                <div className="h-56">
+                <div className="h-72 w-full max-w-md mx-auto md:col-span-2 print:col-span-2">
                   <ResponsiveContainer width="100%" height="100%">
-                    <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                    <RadarChart cx="50%" cy="50%" outerRadius="78%" data={radarData}>
                       <PolarGrid stroke="#CBD5E1" />
-                      <PolarAngleAxis dataKey="subject" tick={{ fontSize: 10, fill: "#334155" }} />
+                      <PolarAngleAxis dataKey="subject" tick={{ fontSize: 12, fill: "#334155" }} />
                       <PolarRadiusAxis angle={30} domain={[0, 5]} tick={{ fontSize: 9 }} />
                       <Radar
                         dataKey="score"
@@ -2005,7 +2005,7 @@ export default function OfficialReportPrint({
                     </RadarChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 pt-2 border-t border-slate-100 text-[10px] leading-snug text-slate-700 break-inside-avoid sm:col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 pt-2 border-t border-slate-100 text-[12.5px] leading-relaxed text-slate-700 break-inside-avoid sm:col-span-2">
                   {MULTIPLE_INTELLIGENCES_META.map((m) => (
                     <p key={m.key}>
                       <strong className="text-slate-900">{m.id}:</strong> {m.desc}
