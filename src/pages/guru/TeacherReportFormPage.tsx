@@ -801,7 +801,8 @@ const TAHSIN_LEVELS = [
 
       {/* 5 Tabs */}
       <Tabs defaultValue="tab1">
-        <TabsList className="flex flex-wrap h-auto p-1 bg-[#EFEAE0] rounded-2xl gap-1">
+        <div className="w-full overflow-x-auto pb-1">
+          <TabsList className="inline-flex w-max sm:w-auto h-auto p-1 bg-[#EFEAE0] rounded-2xl gap-1">
           <TabsTrigger value="tab1" className="rounded-xl py-2 px-3 text-xs font-semibold">
             1. Identitas, Kehadiran &amp; Antropometri
           </TabsTrigger>
@@ -817,7 +818,8 @@ const TAHSIN_LEVELS = [
           <TabsTrigger value="tab5" className="rounded-xl py-2 px-3 text-xs font-semibold">
             5. Doa, Harapan &amp; Portofolio
           </TabsTrigger>
-        </TabsList>
+          </TabsList>
+        </div>
 
         {/* TAB 1 */}
         <TabsContent value="tab1" className="mt-4 space-y-5">
@@ -1137,16 +1139,17 @@ const TAHSIN_LEVELS = [
                             key={ind.id}
                             className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] space-y-2.5"
                           >
-                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                              <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold text-slate-900">
-                                  {formatSalawat(ind.title_id)}
-                                </p>
-                                <p className="text-xs text-teal-700 font-medium">
-                                  {formatSalawat(ind.title_en)}
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex flex-col gap-3">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0 flex-1 break-words">
+                                  <p className="text-sm font-semibold text-slate-900">
+                                    {formatSalawat(ind.title_id)}
+                                  </p>
+                                  <p className="text-xs text-teal-700 font-medium italic">
+                                    {formatSalawat(ind.title_en)}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
                                 <IndicatorReorderControls
                                   index={items.findIndex((x) => x.id === ind.id)}
                                   total={items.length}
@@ -1171,7 +1174,9 @@ const TAHSIN_LEVELS = [
                                 >
                                   <Edit2 className="h-4 w-4" />
                                 </Button>
-                                <div className="flex flex-wrap gap-1.5">
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
                                 {ISLAMIC_STAGES.map((st) => {
                                   const meta = ISLAMIC_STAGE_META[st];
                                   const active = scores[ind.id]?.score === st;
@@ -1197,7 +1202,6 @@ const TAHSIN_LEVELS = [
                                   );
                                 })}
                                 </div>
-                              </div>
                             </div>
                           </div>
                         );

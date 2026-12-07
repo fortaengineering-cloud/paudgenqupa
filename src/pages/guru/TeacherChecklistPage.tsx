@@ -474,15 +474,18 @@ export default function TeacherChecklistPage() {
                   key={ind.id}
                   className="p-4 rounded-xl border border-slate-200/80 bg-[#FAF8F3] space-y-2.5"
                 >
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-900">
-                        {idx + 1}. {formatSalawat(ind.title_id)}
-                      </p>
-                      <p className="text-xs text-teal-700 font-medium">{formatSalawat(ind.title_en)}</p>
-                    </div>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1 break-words">
+                        <p className="text-sm font-semibold text-slate-900">
+                          {idx + 1}. {formatSalawat(ind.title_id)}
+                        </p>
+                        <p className="text-xs text-teal-700 font-medium italic">
+                          {formatSalawat(ind.title_en)}
+                        </p>
+                      </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
                       {(() => {
                         const subKey = ind.sub_category || "Umum";
                         const subItems = (setupData?.indicators ?? []).filter(
@@ -515,6 +518,9 @@ export default function TeacherChecklistPage() {
                       >
                         <Edit2 className="h-4 w-4" />
                       </Button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
                       {SCALES.map((scale) => {
                         const active = scores[ind.id] === scale;
                         const meta = ASSESSMENT_SCALE_META[scale];
@@ -527,7 +533,7 @@ export default function TeacherChecklistPage() {
                             }
                             title={`${meta.id} / ${meta.en}`}
                             className={cn(
-                              "px-3 py-1.5 rounded-xl text-xs font-bold border transition-all",
+                              "min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-all",
                               active
                                 ? meta.activeClass
                                 : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
