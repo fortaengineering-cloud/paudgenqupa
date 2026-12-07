@@ -1468,10 +1468,97 @@ const TAHSIN_LEVELS = [
 
           {/* 8 Multiple Intelligences + Live Radar Preview */}
           <Card className="montessori-card">
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <CardTitle className="text-base font-bold text-slate-800">
                 Profil Kecerdasan Majemuk (1–5) / Multiple Intelligences Profile
               </CardTitle>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const scoreToNum = (s?: string): number | null => {
+                    if (!s) return null;
+                    const v = s.trim();
+                    if (v === "BSB" || v === "Praktik Keseharian" || v === "Inisiatif Sendiri") return 5;
+                    if (v === "BSH") return 4;
+                    if (v === "MB" || v === "Mencoba") return 3;
+                    if (v === "BB" || v === "Perlu Bimbingan" || v === "Mendengar" || v === "Mengikuti") return 2;
+                    return null;
+                  };
+                  const avgFor = (matcher: (cat: string, sub: string, title: string) => boolean) => {
+                    const vals: number[] = [];
+                    for (const ind of setupData?.indicators ?? []) {
+                      const num = scoreToNum(scores[ind.id]?.score);
+                      if (num === null) continue;
+                      if (
+                        matcher(
+                          ind.category.toLowerCase(),
+                          (ind.sub_category ?? "").toLowerCase(),
+                          ind.title_id.toLowerCase()
+                        )
+                      ) {
+                        vals.push(num);
+                      }
+                    }
+                    if (vals.length === 0) return 3;
+                    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+                    return Math.min(5, Math.max(1, Math.round(avg)));
+                  };
+
+                  setIntelligences((prev) => ({
+                    ...prev,
+                    linguistic: avgFor(
+                      (c, sub) =>
+                        (c === "holistic" &&
+                          (sub.includes("bahasa") || sub.includes("membaca") || sub.includes("menulis"))) ||
+                        (c === "islamic" && (sub.includes("arab") || sub.includes("inggris")))
+                    ),
+                    logical_mathematical: avgFor(
+                      (c, sub) =>
+                        c === "holistic" && (sub.includes("berhitung") || sub.includes("penalaran"))
+                    ),
+                    visual_spatial: avgFor(
+                      (c, sub) =>
+                        (c === "holistic" && sub.includes("prakarya")) ||
+                        (c === "habituation_checklist" && sub.includes("halus"))
+                    ),
+                    kinesthetic: avgFor(
+                      (c, sub) =>
+                        (c === "habituation_checklist" && sub.includes("kasar")) ||
+                        (c === "holistic" && sub.includes("sensorial"))
+                    ),
+                    interpersonal: avgFor(
+                      (c, sub) =>
+                        (c === "habituation_checklist" && sub.includes("sosial")) ||
+                        (c === "islamic" && (sub.includes("adab") || sub.includes("akhlak")))
+                    ),
+                    intrapersonal: avgFor(
+                      (c, sub) =>
+                        (c === "habituation_checklist" &&
+                          (sub.includes("kemandirian") || sub.includes("kedisiplinan"))) ||
+                        (c === "life_skill" &&
+                          (sub.includes("kesehatan") || sub.includes("kemandirian")))
+                    ),
+                    naturalist: avgFor(
+                      (c, sub, title) =>
+                        (c === "holistic" &&
+                          ((sub.includes("penalaran") && title.includes("alam")) ||
+                            (sub.includes("prakarya") && title.includes("alam")))) ||
+                        (c === "islamic" && sub.includes("akidah"))
+                    ),
+                  }));
+
+                  toast({
+                    title: "Skor Kecerdasan Majemuk Diperbarui",
+                    description: "Dihitung otomatis dari nilai indikator siswa.",
+                  });
+                }}
+                className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 text-xs shrink-0"
+              >
+                <Wand2 className="h-3.5 w-3.5 mr-1.5" />
+                Hitung Otomatis dari Indikator
+              </Button>
             </CardHeader>
             <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
               <div className="space-y-3.5">
@@ -1489,11 +1576,12 @@ const TAHSIN_LEVELS = [
                       min={1}
                       max={5}
                       step={1}
-                      value={[intelligences[m.key]]}
+                      value={[intelligences[m.key] ?? 3]}
                       onValueChange={([val]) =>
                         setIntelligences((prev) => ({ ...prev, [m.key]: val }))
                       }
                     />
+                    <p className="text-[11px] text-slate-500 leading-snug">{m.desc}</p>
                   </div>
                 ))}
               </div>

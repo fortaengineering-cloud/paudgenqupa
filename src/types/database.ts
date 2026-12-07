@@ -392,12 +392,48 @@ export const MULTIPLE_INTELLIGENCES_META: Array<{
   key: keyof MultipleIntelligencesScores;
   id: string;
   en: string;
+  desc: string;
 }> = [
-  { key: "linguistic", id: "Linguistik", en: "Linguistic" },
-  { key: "logical_mathematical", id: "Logika-Matematika", en: "Logical-Math" },
-  { key: "visual_spatial", id: "Visual-Spasial", en: "Visual-Spatial" },
-  { key: "kinesthetic", id: "Kinestetik", en: "Kinesthetic" },
-  { key: "interpersonal", id: "Interpersonal", en: "Interpersonal" },
-  { key: "intrapersonal", id: "Intrapersonal", en: "Intrapersonal" },
-  { key: "naturalist", id: "Naturalis", en: "Naturalist" },
+  {
+    key: "linguistic",
+    id: "Linguistik",
+    en: "Linguistic",
+    desc: "Cerdas Bahasa: Kemampuan menyimak, bercerita, bertanya, serta mengenal huruf, membaca, menulis, dan kosakata (Indonesia, Arab, Inggris).",
+  },
+  {
+    key: "logical_mathematical",
+    id: "Logika-Matematika",
+    en: "Logical-Math",
+    desc: "Cerdas Berpikir: Kemampuan mengenal angka, pola, ukuran, mengelompokkan benda, serta memahami sebab-akibat sederhana.",
+  },
+  {
+    key: "visual_spatial",
+    id: "Visual-Spasial",
+    en: "Visual-Spatial",
+    desc: "Cerdas Gambar & Ruang: Kemampuan membayangkan bentuk, memadukan warna, menyusun balok/lego, serta berkarya melalui gambar dan prakarya.",
+  },
+  {
+    key: "kinesthetic",
+    id: "Kinestetik",
+    en: "Kinesthetic",
+    desc: "Cerdas Gerak: Kemampuan mengoordinasikan gerakan tubuh, keseimbangan, kelincahan fisik, dan keterampilan tangan saat beraktivitas.",
+  },
+  {
+    key: "interpersonal",
+    id: "Interpersonal",
+    en: "Interpersonal",
+    desc: "Cerdas Bergaul: Kemampuan berinteraksi dengan ramah, mengucap salam, berbagi, bekerja sama, dan beradab baik kepada guru serta teman.",
+  },
+  {
+    key: "intrapersonal",
+    id: "Intrapersonal",
+    en: "Intrapersonal",
+    desc: "Cerdas Mandiri & Emosi: Kemampuan mengenali perasaan sendiri (senang/sedih/marah), berani mencoba mandiri, disiplin, dan bersikap tenang.",
+  },
+  {
+    key: "naturalist",
+    id: "Naturalis",
+    en: "Naturalist",
+    desc: "Cerdas Alam: Kepekaan mengamati lingkungan sekitar, menyukai eksplorasi bahan alam, serta mengenal ciptaan Allah di alam semesta.",
+  },
 ];

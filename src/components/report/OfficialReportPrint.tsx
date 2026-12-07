@@ -1885,6 +1885,13 @@ export default function OfficialReportPrint({
                     </RadarChart>
                   </ResponsiveContainer>
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 pt-2 border-t border-slate-100 text-[10px] leading-snug text-slate-700 break-inside-avoid sm:col-span-2">
+                  {MULTIPLE_INTELLIGENCES_META.map((m) => (
+                    <p key={m.key}>
+                      <strong className="text-slate-900">{m.id}:</strong> {m.desc}
+                    </p>
+                  ))}
+                </div>
                 <div className="space-y-2 text-xs">
                   <p className="font-bold text-teal-900">
                     Potensi Dominan / Dominant Strengths:
