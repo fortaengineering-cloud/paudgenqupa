@@ -167,15 +167,19 @@ const TAHSIN_LEVELS = [
   const [tahsinProgress, setTahsinProgress] = useState({
     start_level: "Jilid 1",
     end_level: "Jilid 1",
+    target_level: "Jilid 1",
     start_page: 1,
     current_page: 1,
+    target_page: 40,
     notes: "",
   });
   const [tahfizhProgress, setTahfizhProgress] = useState<{
+    start_surah_count: number;
     target_surahs: number;
     memorized_surahs: string[];
   }>({
-    target_surahs: 15,
+    start_surah_count: 0,
+    target_surahs: 27,
     memorized_surahs: [],
   });
   const [lifeSkillNotes, setLifeSkillNotes] = useState("");
@@ -331,13 +335,16 @@ const TAHSIN_LEVELS = [
       setTahsinProgress({
         start_level: savedTahsin?.start_level ?? "Jilid 1",
         end_level: savedTahsin?.end_level ?? "Jilid 1",
+        target_level: savedTahsin?.target_level ?? savedTahsin?.end_level ?? savedTahsin?.start_level ?? "Jilid 1",
         start_page: savedTahsin?.start_page ?? 1,
         current_page: savedTahsin?.current_page ?? 1,
+        target_page: savedTahsin?.target_page ?? 40,
         notes: savedTahsin?.notes ?? "",
       });
       const savedTahfizh = (r as unknown as { tahfizh_progress?: typeof tahfizhProgress | null }).tahfizh_progress;
       setTahfizhProgress({
-        target_surahs: savedTahfizh?.target_surahs ?? 15,
+        start_surah_count: savedTahfizh?.start_surah_count ?? 0,
+        target_surahs: savedTahfizh?.target_surahs ?? 27,
         memorized_surahs: Array.isArray(savedTahfizh?.memorized_surahs) ? savedTahfizh.memorized_surahs : [],
       });
       setLifeSkillNotes("");
@@ -1213,6 +1220,41 @@ const TAHSIN_LEVELS = [
                           className="rounded-xl bg-white h-9 text-xs"
                         />
                       </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">Target Level</Label>
+                        <Select
+                          value={tahsinProgress.target_level}
+                          onValueChange={(v) =>
+                            setTahsinProgress((p) => ({ ...p, target_level: v }))
+                          }
+                        >
+                          <SelectTrigger className="rounded-xl bg-white h-9 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {TAHSIN_LEVELS.map((lvl) => (
+                              <SelectItem key={lvl} value={lvl}>
+                                {lvl}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">Target Halaman</Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          value={tahsinProgress.target_page}
+                          onChange={(e) =>
+                            setTahsinProgress((p) => ({
+                              ...p,
+                              target_page: Number(e.target.value) || 1,
+                            }))
+                          }
+                          className="rounded-xl bg-white h-9 text-xs"
+                        />
+                      </div>
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[11px]">Catatan Makhraj &amp; Kelancaran</Label>
@@ -1246,21 +1288,39 @@ const TAHSIN_LEVELS = [
                         %)
                       </span>
                     </div>
-                    <div className="space-y-1">
-                      <Label className="text-[11px]">Target Surat</Label>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={37}
-                        value={tahfizhProgress.target_surahs}
-                        onChange={(e) =>
-                          setTahfizhProgress((p) => ({
-                            ...p,
-                            target_surahs: Number(e.target.value) || 1,
-                          }))
-                        }
-                        className="rounded-xl bg-white h-9 text-xs w-28"
-                      />
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">Awal (Jumlah Surat)</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={37}
+                          value={tahfizhProgress.start_surah_count}
+                          onChange={(e) =>
+                            setTahfizhProgress((p) => ({
+                              ...p,
+                              start_surah_count: Number(e.target.value) || 0,
+                            }))
+                          }
+                          className="rounded-xl bg-white h-9 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">Target Surat</Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={37}
+                          value={tahfizhProgress.target_surahs}
+                          onChange={(e) =>
+                            setTahfizhProgress((p) => ({
+                              ...p,
+                              target_surahs: Number(e.target.value) || 1,
+                            }))
+                          }
+                          className="rounded-xl bg-white h-9 text-xs"
+                        />
+                      </div>
                     </div>
                     <div className="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 pt-1">
                       {JUZ_30_SURAHS.map((surah) => {

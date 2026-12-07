@@ -1696,8 +1696,10 @@ export default function OfficialReportPrint({
                 tahsin_progress?: {
                   start_level?: string;
                   end_level?: string;
+                  target_level?: string;
                   start_page?: number;
                   current_page?: number;
+                  target_page?: number;
                   total_pages?: number;
                   notes?: string;
                 } | null;
@@ -1706,6 +1708,7 @@ export default function OfficialReportPrint({
             const tahfizh = (
               report as unknown as {
                 tahfizh_progress?: {
+                  start_surah_count?: number;
                   target_surahs?: number;
                   memorized_surahs?: string[];
                 } | null;
@@ -1713,84 +1716,141 @@ export default function OfficialReportPrint({
             )?.tahfizh_progress;
             if (!tahsin && !tahfizh) return null;
 
+            const tStart = tahsin?.start_page ?? 1;
+            const tEnd = tahsin?.current_page ?? 1;
+            const tTarget = tahsin?.target_page ?? tahsin?.total_pages ?? 40;
+            const tPct = tTarget > 0 ? Math.min(100, Math.round((tEnd / tTarget) * 100)) : 0;
+            const tMax = Math.max(tStart, tEnd, tTarget, 1);
+            const tY = (v: number) => 52 - (v / tMax) * 38;
+
+            const fStart = tahfizh?.start_surah_count ?? 0;
             const memorized = tahfizh?.memorized_surahs ?? [];
-            const target = tahfizh?.target_surahs || 15;
-            const pct = Math.min(100, Math.round((memorized.length / target) * 100));
-            const r = 24;
-            const circ = 2 * Math.PI * r;
-            const dashOffset = circ - (pct / 100) * circ;
+            const fEnd = memorized.length;
+            const fTarget = tahfizh?.target_surahs || 27;
+            const fPct = fTarget > 0 ? Math.round((fEnd / fTarget) * 100) : 0;
+            const fMax = Math.max(fStart, fEnd, fTarget, 1);
+            const fY = (v: number) => 52 - (v / fMax) * 38;
 
             return (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 break-inside-avoid">
-                <div className="rounded-xl border border-teal-200 bg-teal-50/30 p-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold text-teal-900">Capaian Tahsin / Tilawah</p>
-                    <span className="text-[10px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">
-                      {tahsin?.start_level || "Jilid 1"} → {tahsin?.end_level || "Jilid 1"}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-700">
-                    Halaman:{" "}
-                    <strong>
-                      Hal. {tahsin?.start_page ?? 1} → Hal. {tahsin?.current_page ?? 1}
-                    </strong>
-                  </p>
-                  <div className="h-2 w-full rounded-full bg-teal-100 overflow-hidden">
-                    <div
-                      className="h-full bg-teal-600 rounded-full"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round(
-                            ((tahsin?.current_page ?? 0) / (tahsin?.total_pages || 40)) * 100
-                          )
-                        )}%`,
-                      }}
-                    />
+                {/* Left Card: Tahsin / Tilawah */}
+                <div className="rounded-xl border border-teal-200 bg-teal-50/30 p-3 space-y-2 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-teal-900">Capaian Tahsin / Tilawah</p>
+                      <span className="text-[10px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">
+                        {tahsin?.start_level || "Jilid 1"} → {tahsin?.end_level || "Jilid 1"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-white border border-teal-200 text-slate-700">
+                        Awal: <strong>Hal. {tStart}</strong>
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-white border border-teal-200 text-teal-900">
+                        Akhir: <strong>Hal. {tEnd}</strong>
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-teal-100/70 text-teal-900">
+                        Target: <strong>Hal. {tTarget}</strong> ({tPct}%)
+                      </span>
+                    </div>
+                    <svg viewBox="0 0 220 66" className="w-full h-16 bg-white rounded-lg border border-teal-100">
+                      <line
+                        x1="16"
+                        y1={tY(tTarget)}
+                        x2="204"
+                        y2={tY(tTarget)}
+                        stroke="#0D9488"
+                        strokeWidth="1"
+                        strokeDasharray="4 3"
+                        opacity="0.6"
+                      />
+                      <text x="202" y={Math.max(10, tY(tTarget) - 3)} textAnchor="end" className="text-[8px] fill-teal-700">
+                        Target: Hal. {tTarget}
+                      </text>
+                      <polygon
+                        points={`36,56 36,${tY(tStart)} 184,${tY(tEnd)} 184,56`}
+                        fill="#0D9488"
+                        opacity="0.12"
+                      />
+                      <polyline
+                        fill="none"
+                        stroke="#0D9488"
+                        strokeWidth="2.5"
+                        points={`36,${tY(tStart)} 184,${tY(tEnd)}`}
+                      />
+                      <circle cx="36" cy={tY(tStart)} r="3.5" fill="#0D9488" />
+                      <text x="36" y={tY(tStart) - 6} textAnchor="middle" className="text-[9px] font-bold fill-slate-800">
+                        {tStart}
+                      </text>
+                      <circle cx="184" cy={tY(tEnd)} r="3.5" fill="#0D9488" />
+                      <text x="184" y={tY(tEnd) - 6} textAnchor="middle" className="text-[9px] font-bold fill-teal-900">
+                        {tEnd}
+                      </text>
+                      <text x="36" y="63" textAnchor="middle" className="text-[8px] fill-slate-500">Awal</text>
+                      <text x="184" y="63" textAnchor="middle" className="text-[8px] fill-slate-500">Akhir</text>
+                    </svg>
                   </div>
                   {tahsin?.notes && (
                     <p className="text-[10px] italic text-slate-600">{tahsin.notes}</p>
                   )}
                 </div>
 
-                <div className="rounded-xl border border-amber-200 bg-amber-50/30 p-3 space-y-2">
-                  <div className="flex items-center gap-3">
-                    <svg viewBox="0 0 60 60" className="w-14 h-14 shrink-0">
-                      <circle
-                        cx="30"
-                        cy="30"
-                        r={r}
-                        fill="none"
-                        stroke="#FDE68A"
-                        strokeWidth="6"
+                {/* Right Card: Tahfizh Juz 30 */}
+                <div className="rounded-xl border border-amber-200 bg-amber-50/30 p-3 space-y-2 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-amber-900">Capaian Tahfizh Juz 30</p>
+                      <span className="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
+                        {fEnd} / {fTarget} Surat ({fPct}%)
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-white border border-amber-200 text-slate-700">
+                        Awal: <strong>{fStart} Surat</strong>
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-white border border-amber-200 text-amber-900">
+                        Akhir: <strong>{fEnd} Surat</strong>
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-amber-100/70 text-amber-900">
+                        Target: <strong>{fTarget} Surat</strong>
+                      </span>
+                    </div>
+                    <svg viewBox="0 0 220 66" className="w-full h-16 bg-white rounded-lg border border-amber-100">
+                      <line
+                        x1="16"
+                        y1={fY(fTarget)}
+                        x2="204"
+                        y2={fY(fTarget)}
+                        stroke="#D97706"
+                        strokeWidth="1"
+                        strokeDasharray="4 3"
+                        opacity="0.6"
                       />
-                      <circle
-                        cx="30"
-                        cy="30"
-                        r={r}
+                      <text x="202" y={Math.max(10, fY(fTarget) - 3)} textAnchor="end" className="text-[8px] fill-amber-700">
+                        Target: {fTarget} Surat
+                      </text>
+                      <polygon
+                        points={`36,56 36,${fY(fStart)} 184,${fY(fEnd)} 184,56`}
+                        fill="#D97706"
+                        opacity="0.14"
+                      />
+                      <polyline
                         fill="none"
                         stroke="#D97706"
-                        strokeWidth="6"
-                        strokeDasharray={circ}
-                        strokeDashoffset={dashOffset}
-                        strokeLinecap="round"
-                        transform="rotate(-90 30 30)"
+                        strokeWidth="2.5"
+                        points={`36,${fY(fStart)} 184,${fY(fEnd)}`}
                       />
-                      <text
-                        x="30"
-                        y="34"
-                        textAnchor="middle"
-                        className="text-[11px] font-bold fill-amber-900"
-                      >
-                        {pct}%
+                      <circle cx="36" cy={fY(fStart)} r="3.5" fill="#D97706" />
+                      <text x="36" y={fY(fStart) - 6} textAnchor="middle" className="text-[9px] font-bold fill-slate-800">
+                        {fStart}
                       </text>
+                      <circle cx="184" cy={fY(fEnd)} r="3.5" fill="#D97706" />
+                      <text x="184" y={fY(fEnd) - 6} textAnchor="middle" className="text-[9px] font-bold fill-amber-900">
+                        {fEnd}
+                      </text>
+                      <text x="36" y="63" textAnchor="middle" className="text-[8px] fill-slate-500">Awal</text>
+                      <text x="184" y="63" textAnchor="middle" className="text-[8px] fill-slate-500">Akhir</text>
                     </svg>
-                    <div>
-                      <p className="text-xs font-bold text-amber-900">Tahfizh Juz 30</p>
-                      <p className="text-[11px] text-slate-700">
-                        <strong>{memorized.length}</strong> / {target} Surat
-                      </p>
-                    </div>
                   </div>
                   {memorized.length > 0 && (
                     <div className="flex flex-wrap gap-1">
