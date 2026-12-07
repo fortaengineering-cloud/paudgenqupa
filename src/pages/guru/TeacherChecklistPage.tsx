@@ -4,6 +4,7 @@ import { CalendarDays, CheckCheck, Edit2, History, Loader2, Plus, Save } from "l
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
+import { useTeacherSelection } from "@/hooks/useTeacherSelection";
 import { useToast } from "@/hooks/use-toast";
 import { cn, formatSalawat } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
@@ -40,9 +41,14 @@ export default function TeacherChecklistPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [selectedTermId, setSelectedTermId] = useState<string>("");
-  const [selectedClassId, setSelectedClassId] = useState<string>("all");
-  const [selectedStudentId, setSelectedStudentId] = useState<string>("");
+  const {
+    selectedTermId,
+    setSelectedTermId,
+    selectedClassId,
+    setSelectedClassId,
+    selectedStudentId,
+    setSelectedStudentId,
+  } = useTeacherSelection("all");
   const [sessionDate, setSessionDate] = useState<string>(
     new Date().toISOString().slice(0, 10)
   );

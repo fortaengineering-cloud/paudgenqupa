@@ -14,6 +14,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
+import { useTeacherSelection } from "@/hooks/useTeacherSelection";
 import { useToast } from "@/hooks/use-toast";
 import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
 import { SlidersHorizontal } from "lucide-react";
@@ -115,21 +116,14 @@ export default function TeacherReportFormPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [selectedTermId, setSelectedTermId] = useState("");
-  const [selectedClassId, setSelectedClassIdState] = useState(
-    () => sessionStorage.getItem("tunas_teacher_report_class_id") || "all"
-  );
-  const [selectedStudentId, setSelectedStudentIdState] = useState(
-    () => sessionStorage.getItem("tunas_teacher_report_student_id") || ""
-  );
-  const setSelectedClassId = (val: string) => {
-    setSelectedClassIdState(val);
-    sessionStorage.setItem("tunas_teacher_report_class_id", val);
-  };
-  const setSelectedStudentId = (val: string) => {
-    setSelectedStudentIdState(val);
-    sessionStorage.setItem("tunas_teacher_report_student_id", val);
-  };
+  const {
+    selectedTermId,
+    setSelectedTermId,
+    selectedClassId,
+    setSelectedClassId,
+    selectedStudentId,
+    setSelectedStudentId,
+  } = useTeacherSelection("all");
   const [publishReport, setPublishReport] = useState(false);
 
   const [attendance, setAttendance] = useState({
@@ -708,6 +702,17 @@ const TAHSIN_LEVELS = [
         </CardContent>
       </Card>
 
+      {selectedStudent && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50/60 px-4 py-2 text-xs sm:text-sm font-medium text-teal-900 flex items-center justify-between gap-2">
+          <span>
+            Sedang mengisi: <strong>{selectedStudent.full_name}</strong>
+            {selectedClassId !== "all" &&
+              setupData?.classes.find((c) => c.id === selectedClassId)?.name &&
+              ` — ${setupData.classes.find((c) => c.id === selectedClassId)!.name}`}
+          </span>
+        </div>
+      )}
+
       <div className="flex justify-end">
         <Button
           type="button"
@@ -1012,7 +1017,18 @@ const TAHSIN_LEVELS = [
 
         {/* TAB 2: ISLAMIC */}
         <TabsContent value="tab2" className="mt-4 space-y-4">
-          <div className="flex justify-end">
+          {selectedStudent && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50/60 px-4 py-2 text-xs sm:text-sm font-medium text-teal-900 flex items-center justify-between gap-2">
+          <span>
+            Sedang mengisi: <strong>{selectedStudent.full_name}</strong>
+            {selectedClassId !== "all" &&
+              setupData?.classes.find((c) => c.id === selectedClassId)?.name &&
+              ` — ${setupData.classes.find((c) => c.id === selectedClassId)!.name}`}
+          </span>
+        </div>
+      )}
+
+      <div className="flex justify-end">
             <Button
               type="button"
               variant="outline"
@@ -1281,7 +1297,18 @@ const TAHSIN_LEVELS = [
 
         {/* TAB 3: LIFE SKILL */}
         <TabsContent value="tab3" className="mt-4 space-y-4">
-          <div className="flex justify-end">
+          {selectedStudent && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50/60 px-4 py-2 text-xs sm:text-sm font-medium text-teal-900 flex items-center justify-between gap-2">
+          <span>
+            Sedang mengisi: <strong>{selectedStudent.full_name}</strong>
+            {selectedClassId !== "all" &&
+              setupData?.classes.find((c) => c.id === selectedClassId)?.name &&
+              ` — ${setupData.classes.find((c) => c.id === selectedClassId)!.name}`}
+          </span>
+        </div>
+      )}
+
+      <div className="flex justify-end">
             <Button
               type="button"
               variant="outline"
@@ -1389,7 +1416,18 @@ const TAHSIN_LEVELS = [
 
         {/* TAB 4: HOLISTIC & MULTIPLE INTELLIGENCES */}
         <TabsContent value="tab4" className="mt-4 space-y-6">
-          <div className="flex justify-end">
+          {selectedStudent && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50/60 px-4 py-2 text-xs sm:text-sm font-medium text-teal-900 flex items-center justify-between gap-2">
+          <span>
+            Sedang mengisi: <strong>{selectedStudent.full_name}</strong>
+            {selectedClassId !== "all" &&
+              setupData?.classes.find((c) => c.id === selectedClassId)?.name &&
+              ` — ${setupData.classes.find((c) => c.id === selectedClassId)!.name}`}
+          </span>
+        </div>
+      )}
+
+      <div className="flex justify-end">
             <Button
               type="button"
               variant="outline"
