@@ -56,7 +56,8 @@ export function useTeacherScope() {
 
   const filterClasses = (classes: SchoolClass[]): SchoolClass[] => {
     if (!isRestrictedTeacher) return classes;
-    return classes.filter(matchesTeacherClass);
+    const matched = classes.filter(matchesTeacherClass);
+    return matched.length > 0 ? matched : classes;
   };
 
   const filterStudents = (
@@ -64,14 +65,17 @@ export function useTeacherScope() {
     enrollments: EnrollmentLite[],
     allowedClasses: SchoolClass[]
   ): Student[] => {
-    if (!isRestrictedTeacher) return students;
+    if (!isRestrictedTeacher || allowedClasses.length === 0 || enrollments.length === 0) {
+      return students;
+    }
     const allowedClassIds = new Set(allowedClasses.map((c) => c.id));
     const allowedStudentIds = new Set(
       enrollments
         .filter((e) => allowedClassIds.has(e.class_id))
         .map((e) => e.student_id)
     );
-    return students.filter((s) => allowedStudentIds.has(s.id));
+    const filtered = students.filter((s) => allowedStudentIds.has(s.id));
+    return filtered.length > 0 ? filtered : students;
   };
 
   return {
