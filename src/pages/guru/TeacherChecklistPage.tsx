@@ -12,7 +12,9 @@ import AssessmentIndicatorEditorDialog from "@/components/assessment/AssessmentI
 import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
 import {
   IndicatorReorderControls,
+  SubCategoryReorderControls,
   computeReorderedCategoryIndicators,
+  computeReorderedSubCategories,
   persistIndicatorOrder,
 } from "@/components/assessment/IndicatorReorderControls";
 import { Badge } from "@/components/ui/badge";
@@ -157,6 +159,52 @@ export default function TeacherChecklistPage() {
       }
       toast({
         title: "Gagal mengubah urutan",
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const reorderSubCategoryMutation = useMutation({
+    mutationFn: async ({
+      subCategory,
+      toIndex,
+    }: {
+      subCategory: string;
+      toIndex: number;
+    }) => {
+      const catItems = setupData?.indicators ?? [];
+      const reordered = computeReorderedSubCategories(catItems, subCategory, toIndex);
+      await persistIndicatorOrder(catItems, reordered);
+      return reordered;
+    },
+    onMutate: async ({ subCategory, toIndex }) => {
+      await queryClient.cancelQueries({ queryKey: ["checklist-setup"] });
+      const prev = queryClient.getQueryData<typeof setupData>(["checklist-setup"]);
+      if (prev?.indicators) {
+        const reordered = computeReorderedSubCategories(
+          prev.indicators,
+          subCategory,
+          toIndex
+        );
+        const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
+        const nextIndicators = prev.indicators
+          .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
+          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        queryClient.setQueryData(["checklist-setup"], { ...prev, indicators: nextIndicators });
+      }
+      return { prev };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklist-setup"] });
+      toast({ title: "Urutan sub-kategori diperbarui" });
+    },
+    onError: (err: Error, _vars, ctx) => {
+      if (ctx?.prev) {
+        queryClient.setQueryData(["checklist-setup"], ctx.prev);
+      }
+      toast({
+        title: "Gagal mengubah urutan sub-kategori",
         description: err.message,
         variant: "destructive",
       });
@@ -469,7 +517,38 @@ export default function TeacherChecklistPage() {
                 Tambahkan di Admin → Kurikulum.
               </p>
             ) : (
-              (setupData?.indicators ?? []).map((ind, idx) => (
+              (() => {
+                const groups = new Map<string, AssessmentIndicator[]>();
+                for (const item of setupData?.indicators ?? []) {
+                  const key = item.sub_category || "Umum";
+                  const arr = groups.get(key) ?? [];
+                  arr.push(item);
+                  groups.set(key, arr);
+                }
+                const groupEntries = Array.from(groups.entries());
+                let globalIdx = 0;
+                return groupEntries.map(([subCat, subItems], subIdx) => (
+                  <div key={subCat} className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
+                        {subCat.replace(/_/g, " ")}
+                      </h3>
+                      <SubCategoryReorderControls
+                        index={subIdx}
+                        total={groupEntries.length}
+                        disabled={reorderSubCategoryMutation.isPending}
+                        onMove={(toIndex) =>
+                          reorderSubCategoryMutation.mutate({
+                            subCategory: subCat,
+                            toIndex,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-3">
+                      {subItems.map((ind) => {
+                        const idx = globalIdx++;
+                        return (
                 <div
                   key={ind.id}
                   className="p-4 rounded-xl border border-slate-200/80 bg-[#FAF8F3] space-y-2.5"
@@ -555,7 +634,12 @@ export default function TeacherChecklistPage() {
                     className="rounded-xl bg-white text-xs h-8 border-slate-200"
                   />
                 </div>
-              ))
+                        );
+                      })}
+                    </div>
+                  </div>
+                ));
+              })()
             )}
 
             {/* Bottom Section */}

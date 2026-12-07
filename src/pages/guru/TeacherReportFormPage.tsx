@@ -19,7 +19,9 @@ import { useToast } from "@/hooks/use-toast";
 import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
 import {
   IndicatorReorderControls,
+  SubCategoryReorderControls,
   computeReorderedCategoryIndicators,
+  computeReorderedSubCategories,
   persistIndicatorOrder,
 } from "@/components/assessment/IndicatorReorderControls";
 import { SlidersHorizontal } from "lucide-react";
@@ -673,6 +675,55 @@ const TAHSIN_LEVELS = [
     },
   });
 
+  const reorderSubCategoryMutation = useMutation({
+    mutationFn: async ({
+      category,
+      subCategory,
+      toIndex,
+    }: {
+      category: AssessmentIndicator["category"];
+      subCategory: string;
+      toIndex: number;
+    }) => {
+      const catItems = (setupData?.indicators ?? []).filter((i) => i.category === category);
+      const reordered = computeReorderedSubCategories(catItems, subCategory, toIndex);
+      await persistIndicatorOrder(catItems, reordered);
+      return { category, reordered };
+    },
+    onMutate: async ({ category, subCategory, toIndex }) => {
+      const qKey = ["teacher-report-setup", selectedStudentId];
+      await queryClient.cancelQueries({ queryKey: qKey });
+      const prev = queryClient.getQueryData<typeof setupData>(qKey);
+      if (prev?.indicators) {
+        const catItems = prev.indicators.filter((i) => i.category === category);
+        const reordered = computeReorderedSubCategories(catItems, subCategory, toIndex);
+        const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
+        const nextIndicators = prev.indicators
+          .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
+          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        queryClient.setQueryData(qKey, { ...prev, indicators: nextIndicators });
+      }
+      return { prev };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
+      toast({ title: "Urutan sub-kategori diperbarui" });
+    },
+    onError: (err: Error, _vars, ctx) => {
+      if (ctx?.prev) {
+        queryClient.setQueryData(
+          ["teacher-report-setup", selectedStudentId],
+          ctx.prev
+        );
+      }
+      toast({
+        title: "Gagal mengubah urutan sub-kategori",
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   return (
     <div className="space-y-6 pb-24">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1123,11 +1174,25 @@ const TAHSIN_LEVELS = [
                   Belum ada indikator kategori <code>islamic</code>.
                 </p>
               ) : (
-                islamicGroups.map(([subCat, items]) => (
+                islamicGroups.map(([subCat, items], subIdx) => (
                   <div key={subCat} className="space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
-                      {subCat.replace(/_/g, " ")}
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
+                        {subCat.replace(/_/g, " ")}
+                      </h3>
+                      <SubCategoryReorderControls
+                        index={subIdx}
+                        total={islamicGroups.length}
+                        disabled={reorderSubCategoryMutation.isPending}
+                        onMove={(toIndex) =>
+                          reorderSubCategoryMutation.mutate({
+                            category: "islamic",
+                            subCategory: subCat,
+                            toIndex,
+                          })
+                        }
+                      />
+                    </div>
                     <div className="space-y-3">
                       {items.map((ind) => {
                         const current = scores[ind.id] ?? {
@@ -1471,11 +1536,25 @@ const TAHSIN_LEVELS = [
                   Belum ada indikator kategori <code>life_skill</code>.
                 </p>
               ) : (
-                lifeSkillGroups.map(([subCat, items]) => (
+                lifeSkillGroups.map(([subCat, items], subIdx) => (
                   <div key={subCat} className="space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
-                      {subCat.replace(/_/g, " ")}
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
+                        {subCat.replace(/_/g, " ")}
+                      </h3>
+                      <SubCategoryReorderControls
+                        index={subIdx}
+                        total={lifeSkillGroups.length}
+                        disabled={reorderSubCategoryMutation.isPending}
+                        onMove={(toIndex) =>
+                          reorderSubCategoryMutation.mutate({
+                            category: "life_skill",
+                            subCategory: subCat,
+                            toIndex,
+                          })
+                        }
+                      />
+                    </div>
                     <div className="space-y-3">
                       {items.map((ind) => {
                         const current = scores[ind.id] ?? {
@@ -1603,11 +1682,25 @@ const TAHSIN_LEVELS = [
                   Belum ada indikator kategori <code>holistic</code>.
                 </p>
               ) : (
-                holisticGroups.map(([subCat, items]) => (
+                holisticGroups.map(([subCat, items], subIdx) => (
                   <div key={subCat} className="space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
-                      {subCat.replace(/_/g, " ")}
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-3 py-1.5 rounded-lg inline-block">
+                        {subCat.replace(/_/g, " ")}
+                      </h3>
+                      <SubCategoryReorderControls
+                        index={subIdx}
+                        total={holisticGroups.length}
+                        disabled={reorderSubCategoryMutation.isPending}
+                        onMove={(toIndex) =>
+                          reorderSubCategoryMutation.mutate({
+                            category: "holistic",
+                            subCategory: subCat,
+                            toIndex,
+                          })
+                        }
+                      />
+                    </div>
                     <div className="space-y-3">
                       {items.map((ind) => {
                         const current = scores[ind.id] ?? {
