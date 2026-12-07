@@ -114,8 +114,20 @@ export default function TeacherReportFormPage() {
   const queryClient = useQueryClient();
 
   const [selectedTermId, setSelectedTermId] = useState("");
-  const [selectedClassId, setSelectedClassId] = useState("all");
-  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [selectedClassId, setSelectedClassIdState] = useState(
+    () => sessionStorage.getItem("tunas_teacher_report_class_id") || "all"
+  );
+  const [selectedStudentId, setSelectedStudentIdState] = useState(
+    () => sessionStorage.getItem("tunas_teacher_report_student_id") || ""
+  );
+  const setSelectedClassId = (val: string) => {
+    setSelectedClassIdState(val);
+    sessionStorage.setItem("tunas_teacher_report_class_id", val);
+  };
+  const setSelectedStudentId = (val: string) => {
+    setSelectedStudentIdState(val);
+    sessionStorage.setItem("tunas_teacher_report_student_id", val);
+  };
   const [publishReport, setPublishReport] = useState(false);
 
   const [attendance, setAttendance] = useState({
@@ -1858,6 +1870,25 @@ const TAHSIN_LEVELS = [
           ]).then(() => undefined)
         }
       />
+
+      {/* Floating Save Button */}
+      {selectedStudentId && (
+        <div className="fixed bottom-5 right-5 z-40">
+          <Button
+            type="button"
+            disabled={saveMutation.isPending}
+            onClick={() => saveMutation.mutate()}
+            className="rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl px-5 h-11 text-sm font-semibold"
+          >
+            {saveMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Simpan Rapor
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
