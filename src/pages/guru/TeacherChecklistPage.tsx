@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, CheckCheck, Edit2, History, Loader2, Plus, Save } from "lucide-react";
+import { CalendarDays, CheckCheck, Edit2, History, Loader2, Plus, Save, SlidersHorizontal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn, formatSalawat } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import AssessmentIndicatorEditorDialog from "@/components/assessment/AssessmentIndicatorEditorDialog";
+import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,6 +58,7 @@ export default function TeacherChecklistPage() {
   const [scores, setScores] = useState<Record<string, AssessmentScale>>({});
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
   const [indicatorDialogOpen, setIndicatorDialogOpen] = useState(false);
+  const [manageIndicatorsOpen, setManageIndicatorsOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<AssessmentIndicator | null>(null);
 
   const { data: setupData } = useQuery({
@@ -356,6 +358,19 @@ export default function TeacherChecklistPage() {
         </CardContent>
       </Card>
 
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setManageIndicatorsOpen(true)}
+          className="rounded-xl border-teal-200 text-teal-800 hover:bg-teal-50 text-xs"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" />
+          Kelola Indikator (ON / OFF)
+        </Button>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Main Checklist Card */}
         <Card className="montessori-card lg:col-span-3">
@@ -571,6 +586,11 @@ export default function TeacherChecklistPage() {
             queryClient.invalidateQueries({ queryKey: ["assessment-indicators"] }),
           ]).then(() => undefined)
         }
+      />
+
+      <ManageIndicatorsDialog
+        open={manageIndicatorsOpen}
+        onOpenChange={setManageIndicatorsOpen}
       />
 
       {/* Floating Save Button */}

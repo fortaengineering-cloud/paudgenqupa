@@ -1721,7 +1721,7 @@ export default function OfficialReportPrint({
             const tTarget = tahsin?.target_page ?? tahsin?.total_pages ?? 40;
             const tPct = tTarget > 0 ? Math.min(100, Math.round((tEnd / tTarget) * 100)) : 0;
             const tMax = Math.max(tStart, tEnd, tTarget, 1);
-            const tY = (v: number) => 150 - (v / tMax) * 120;
+            const tY = (v: number) => 52 - (v / tMax) * 38;
 
             const fStart = tahfizh?.start_surah_count ?? 0;
             const memorized = tahfizh?.memorized_surahs ?? [];
@@ -1729,7 +1729,7 @@ export default function OfficialReportPrint({
             const fTarget = tahfizh?.target_surahs || 27;
             const fPct = fTarget > 0 ? Math.round((fEnd / fTarget) * 100) : 0;
             const fMax = Math.max(fStart, fEnd, fTarget, 1);
-            const fY = (v: number) => 150 - (v / fMax) * 120;
+            const fY = (v: number) => 52 - (v / fMax) * 38;
 
             return (
               <div className="grid grid-cols-1 gap-3 break-inside-avoid">
@@ -1753,41 +1753,41 @@ export default function OfficialReportPrint({
                         Target: <strong>Hal. {tTarget}</strong> ({tPct}%)
                       </span>
                     </div>
-                    <svg viewBox="0 0 500 180" className="w-full h-48 bg-white rounded-lg border border-teal-100">
+                    <svg viewBox="0 0 500 72" className="w-full h-[400px] bg-white rounded-lg border border-teal-100">
                       <line
                         x1="20"
                         y1={tY(tTarget)}
                         x2="480"
                         y2={tY(tTarget)}
                         stroke="#0D9488"
-                        strokeWidth="1.5"
-                        strokeDasharray="6 4"
-                        opacity="0.65"
+                        strokeWidth="1.2"
+                        strokeDasharray="5 4"
+                        opacity="0.6"
                       />
-                      <text x="24" y={Math.max(14, tY(tTarget) - 6)} textAnchor="start" className="text-[11px] font-semibold fill-teal-700">
+                      <text x="476" y={Math.max(11, tY(tTarget) - 4)} textAnchor="end" className="text-[9px] fill-teal-700">
                         Target: Hal. {tTarget}
                       </text>
                       <polygon
-                        points={`44,152 44,${tY(tStart)} 456,${tY(tEnd)} 456,152`}
+                        points={`40,58 40,${tY(tStart)} 460,${tY(tEnd)} 460,58`}
                         fill="#0D9488"
-                        opacity="0.14"
+                        opacity="0.12"
                       />
                       <polyline
                         fill="none"
                         stroke="#0D9488"
-                        strokeWidth="3"
-                        points={`44,${tY(tStart)} 456,${tY(tEnd)}`}
+                        strokeWidth="2.5"
+                        points={`40,${tY(tStart)} 460,${tY(tEnd)}`}
                       />
-                      <circle cx="44" cy={tY(tStart)} r="5" fill="#0D9488" />
-                      <text x="44" y={tY(tStart) - 9} textAnchor="middle" className="text-[12px] font-bold fill-slate-800">
+                      <circle cx="40" cy={tY(tStart)} r="4" fill="#0D9488" />
+                      <text x="40" y={tY(tStart) - 7} textAnchor="middle" className="text-[10px] font-bold fill-slate-800">
                         {tStart}
                       </text>
-                      <circle cx="456" cy={tY(tEnd)} r="5" fill="#0D9488" />
-                      <text x="456" y={tY(tEnd) - 9} textAnchor="middle" className="text-[12px] font-bold fill-teal-900">
+                      <circle cx="460" cy={tY(tEnd)} r="4" fill="#0D9488" />
+                      <text x="460" y={tY(tEnd) - 7} textAnchor="middle" className="text-[10px] font-bold fill-teal-900">
                         {tEnd}
                       </text>
-                      <text x="44" y="170" textAnchor="middle" className="text-[11px] fill-slate-500">Awal</text>
-                      <text x="456" y="170" textAnchor="middle" className="text-[11px] fill-slate-500">Akhir</text>
+                      <text x="40" y="68" textAnchor="middle" className="text-[9px] fill-slate-500">Awal</text>
+                      <text x="460" y="68" textAnchor="middle" className="text-[9px] fill-slate-500">Akhir</text>
                     </svg>
                   </div>
                   {tahsin?.notes && (
@@ -1815,41 +1815,41 @@ export default function OfficialReportPrint({
                         Target: <strong>{fTarget} Surat</strong>
                       </span>
                     </div>
-                    <svg viewBox="0 0 500 180" className="w-full h-48 bg-white rounded-lg border border-amber-100">
+                    <svg viewBox="0 0 500 72" className="w-full h-[400px] bg-white rounded-lg border border-amber-100">
                       <line
                         x1="20"
                         y1={fY(fTarget)}
                         x2="480"
                         y2={fY(fTarget)}
                         stroke="#D97706"
-                        strokeWidth="1.5"
-                        strokeDasharray="6 4"
-                        opacity="0.65"
+                        strokeWidth="1.2"
+                        strokeDasharray="5 4"
+                        opacity="0.6"
                       />
-                      <text x="24" y={Math.max(14, fY(fTarget) - 6)} textAnchor="start" className="text-[11px] font-semibold fill-amber-700">
+                      <text x="476" y={Math.max(11, fY(fTarget) - 4)} textAnchor="end" className="text-[9px] fill-amber-700">
                         Target: {fTarget} Surat
                       </text>
                       <polygon
-                        points={`44,152 44,${fY(fStart)} 456,${fY(fEnd)} 456,152`}
+                        points={`40,58 40,${fY(fStart)} 460,${fY(fEnd)} 460,58`}
                         fill="#D97706"
                         opacity="0.14"
                       />
                       <polyline
                         fill="none"
                         stroke="#D97706"
-                        strokeWidth="3"
-                        points={`44,${fY(fStart)} 456,${fY(fEnd)}`}
+                        strokeWidth="2.5"
+                        points={`40,${fY(fStart)} 460,${fY(fEnd)}`}
                       />
-                      <circle cx="44" cy={fY(fStart)} r="5" fill="#D97706" />
-                      <text x="44" y={fY(fStart) - 9} textAnchor="middle" className="text-[12px] font-bold fill-slate-800">
+                      <circle cx="40" cy={fY(fStart)} r="4" fill="#D97706" />
+                      <text x="40" y={fY(fStart) - 7} textAnchor="middle" className="text-[10px] font-bold fill-slate-800">
                         {fStart}
                       </text>
-                      <circle cx="456" cy={fY(fEnd)} r="5" fill="#D97706" />
-                      <text x="456" y={fY(fEnd) - 9} textAnchor="middle" className="text-[12px] font-bold fill-amber-900">
+                      <circle cx="460" cy={fY(fEnd)} r="4" fill="#D97706" />
+                      <text x="460" y={fY(fEnd) - 7} textAnchor="middle" className="text-[10px] font-bold fill-amber-900">
                         {fEnd}
                       </text>
-                      <text x="44" y="170" textAnchor="middle" className="text-[11px] fill-slate-500">Awal</text>
-                      <text x="456" y="170" textAnchor="middle" className="text-[11px] fill-slate-500">Akhir</text>
+                      <text x="40" y="68" textAnchor="middle" className="text-[9px] fill-slate-500">Awal</text>
+                      <text x="460" y="68" textAnchor="middle" className="text-[9px] fill-slate-500">Akhir</text>
                     </svg>
                   </div>
                   {memorized.length > 0 && (
