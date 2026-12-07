@@ -1623,9 +1623,20 @@ const TAHSIN_LEVELS = [
                     ),
                   };
 
+                  const activeIds = new Set((setupData?.indicators ?? []).map((i) => i.id));
+                  const allScoreKeys = [
+                    ...Object.keys(scores).filter((k) => Boolean(scores[k]?.score)),
+                    ...Object.keys(checklistScores),
+                  ];
+                  const matchedIndicatorCount = allScoreKeys.filter((k) => activeIds.has(k)).length;
+
                   console.log("[Hitung Otomatis Kecerdasan Majemuk]", {
                     formScoresCount: Object.values(scores).filter((x) => Boolean(x?.score)).length,
                     checklistScoresCount: Object.keys(checklistScores).length,
+                    activeIndicatorsCount: activeIds.size,
+                    matchedIndicatorCount,
+                    sampleFormEntry: Object.entries(scores).find(([, v]) => Boolean(v?.score)) ?? null,
+                    sampleChecklistEntry: Object.entries(checklistScores)[0] ?? null,
                     totalUsed,
                     nextIntelligences,
                   });
