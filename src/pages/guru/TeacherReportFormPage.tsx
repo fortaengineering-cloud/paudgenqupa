@@ -1570,7 +1570,7 @@ const TAHSIN_LEVELS = [
                         vals.push(num);
                       }
                     }
-                    if (vals.length === 0) return fallback;
+                    if (vals.length === 0) return fallback ?? 3;
                     totalUsed += vals.length;
                     const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
                     return Math.min(5, Math.max(1, Math.round(avg)));
