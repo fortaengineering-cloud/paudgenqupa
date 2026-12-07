@@ -1650,7 +1650,7 @@ const TAHSIN_LEVELS = [
                     ),
                   };
 
-                  const activeIds = new Set((setupData?.indicators ?? []).map((i) => i.id));
+                  const activeIds = new Set(allIndicators.map((i) => i.id));
                   const allScoreKeys = [
                     ...Object.keys(scores).filter((k) => Boolean(scores[k]?.score)),
                     ...Object.keys(checklistScores),
