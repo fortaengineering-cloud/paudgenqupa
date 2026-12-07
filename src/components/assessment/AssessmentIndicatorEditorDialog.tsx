@@ -3,6 +3,11 @@ import { useMutation } from "@tanstack/react-query";
 import { Languages, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import {
+  computeReorderedCategoryIndicators,
+  persistIndicatorOrder,
+  sortIndicatorsByOrder,
+} from "@/components/assessment/IndicatorReorderControls";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,6 +52,8 @@ export default function AssessmentIndicatorEditorDialog({
   const [titleEn, setTitleEn] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [intelligenceKeys, setIntelligenceKeys] = useState<string[]>([]);
+  const [subCategoryCount, setSubCategoryCount] = useState(1);
+  const [targetPosition, setTargetPosition] = useState(1);
   const [translationRequested, setTranslationRequested] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const [translationError, setTranslationError] = useState("");
@@ -67,7 +74,26 @@ export default function AssessmentIndicatorEditorDialog({
     setTranslationRequested(false);
     setIsTranslating(false);
     setTranslationError("");
-  }, [open, indicator, defaultSubCategory]);
+
+    const activeSub = (indicator?.sub_category ?? defaultSubCategory) || "Umum";
+    void supabase
+      .from("assessment_indicators")
+      .select("id, sub_category, sort_order")
+      .eq("category", category)
+      .order("sort_order", { ascending: true })
+      .then(({ data }) => {
+        const sorted = sortIndicatorsByOrder(data ?? []);
+        const inSub = sorted.filter((i) => (i.sub_category || "Umum") === activeSub);
+        if (indicator) {
+          const idx = inSub.findIndex((i) => i.id === indicator.id);
+          setSubCategoryCount(Math.max(1, inSub.length));
+          setTargetPosition(idx >= 0 ? idx + 1 : inSub.length || 1);
+        } else {
+          setSubCategoryCount(inSub.length + 1);
+          setTargetPosition(inSub.length + 1);
+        }
+      });
+  }, [open, indicator, defaultSubCategory, category]);
 
   const translate = useCallback(async (text: string) => {
     if (!text.trim()) return;
@@ -154,6 +180,22 @@ export default function AssessmentIndicatorEditorDialog({
           .update(values)
           .eq("id", indicator.id);
         if (error) throw error;
+
+        const { data: catItems } = await supabase
+          .from("assessment_indicators")
+          .select("id, sub_category, sort_order")
+          .eq("category", category)
+          .order("sort_order", { ascending: true });
+        if (catItems && catItems.length > 0) {
+          const sorted = sortIndicatorsByOrder(catItems);
+          const inSub = sorted.filter((i) => (i.sub_category || "Umum") === sub_category);
+          const fromIdx = inSub.findIndex((i) => i.id === indicator.id);
+          const toIdx = Math.min(Math.max(0, targetPosition - 1), inSub.length - 1);
+          if (fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
+            const reordered = computeReorderedCategoryIndicators(sorted, sub_category, fromIdx, toIdx);
+            await persistIndicatorOrder(sorted, reordered);
+          }
+        }
         return;
       }
 
@@ -166,12 +208,34 @@ export default function AssessmentIndicatorEditorDialog({
         .maybeSingle();
       if (sortError) throw sortError;
 
-      const { error } = await supabase.from("assessment_indicators").insert({
-        ...values,
-        category,
-        sort_order: (lastSorted?.sort_order ?? 0) + 1,
-      });
+      const { data: inserted, error } = await supabase
+        .from("assessment_indicators")
+        .insert({
+          ...values,
+          category,
+          sort_order: (lastSorted?.sort_order ?? 0) + 1,
+        })
+        .select("id")
+        .single();
       if (error) throw error;
+
+      if (inserted?.id) {
+        const { data: catItems } = await supabase
+          .from("assessment_indicators")
+          .select("id, sub_category, sort_order")
+          .eq("category", category)
+          .order("sort_order", { ascending: true });
+        if (catItems && catItems.length > 0) {
+          const sorted = sortIndicatorsByOrder(catItems);
+          const inSub = sorted.filter((i) => (i.sub_category || "Umum") === sub_category);
+          const fromIdx = inSub.findIndex((i) => i.id === inserted.id);
+          const toIdx = Math.min(Math.max(0, targetPosition - 1), inSub.length - 1);
+          if (fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
+            const reordered = computeReorderedCategoryIndicators(sorted, sub_category, fromIdx, toIdx);
+            await persistIndicatorOrder(sorted, reordered);
+          }
+        }
+      }
     },
     onSuccess: async () => {
       await onSaved();
@@ -334,6 +398,27 @@ export default function AssessmentIndicatorEditorDialog({
                 );
               })}
             </div>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
+            <div>
+              <Label htmlFor="indicator-position">Urutan dalam Sub-Kategori (#)</Label>
+              <p className="text-xs text-slate-500">
+                Posisi tampil indikator di dalam sub-kategori ini.
+              </p>
+            </div>
+            <select
+              id="indicator-position"
+              value={targetPosition}
+              onChange={(e) => setTargetPosition(Number(e.target.value))}
+              className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700"
+            >
+              {Array.from({ length: subCategoryCount }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  #{i + 1}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-slate-200 p-3">

@@ -10,6 +10,11 @@ import { cn, formatSalawat } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import AssessmentIndicatorEditorDialog from "@/components/assessment/AssessmentIndicatorEditorDialog";
 import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
+import {
+  IndicatorReorderControls,
+  computeReorderedCategoryIndicators,
+  persistIndicatorOrder,
+} from "@/components/assessment/IndicatorReorderControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -103,6 +108,60 @@ export default function TeacherChecklistPage() {
     setEditingIndicator(indicator ?? null);
     setIndicatorDialogOpen(true);
   };
+
+  const reorderIndicatorMutation = useMutation({
+    mutationFn: async ({
+      subCategory,
+      fromIndex,
+      toIndex,
+    }: {
+      subCategory: string;
+      fromIndex: number;
+      toIndex: number;
+    }) => {
+      const catItems = setupData?.indicators ?? [];
+      const reordered = computeReorderedCategoryIndicators(
+        catItems,
+        subCategory,
+        fromIndex,
+        toIndex
+      );
+      await persistIndicatorOrder(catItems, reordered);
+      return reordered;
+    },
+    onMutate: async ({ subCategory, fromIndex, toIndex }) => {
+      await queryClient.cancelQueries({ queryKey: ["checklist-setup"] });
+      const prev = queryClient.getQueryData<typeof setupData>(["checklist-setup"]);
+      if (prev?.indicators) {
+        const reordered = computeReorderedCategoryIndicators(
+          prev.indicators,
+          subCategory,
+          fromIndex,
+          toIndex
+        );
+        const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
+        const nextIndicators = prev.indicators
+          .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
+          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        queryClient.setQueryData(["checklist-setup"], { ...prev, indicators: nextIndicators });
+      }
+      return { prev };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checklist-setup"] });
+      toast({ title: "Urutan indikator diperbarui" });
+    },
+    onError: (err: Error, _vars, ctx) => {
+      if (ctx?.prev) {
+        queryClient.setQueryData(["checklist-setup"], ctx.prev);
+      }
+      toast({
+        title: "Gagal mengubah urutan",
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   useEffect(() => {
     if (isRestrictedTeacher && setupData?.classes.length && selectedClassId === "all") {
@@ -424,6 +483,27 @@ export default function TeacherChecklistPage() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {(() => {
+                        const subKey = ind.sub_category || "Umum";
+                        const subItems = (setupData?.indicators ?? []).filter(
+                          (x) => (x.sub_category || "Umum") === subKey
+                        );
+                        const subIdx = subItems.findIndex((x) => x.id === ind.id);
+                        return (
+                          <IndicatorReorderControls
+                            index={subIdx}
+                            total={subItems.length}
+                            disabled={reorderIndicatorMutation.isPending}
+                            onMove={(toIndex) =>
+                              reorderIndicatorMutation.mutate({
+                                subCategory: subKey,
+                                fromIndex: subIdx,
+                                toIndex,
+                              })
+                            }
+                          />
+                        );
+                      })()}
                       <Button
                         type="button"
                         variant="ghost"

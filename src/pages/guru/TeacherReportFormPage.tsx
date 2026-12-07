@@ -17,6 +17,11 @@ import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useTeacherSelection } from "@/hooks/useTeacherSelection";
 import { useToast } from "@/hooks/use-toast";
 import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
+import {
+  IndicatorReorderControls,
+  computeReorderedCategoryIndicators,
+  persistIndicatorOrder,
+} from "@/components/assessment/IndicatorReorderControls";
 import { SlidersHorizontal } from "lucide-react";
 import {
   generateKurikulumMerdekaNarratives,
@@ -606,6 +611,67 @@ const TAHSIN_LEVELS = [
     setIndicatorEditorOpen(true);
   };
 
+  const reorderIndicatorMutation = useMutation({
+    mutationFn: async ({
+      category,
+      subCategory,
+      fromIndex,
+      toIndex,
+    }: {
+      category: AssessmentIndicator["category"];
+      subCategory: string;
+      fromIndex: number;
+      toIndex: number;
+    }) => {
+      const catItems = (setupData?.indicators ?? []).filter((i) => i.category === category);
+      const reordered = computeReorderedCategoryIndicators(
+        catItems,
+        subCategory,
+        fromIndex,
+        toIndex
+      );
+      await persistIndicatorOrder(catItems, reordered);
+      return { category, reordered };
+    },
+    onMutate: async ({ category, subCategory, fromIndex, toIndex }) => {
+      const qKey = ["teacher-report-setup", selectedStudentId];
+      await queryClient.cancelQueries({ queryKey: qKey });
+      const prev = queryClient.getQueryData<typeof setupData>(qKey);
+      if (prev?.indicators) {
+        const catItems = prev.indicators.filter((i) => i.category === category);
+        const reordered = computeReorderedCategoryIndicators(
+          catItems,
+          subCategory,
+          fromIndex,
+          toIndex
+        );
+        const map = new Map(reordered.map((i) => [i.id, i.sort_order]));
+        const nextIndicators = prev.indicators
+          .map((i) => (map.has(i.id) ? { ...i, sort_order: map.get(i.id)! } : i))
+          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        queryClient.setQueryData(qKey, { ...prev, indicators: nextIndicators });
+      }
+      return { prev };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
+      toast({ title: "Urutan indikator diperbarui" });
+    },
+    onError: (err: Error, _vars, ctx) => {
+      if (ctx?.prev) {
+        queryClient.setQueryData(
+          ["teacher-report-setup", selectedStudentId],
+          ctx.prev
+        );
+      }
+      toast({
+        title: "Gagal mengubah urutan",
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1081,6 +1147,19 @@ const TAHSIN_LEVELS = [
                                 </p>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
+                                <IndicatorReorderControls
+                                  index={items.findIndex((x) => x.id === ind.id)}
+                                  total={items.length}
+                                  disabled={reorderIndicatorMutation.isPending}
+                                  onMove={(toIndex) =>
+                                    reorderIndicatorMutation.mutate({
+                                      category: "islamic",
+                                      subCategory: ind.sub_category || "Umum",
+                                      fromIndex: items.findIndex((x) => x.id === ind.id),
+                                      toIndex,
+                                    })
+                                  }
+                                />
                                 <Button
                                   type="button"
                                   variant="ghost"
@@ -1413,6 +1492,19 @@ const TAHSIN_LEVELS = [
                               </p>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
+                              <IndicatorReorderControls
+                                index={items.findIndex((x) => x.id === ind.id)}
+                                total={items.length}
+                                disabled={reorderIndicatorMutation.isPending}
+                                onMove={(toIndex) =>
+                                  reorderIndicatorMutation.mutate({
+                                    category: "life_skill",
+                                    subCategory: ind.sub_category || "Umum",
+                                    fromIndex: items.findIndex((x) => x.id === ind.id),
+                                    toIndex,
+                                  })
+                                }
+                              />
                               <Button
                                 type="button"
                                 variant="ghost"
@@ -1532,6 +1624,19 @@ const TAHSIN_LEVELS = [
                               </p>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
+                              <IndicatorReorderControls
+                                index={items.findIndex((x) => x.id === ind.id)}
+                                total={items.length}
+                                disabled={reorderIndicatorMutation.isPending}
+                                onMove={(toIndex) =>
+                                  reorderIndicatorMutation.mutate({
+                                    category: "holistic",
+                                    subCategory: ind.sub_category || "Umum",
+                                    fromIndex: items.findIndex((x) => x.id === ind.id),
+                                    toIndex,
+                                  })
+                                }
+                              />
                               <Button
                                 type="button"
                                 variant="ghost"
