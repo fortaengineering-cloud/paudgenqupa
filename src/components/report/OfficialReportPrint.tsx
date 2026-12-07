@@ -1415,16 +1415,21 @@ export default function OfficialReportPrint({
               const groups = [
                 {
                   label: "Motorik Halus",
-                  match: (sub: string) => sub.toLowerCase().includes("halus"),
+                  match: (sub: string) =>
+                    sub.toLowerCase().includes("halus") || sub.toLowerCase().includes("fine"),
                 },
                 {
                   label: "Motorik Kasar",
-                  match: (sub: string) => sub.toLowerCase().includes("kasar"),
+                  match: (sub: string) =>
+                    sub.toLowerCase().includes("kasar") || sub.toLowerCase().includes("gross"),
                 },
                 {
                   label: "Life Skill & Pembiasaan",
                   match: (sub: string) =>
-                    !sub.toLowerCase().includes("halus") && !sub.toLowerCase().includes("kasar"),
+                    !sub.toLowerCase().includes("halus") &&
+                    !sub.toLowerCase().includes("fine") &&
+                    !sub.toLowerCase().includes("kasar") &&
+                    !sub.toLowerCase().includes("gross"),
                 },
               ];
               const items = (bundle?.checklistItems ?? []).filter(
@@ -1458,9 +1463,14 @@ export default function OfficialReportPrint({
                   </div>
                   <div className="space-y-1.5">
                     {groups.map((g) => {
-                      const gItems = items.filter((it) =>
-                        g.match(it.indicator?.sub_category ?? "")
-                      );
+                      const gItems = items.filter((it) => {
+                        const sub =
+                          it.indicator?.sub_category ??
+                          checklistIndicators.find((ci) => ci.id === it.indicator_id)
+                            ?.sub_category ??
+                          "";
+                        return g.match(sub);
+                      });
                       const total = gItems.length || 1;
                       const counts = {
                         BB: gItems.filter((x) => x.score === "BB").length,
