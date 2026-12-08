@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,21 +36,84 @@ export default function TeacherPortfolioPage() {
   const { isRestrictedTeacher, filterClasses, filterStudents } = useTeacherScope();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [studentId, setStudentId] = useState("");
-  const [title, setTitle] = useState("");
-  const [aspectTag, setAspectTag] = useState(ASPECT_TAGS[0]);
+  const readDraft = () => {
+    try {
+      const raw = sessionStorage.getItem("teacher_portfolio_draft");
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  };
+  const initialDraft = readDraft();
+
+  const [studentId, setStudentIdState] = useState<string>(() => {
+    const fromUrl = searchParams.get("student");
+    if (fromUrl) return fromUrl;
+    if (initialDraft.studentId) return initialDraft.studentId;
+    try {
+      return localStorage.getItem("teacher_selected_student_id") || "";
+    } catch {
+      return "";
+    }
+  });
+  const setStudentId = (id: string) => {
+    setStudentIdState(id);
+    try {
+      if (id) localStorage.setItem("teacher_selected_student_id", id);
+    } catch {
+      // Ignore storage errors
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (id) next.set("student", id);
+        else next.delete("student");
+        return next;
+      },
+      { replace: true }
+    );
+  };
+
+  const [title, setTitle] = useState(() => initialDraft.title || "");
+  const [aspectTag, setAspectTag] = useState(() => initialDraft.aspectTag || ASPECT_TAGS[0]);
   const [activityDate, setActivityDate] = useState(
-    new Date().toISOString().slice(0, 10)
+    () => initialDraft.activityDate || new Date().toISOString().slice(0, 10)
   );
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(() => initialDraft.description || "");
   const [includeInReport, setIncludeInReport] = useState(true);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        "teacher_portfolio_draft",
+        JSON.stringify({ studentId, title, aspectTag, activityDate, description })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [studentId, title, aspectTag, activityDate, description]);
+
+  useEffect(() => {
+    const preventNav = (e: DragEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("dragover", preventNav);
+    window.addEventListener("drop", preventNav);
+    return () => {
+      window.removeEventListener("dragover", preventNav);
+      window.removeEventListener("drop", preventNav);
+    };
+  }, []);
 
   const { data: setupData } = useQuery({
     queryKey: ["portfolio-setup", isRestrictedTeacher],
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const [studentsRes, classesRes, enrollmentsRes, termRes] = await Promise.all([
         supabase
@@ -80,10 +144,12 @@ export default function TeacherPortfolioPage() {
   });
 
   useEffect(() => {
-    if (!studentId && setupData?.students.length) {
-      setStudentId(setupData.students[0].id);
+    const list = setupData?.students ?? [];
+    if (list.length === 0) return;
+    if (!studentId || !list.some((s) => s.id === studentId)) {
+      setStudentIdState(list[0].id);
     }
-  }, [setupData, studentId]);
+  }, [setupData?.students, studentId]);
 
   const { data: portfolios = [] } = useQuery({
     queryKey: ["student-portfolios", studentId],
@@ -213,7 +279,36 @@ export default function TeacherPortfolioPage() {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="montessori-card">
+        <Card
+          className={`montessori-card transition-colors ${
+            isDraggingOver ? "ring-2 ring-teal-500 border-teal-500 bg-teal-50/30" : ""
+          }`}
+          onDragEnter={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsDraggingOver(true);
+          }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsDraggingOver(true);
+          }}
+          onDragLeave={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.currentTarget === e.target) setIsDraggingOver(false);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsDraggingOver(false);
+            const droppedFile = e.dataTransfer?.files?.[0];
+            if (droppedFile && droppedFile.type.startsWith("image/")) {
+              setFile(droppedFile);
+              setPreviewUrl(URL.createObjectURL(droppedFile));
+            }
+          }}
+        >
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <Camera className="h-4 w-4 text-teal-700" />
