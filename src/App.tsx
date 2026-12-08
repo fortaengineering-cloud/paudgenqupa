@@ -1,6 +1,8 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
+import { ForceUpdateButton } from "@/components/shared/ForceUpdateButton";
+import { AppUpdateBanner } from "@/components/shared/AppUpdateBanner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -161,6 +163,8 @@ const App = () => (
           </Routes>
         </BrowserRouter>
         <PwaInstallPrompt />
+        <ForceUpdateButton />
+        <AppUpdateBanner />
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
