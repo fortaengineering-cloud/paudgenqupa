@@ -1716,6 +1716,22 @@ const TAHSIN_LEVELS = [
                           })
                         }
                       />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Hapus sub-kategori"
+                        onClick={() =>
+                          setDeleteTarget({
+                            type: "subcategory",
+                            subCategory: subCat.replace(/_/g, " "),
+                            ids: items.map((i) => i.id),
+                          })
+                        }
+                        className="h-7 w-7 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                     <div className="space-y-3">
                       {items.map((ind) => {
@@ -1761,6 +1777,23 @@ const TAHSIN_LEVELS = [
                                 className="h-8 w-8 text-slate-500 hover:text-teal-700"
                               >
                                 <Edit2 className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Hapus ${ind.title_id}`}
+                                title="Hapus indikator"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    type: "indicator",
+                                    id: ind.id,
+                                    title: ind.title_id,
+                                  })
+                                }
+                                className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                              >
+                                <Trash2 className="h-4 w-4" />
                               </Button>
                               <div className="flex flex-wrap gap-1.5">
                               {MASTERY_STAGES.map((st) => {
@@ -1862,6 +1895,22 @@ const TAHSIN_LEVELS = [
                           })
                         }
                       />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Hapus sub-kategori"
+                        onClick={() =>
+                          setDeleteTarget({
+                            type: "subcategory",
+                            subCategory: subCat.replace(/_/g, " "),
+                            ids: items.map((i) => i.id),
+                          })
+                        }
+                        className="h-7 w-7 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                     <div className="space-y-3">
                       {items.map((ind) => {
@@ -1907,6 +1956,23 @@ const TAHSIN_LEVELS = [
                                 className="h-8 w-8 text-slate-500 hover:text-teal-700"
                               >
                                 <Edit2 className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Hapus ${ind.title_id}`}
+                                title="Hapus indikator"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    type: "indicator",
+                                    id: ind.id,
+                                    title: ind.title_id,
+                                  })
+                                }
+                                className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                              >
+                                <Trash2 className="h-4 w-4" />
                               </Button>
                               <div className="flex flex-wrap gap-1.5">
                               {MASTERY_STAGES.map((st) => {
