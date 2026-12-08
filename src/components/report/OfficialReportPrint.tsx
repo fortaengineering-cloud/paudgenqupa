@@ -296,7 +296,8 @@ export default function OfficialReportPrint({
           .select("*")
           .eq("student_id", activeStudentId)
           .eq("include_in_report", true)
-          .order("created_at", { ascending: false }),
+          .order("activity_date", { ascending: true, nullsFirst: false })
+          .order("created_at", { ascending: true }),
         supabase
           .from("site_content")
           .select("content")

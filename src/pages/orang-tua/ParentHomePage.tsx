@@ -167,7 +167,8 @@ export default function ParentHomePage() {
           .select("*")
           .eq("student_id", selectedChildId)
           .in("term_id", publishedTermIds)
-          .order("created_at", { ascending: false })
+          .order("activity_date", { ascending: true, nullsFirst: false })
+          .order("created_at", { ascending: true })
           .limit(8),
       ]);
 

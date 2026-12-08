@@ -206,7 +206,8 @@ export default function TeacherPortfolioPage() {
         .from("student_portfolios")
         .select("*")
         .eq("student_id", studentId)
-        .order("created_at", { ascending: false });
+        .order("activity_date", { ascending: true, nullsFirst: false })
+        .order("created_at", { ascending: true });
       if (error) throw error;
       return (data ?? []) as StudentPortfolio[];
     },

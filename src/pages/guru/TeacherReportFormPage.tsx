@@ -339,7 +339,8 @@ const TAHSIN_LEVELS = [
           .from("student_portfolios")
           .select("*")
           .eq("student_id", selectedStudentId)
-          .order("created_at", { ascending: false }),
+          .order("activity_date", { ascending: true, nullsFirst: false })
+          .order("created_at", { ascending: true }),
       ]);
 
       let reportScores: Array<{
