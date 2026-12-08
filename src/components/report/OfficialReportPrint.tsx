@@ -1619,16 +1619,17 @@ export default function OfficialReportPrint({
             </div>
           </section>
 
-          {/* BAGIAN III — PENCAPAIAN PEMBELAJARAN KEISLAMAN */}
+          {/* BAGIAN III — ASPEK KEISLAMAN */}
           <section className="space-y-3 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian III — Pencapaian Pembelajaran Keislaman /{" "}
-              <span className="italic font-semibold">Islamic Learning Achievements</span>
+              Bagian III — Aspek Keislaman /{" "}
+              <span className="italic font-semibold">Islamic Aspect</span>
             </h2>
             <div className="w-full touch-scroll-x print:overflow-visible print:block">
             <table className="w-full min-w-[640px] print:min-w-0 text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
+                  <th className="border border-slate-300 px-1.5 py-1.5 w-10 text-center">No</th>
                   <th className="border border-slate-300 px-2 py-1.5 text-left">
                     Materi &amp; Indikator / <span className="italic">Indicator</span>
                   </th>
@@ -1647,46 +1648,65 @@ export default function OfficialReportPrint({
                 </tr>
               </thead>
               <tbody>
-                {groupIndicatorsBySubcategory(islamicIndicators, ISLAMIC_SUBCATEGORIES).map(
-                  ({ key, label, items }) => {
-                  if (items.length === 0) return null;
-                  return (
-                    <Fragment key={key}>
-                      <tr className="bg-slate-100 font-bold text-slate-800">
-                        <td colSpan={5} className="border border-slate-300 px-2 py-1">
-                          {label}
-                        </td>
-                      </tr>
-                      {items.map((ind) => {
-                        const sc = scoreMap.get(ind.id);
-                        return (
-                          <tr key={ind.id}>
-                            <td className="border border-slate-300 px-2 py-1.5">
-                              <div className="font-medium text-slate-900">{formatSalawat(ind.title_id)}</div>
-                              <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
+                {(() => {
+                  let rowNo = 0;
+                  return groupIndicatorsBySubcategory(islamicIndicators, ISLAMIC_SUBCATEGORIES).map(
+                    ({ key, label, items }) => {
+                      if (items.length === 0) return null;
+                      const displayLabel =
+                        label.trim().toLowerCase() === "sirah"
+                          ? "Sirah / Prophetic Biography"
+                          : label;
+                      return (
+                        <Fragment key={key}>
+                          <tr className="bg-slate-100 font-bold text-slate-800 break-after-avoid">
+                            <td colSpan={6} className="border border-slate-300 px-2 py-1">
+                              {displayLabel}
                             </td>
-                            <CheckCell checked={sc === "listening"} />
-                            <CheckCell checked={sc === "imitating"} />
-                            <CheckCell checked={sc === "practicing"} />
-                            <CheckCell checked={sc === "daily_habit"} />
                           </tr>
-                        );
-                      })}
-                    </Fragment>
+                          {items.map((ind) => {
+                            const sc = scoreMap.get(ind.id);
+                            rowNo += 1;
+                            return (
+                              <tr key={ind.id}>
+                                <td className="border border-slate-300 px-1.5 py-1.5 text-center font-medium text-slate-700">
+                                  {rowNo}
+                                </td>
+                                <td className="border border-slate-300 px-2 py-1.5">
+                                  <div className="font-medium text-slate-900">{formatSalawat(ind.title_id)}</div>
+                                  <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
+                                </td>
+                                <CheckCell checked={sc === "listening"} />
+                                <CheckCell checked={sc === "imitating"} />
+                                <CheckCell checked={sc === "practicing"} />
+                                <CheckCell checked={sc === "daily_habit"} />
+                              </tr>
+                            );
+                          })}
+                        </Fragment>
+                      );
+                    }
                   );
-                })}
+                })()}
               </tbody>
             </table>
             </div>
 
-            {report?.islamic_notes && (
-              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-1.5 break-inside-avoid">
+              <div>
                 <span className="font-bold text-teal-900">
-                  Catatan Guru Keislaman / Teacher&apos;s Islamic Notes:{" "}
+                  Catatan Guru Aspek Keislaman /{" "}
+                  <span className="italic">Teacher&apos;s Islamic Aspect Notes:</span>{" "}
                 </span>
-                <span className="text-slate-700">{report.islamic_notes}</span>
+                <span className="text-slate-700">{report?.islamic_notes || "—"}</span>
               </div>
-            )}
+              <div className="pt-1.5 border-t border-slate-200 text-slate-700">
+                <span className="font-semibold text-slate-900">
+                  Keterangan / <span className="italic">Legend:</span>
+                </span>{" "}
+                Mendengar = Mendengar / Menyimak (<span className="italic">Listening</span>) • Mengikuti = Mengikuti dengan Bimbingan (<span className="italic">Imitating</span>) • Mencoba = Mulai Mencoba Mandiri (<span className="italic">Practicing</span>) • Praktik Keseharian = Terbiasa dalam Keseharian (<span className="italic">Daily Habit</span>)
+              </div>
+            </div>
           </section>
 
           {/* Grafik Capaian Tahsin & Tahfizh Al-Qur'an */}
@@ -1869,116 +1889,171 @@ export default function OfficialReportPrint({
             );
           })()}
 
-          {/* BAGIAN IV — PRAKTIK LIFE SKILL */}
+          {/* BAGIAN IV — ASPEK PRAKTIK LIFE SKILL */}
           <section className="space-y-3 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian IV — Praktik Life Skill / <span className="italic font-semibold">Practical Life Skills</span>
+              Bagian IV — Aspek Praktik Life Skill /{" "}
+              <span className="italic font-semibold">Practical Life Skills Aspect</span>
             </h2>
             <div className="w-full touch-scroll-x print:overflow-visible print:block">
             <table className="w-full min-w-[600px] print:min-w-0 text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
+                  <th className="border border-slate-300 px-1.5 py-1.5 w-10 text-center">No</th>
                   <th className="border border-slate-300 px-2 py-1.5 text-left">
-                    Keterampilan / Skill (ID / EN)
+                    Keterampilan / <span className="italic">Skill</span> (ID / EN)
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-24">
-                    Perlu Bimbingan / Needs Guidance
+                    Perlu Bimbingan / <span className="italic">Needs Guidance</span>
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-24">
-                    Mau Mencoba / Willing to Try
+                    Mau Mencoba / <span className="italic">Willing to Try</span>
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-24">
-                    Inisiatif Sendiri / Self-Initiated
+                    Inisiatif Sendiri / <span className="italic">Self-Initiated</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {groupIndicatorsBySubcategory(lifeSkillIndicators, LIFE_SKILL_SUBCATEGORIES).map(
-                  ({ key, label, items }) => {
-                  if (items.length === 0) return null;
-                  return (
-                    <Fragment key={key}>
-                      <tr className="bg-slate-100 font-bold text-slate-800">
-                        <td colSpan={4} className="border border-slate-300 px-2 py-1">
-                          {label}
-                        </td>
-                      </tr>
-                      {items.map((ind) => {
-                        const sc = scoreMap.get(ind.id);
-                        return (
-                          <tr key={ind.id}>
-                            <td className="border border-slate-300 px-2 py-1.5">
-                              <div className="font-medium text-slate-900">{formatSalawat(ind.title_id)}</div>
-                              <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
+                {(() => {
+                  let rowNo = 0;
+                  return groupIndicatorsBySubcategory(lifeSkillIndicators, LIFE_SKILL_SUBCATEGORIES).map(
+                    ({ key, label, items }) => {
+                      if (items.length === 0) return null;
+                      return (
+                        <Fragment key={key}>
+                          <tr className="bg-slate-100 font-bold text-slate-800 break-after-avoid">
+                            <td colSpan={5} className="border border-slate-300 px-2 py-1">
+                              {label}
                             </td>
-                            <CheckCell checked={sc === "needs_guidance"} />
-                            <CheckCell checked={sc === "willing_to_try"} />
-                            <CheckCell checked={sc === "self_initiated"} />
                           </tr>
-                        );
-                      })}
-                    </Fragment>
+                          {items.map((ind) => {
+                            const sc = scoreMap.get(ind.id);
+                            rowNo += 1;
+                            return (
+                              <tr key={ind.id}>
+                                <td className="border border-slate-300 px-1.5 py-1.5 text-center font-medium text-slate-700">
+                                  {rowNo}
+                                </td>
+                                <td className="border border-slate-300 px-2 py-1.5">
+                                  <div className="font-medium text-slate-900">{formatSalawat(ind.title_id)}</div>
+                                  <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
+                                </td>
+                                <CheckCell checked={sc === "needs_guidance"} />
+                                <CheckCell checked={sc === "willing_to_try"} />
+                                <CheckCell checked={sc === "self_initiated"} />
+                              </tr>
+                            );
+                          })}
+                        </Fragment>
+                      );
+                    }
                   );
-                })}
+                })()}
               </tbody>
             </table>
             </div>
+
+            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-1.5 break-inside-avoid">
+              <div>
+                <span className="font-bold text-teal-900">
+                  Catatan Guru Aspek Praktik Life Skill /{" "}
+                  <span className="italic">Teacher&apos;s Practical Life Skills Notes:</span>{" "}
+                </span>
+                <span className="text-slate-700">
+                  {(report as { life_skill_notes?: string | null })?.life_skill_notes || "—"}
+                </span>
+              </div>
+              <div className="pt-1.5 border-t border-slate-200 text-slate-700">
+                <span className="font-semibold text-slate-900">
+                  Keterangan / <span className="italic">Legend:</span>
+                </span>{" "}
+                Perlu Bimbingan = Membutuhkan Arahan/Bantuan (<span className="italic">Needs Guidance</span>) • Mau Mencoba = Berani Mencoba dengan Sedikit Bimbingan (<span className="italic">Willing to Try</span>) • Inisiatif Sendiri = Melakukan Secara Mandiri Tanpa Disuruh (<span className="italic">Self-Initiated</span>)
+              </div>
+            </div>
           </section>
 
-          {/* BAGIAN V — PERKEMBANGAN HOLISTIK & KECERDASAN MAJEMUK */}
+          {/* BAGIAN V — ASPEK PERKEMBANGAN HOLISTIK */}
           <section className="space-y-3 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian V — Perkembangan Holistik &amp; Kecerdasan Majemuk /{" "}
-              <span className="italic font-semibold">Holistic &amp; Multiple Intelligences</span>
+              Bagian V — Aspek Perkembangan Holistik /{" "}
+              <span className="italic font-semibold">Holistic Development Aspect</span>
             </h2>
             <div className="w-full touch-scroll-x print:overflow-visible print:block">
             <table className="w-full min-w-[600px] print:min-w-0 text-xs border-collapse border border-slate-300">
               <thead>
                 <tr className="bg-teal-50 text-teal-900">
+                  <th className="border border-slate-300 px-1.5 py-1.5 w-10 text-center">No</th>
                   <th className="border border-slate-300 px-2 py-1.5 text-left">
-                    Aspek Holistik / Holistic Aspect
+                    Aspek Holistik / <span className="italic">Holistic Aspect</span>
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-24">
-                    Perlu Bimbingan
+                    Perlu Bimbingan / <span className="italic">Needs Guidance</span>
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-24">
-                    Mau Mencoba
+                    Mau Mencoba / <span className="italic">Willing to Try</span>
                   </th>
                   <th className="border border-slate-300 px-2 py-1.5 text-center w-24">
-                    Inisiatif Sendiri
+                    Inisiatif Sendiri / <span className="italic">Self-Initiated</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {groupIndicatorsBySubcategory(holisticIndicators, HOLISTIC_SUBCATEGORIES).map(
-                  ({ key, label, items }) => {
-                  if (items.length === 0) return null;
-                  return (
-                    <Fragment key={key}>
-                      <tr className="bg-slate-100 font-bold text-slate-800">
-                        <td colSpan={4} className="border border-slate-300 px-2 py-1">
-                          {label}
-                        </td>
-                      </tr>
-                      {items.map((ind) => {
-                        const sc = scoreMap.get(ind.id);
-                        return (
-                          <tr key={ind.id}>
-                            <td className="border border-slate-300 px-2 py-1.5">
-                              <div className="font-medium text-slate-900">{formatSalawat(ind.title_id)}</div>
-                              <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
+                {(() => {
+                  let rowNo = 0;
+                  return groupIndicatorsBySubcategory(holisticIndicators, HOLISTIC_SUBCATEGORIES).map(
+                    ({ key, label, items }) => {
+                      if (items.length === 0) return null;
+                      return (
+                        <Fragment key={key}>
+                          <tr className="bg-slate-100 font-bold text-slate-800 break-after-avoid">
+                            <td colSpan={5} className="border border-slate-300 px-2 py-1">
+                              {label}
                             </td>
-                            <CheckCell checked={sc === "needs_guidance"} />
-                            <CheckCell checked={sc === "willing_to_try"} />
-                            <CheckCell checked={sc === "self_initiated"} />
                           </tr>
-                        );
-                      })}
-                    </Fragment>
+                          {items.map((ind) => {
+                            const sc = scoreMap.get(ind.id);
+                            rowNo += 1;
+                            return (
+                              <tr key={ind.id}>
+                                <td className="border border-slate-300 px-1.5 py-1.5 text-center font-medium text-slate-700">
+                                  {rowNo}
+                                </td>
+                                <td className="border border-slate-300 px-2 py-1.5">
+                                  <div className="font-medium text-slate-900">{formatSalawat(ind.title_id)}</div>
+                                  <div className="text-[13.75px] text-teal-700 italic">{formatSalawat(ind.title_en)}</div>
+                                </td>
+                                <CheckCell checked={sc === "needs_guidance"} />
+                                <CheckCell checked={sc === "willing_to_try"} />
+                                <CheckCell checked={sc === "self_initiated"} />
+                              </tr>
+                            );
+                          })}
+                        </Fragment>
+                      );
+                    }
                   );
-                })}
+                })()}
               </tbody>
             </table>
+            </div>
+
+            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-1.5 break-inside-avoid">
+              <div>
+                <span className="font-bold text-teal-900">
+                  Catatan Guru Aspek Perkembangan Holistik /{" "}
+                  <span className="italic">Teacher&apos;s Holistic Development Notes:</span>{" "}
+                </span>
+                <span className="text-slate-700">
+                  {(report as { holistic_notes?: string | null })?.holistic_notes || "—"}
+                </span>
+              </div>
+              <div className="pt-1.5 border-t border-slate-200 text-slate-700">
+                <span className="font-semibold text-slate-900">
+                  Keterangan / <span className="italic">Legend:</span>
+                </span>{" "}
+                Perlu Bimbingan = Membutuhkan Arahan/Bantuan (<span className="italic">Needs Guidance</span>) • Mau Mencoba = Berani Mencoba dengan Sedikit Bimbingan (<span className="italic">Willing to Try</span>) • Inisiatif Sendiri = Melakukan Secara Mandiri Tanpa Disuruh (<span className="italic">Self-Initiated</span>)
+              </div>
             </div>
 
             {miScores && (
