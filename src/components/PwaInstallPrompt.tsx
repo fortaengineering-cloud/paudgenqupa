@@ -172,7 +172,7 @@ export function PwaInstallPrompt() {
           </div>
         </div>
       ) : (
-        <div className="fixed bottom-4 left-4 z-40 print:hidden">
+        <div className="fixed top-16 right-4 z-40 print:hidden">
           <Button
             type="button"
             variant="outline"
