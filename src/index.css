@@ -5,6 +5,10 @@
 @tailwind utilities;
 
 @layer base {
+  html,
+  body {
+    overscroll-behavior-y: contain;
+  }
   :root {
     --background: 42 40% 97%;
     --foreground: 215 28% 17%;

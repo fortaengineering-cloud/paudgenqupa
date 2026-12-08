@@ -5,6 +5,14 @@ import { Camera, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import {
+  clearPortfolioDraftFiles,
+  clearPortfolioDraftText,
+  loadPortfolioDraftFiles,
+  loadPortfolioDraftText,
+  savePortfolioDraftFiles,
+  savePortfolioDraftText,
+} from "@/lib/portfolioDraftStorage";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import { Badge } from "@/components/ui/badge";
@@ -38,15 +46,7 @@ export default function TeacherPortfolioPage() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const readDraft = () => {
-    try {
-      const raw = sessionStorage.getItem("teacher_portfolio_draft");
-      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    } catch {
-      return {};
-    }
-  };
-  const initialDraft = readDraft();
+  const initialDraft = loadPortfolioDraftText();
 
   const [studentId, setStudentIdState] = useState<string>(() => {
     const fromUrl = searchParams.get("student");
@@ -87,17 +87,64 @@ export default function TeacherPortfolioPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
   const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const [restoredDraft, setRestoredDraft] = useState(
+    Boolean(initialDraft.title || initialDraft.description)
+  );
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(
-        "teacher_portfolio_draft",
-        JSON.stringify({ studentId, title, aspectTag, activityDate, description })
-      );
-    } catch {
-      // Ignore storage errors
-    }
+    savePortfolioDraftText({
+      studentId,
+      title,
+      aspectTag,
+      activityDate,
+      description,
+    });
   }, [studentId, title, aspectTag, activityDate, description]);
+
+  useEffect(() => {
+    let active = true;
+    void loadPortfolioDraftFiles().then((files) => {
+      if (!active || files.length === 0) return;
+      const restored = files[0];
+      setFile(restored);
+      setPreviewUrl(URL.createObjectURL(restored));
+      setRestoredDraft(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/")) {
+          const pastedFile = item.getAsFile();
+          if (pastedFile) {
+            setFile(pastedFile);
+            setPreviewUrl(URL.createObjectURL(pastedFile));
+            void savePortfolioDraftFiles([pastedFile]);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, []);
+
+  useEffect(() => {
+    const hasUnsaved = Boolean(file || title.trim() || description.trim());
+    if (!hasUnsaved) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [file, title, description]);
 
   useEffect(() => {
     const preventNav = (e: DragEvent) => {
@@ -187,8 +234,13 @@ export default function TeacherPortfolioPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0] ?? null;
     setFile(selected);
-    if (selected) setPreviewUrl(URL.createObjectURL(selected));
-    else setPreviewUrl(null);
+    if (selected) {
+      setPreviewUrl(URL.createObjectURL(selected));
+      void savePortfolioDraftFiles([selected]);
+    } else {
+      setPreviewUrl(null);
+      void clearPortfolioDraftFiles();
+    }
   };
 
   const uploadMutation = useMutation({
@@ -223,6 +275,9 @@ export default function TeacherPortfolioPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["student-portfolios", studentId] });
+      clearPortfolioDraftText();
+      void clearPortfolioDraftFiles();
+      setRestoredDraft(false);
       setFile(null);
       setPreviewUrl(null);
       setTitle("");
@@ -306,6 +361,7 @@ export default function TeacherPortfolioPage() {
             if (droppedFile && droppedFile.type.startsWith("image/")) {
               setFile(droppedFile);
               setPreviewUrl(URL.createObjectURL(droppedFile));
+              void savePortfolioDraftFiles([droppedFile]);
             }
           }}
         >
@@ -316,6 +372,26 @@ export default function TeacherPortfolioPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3.5">
+            {restoredDraft && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs text-teal-900">
+                <span>Draf isian &amp; foto dipulihkan otomatis</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearPortfolioDraftText();
+                    void clearPortfolioDraftFiles();
+                    setFile(null);
+                    setPreviewUrl(null);
+                    setTitle("");
+                    setDescription("");
+                    setRestoredDraft(false);
+                  }}
+                  className="font-semibold text-teal-700 hover:underline shrink-0"
+                >
+                  Reset Draf
+                </button>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label className="text-xs">Siswa / Student *</Label>
               <Select value={studentId} onValueChange={setStudentId}>
