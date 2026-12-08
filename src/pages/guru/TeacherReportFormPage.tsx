@@ -27,6 +27,11 @@ import {
   computeReorderedSubCategories,
   persistIndicatorOrder,
 } from "@/components/assessment/IndicatorReorderControls";
+import {
+  IndicatorDeleteDialog,
+  deleteIndicatorsByIds,
+  type DeleteTarget,
+} from "@/components/assessment/IndicatorDeleteDialog";
 import { SlidersHorizontal } from "lucide-react";
 import {
   generateKurikulumMerdekaNarratives,
@@ -202,6 +207,7 @@ const TAHSIN_LEVELS = [
   const [indicatorEditorOpen, setIndicatorEditorOpen] = useState(false);
   const [manageIndicatorsOpen, setManageIndicatorsOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<AssessmentIndicator | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const VALID_TABS = ["tab1", "tab2", "tab3", "tab4", "tab5", "tab6", "tab7", "tab8"];
   const [activeTab, setActiveTabState] = useState<string>(() => {
@@ -781,6 +787,39 @@ const TAHSIN_LEVELS = [
     },
   });
 
+  const deleteIndicatorMutation = useMutation({
+    mutationFn: async (target: DeleteTarget) => {
+      const ids = target.type === "indicator" ? [target.id] : target.ids;
+      await deleteIndicatorsByIds(ids);
+      return { target, ids };
+    },
+    onSuccess: ({ target, ids }) => {
+      const idSet = new Set(ids);
+      queryClient.setQueriesData<typeof setupData>(
+        { queryKey: ["teacher-report-setup"] },
+        (prev) =>
+          prev?.indicators
+            ? { ...prev, indicators: prev.indicators.filter((i) => !idSet.has(i.id)) }
+            : prev
+      );
+      queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
+      setDeleteTarget(null);
+      toast({
+        title:
+          target.type === "subcategory"
+            ? "Sub-kategori berhasil dihapus"
+            : "Indikator berhasil dihapus",
+      });
+    },
+    onError: (err: Error) => {
+      toast({
+        title: "Gagal menghapus",
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   return (
     <div className="space-y-6 pb-24">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1249,6 +1288,22 @@ const TAHSIN_LEVELS = [
                           })
                         }
                       />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Hapus sub-kategori"
+                        onClick={() =>
+                          setDeleteTarget({
+                            type: "subcategory",
+                            subCategory: subCat.replace(/_/g, " "),
+                            ids: items.map((i) => i.id),
+                          })
+                        }
+                        className="h-7 w-7 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                     <div className="space-y-3">
                       {items.map((ind) => {
@@ -1296,6 +1351,23 @@ const TAHSIN_LEVELS = [
                                   className="h-8 w-8 text-slate-500 hover:text-teal-700"
                                 >
                                   <Edit2 className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Hapus ${ind.title_id}`}
+                                  title="Hapus indikator"
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      type: "indicator",
+                                      id: ind.id,
+                                      title: ind.title_id,
+                                    })
+                                  }
+                                  className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                                >
+                                  <Trash2 className="h-4 w-4" />
                                 </Button>
                                 </div>
                               </div>
@@ -2478,6 +2550,15 @@ const TAHSIN_LEVELS = [
       <ManageIndicatorsDialog
         open={manageIndicatorsOpen}
         onOpenChange={setManageIndicatorsOpen}
+      />
+
+      <IndicatorDeleteDialog
+        target={deleteTarget}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        isDeleting={deleteIndicatorMutation.isPending}
+        onConfirm={(target) => deleteIndicatorMutation.mutate(target)}
       />
 
       {/* Floating Action Bar */}
