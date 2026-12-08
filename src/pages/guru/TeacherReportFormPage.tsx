@@ -2106,9 +2106,13 @@ const TAHSIN_LEVELS = [
                     if (
                       c === "holistic" &&
                       (sub.includes("berhitung") ||
+                        sub.includes("numerasi") ||
                         sub.includes("matematika") ||
                         sub.includes("penalaran") ||
                         sub.includes("kritis") ||
+                        sub.includes("klasifikasi") ||
+                        sub.includes("pemecahan") ||
+                        sub.includes("waktu") ||
                         sub.includes("logika"))
                     ) {
                       matched.push("logical_mathematical");
@@ -2117,14 +2121,16 @@ const TAHSIN_LEVELS = [
                       (c === "holistic" &&
                         (sub.includes("prakarya") ||
                           sub.includes("kreativitas") ||
-                          sub.includes("seni"))) ||
+                          sub.includes("klasifikasi"))) ||
                       (c === "habituation_checklist" && sub.includes("halus"))
                     ) {
                       matched.push("visual_spatial");
                     }
                     if (
-                      c === "habituation_checklist" &&
-                      (sub.includes("kasar") || sub.includes("halus"))
+                      (c === "habituation_checklist" &&
+                        (sub.includes("kasar") || sub.includes("halus"))) ||
+                      (c === "holistic" &&
+                        (sub.includes("sensorial") || sub.includes("menulis")))
                     ) {
                       matched.push("kinesthetic");
                     }
@@ -2132,7 +2138,9 @@ const TAHSIN_LEVELS = [
                       (c === "islamic" && sub.includes("adab")) ||
                       (c === "habituation_checklist" &&
                         (sub.includes("sosial") || sub.includes("emosional"))) ||
-                      (c === "life_skill" && sub.includes("sosial"))
+                      (c === "life_skill" && sub.includes("sosial")) ||
+                      (c === "holistic" &&
+                        (sub.includes("bahasa") || sub.includes("seni") || sub.includes("syair")))
                     ) {
                       matched.push("interpersonal");
                     }
@@ -2142,7 +2150,11 @@ const TAHSIN_LEVELS = [
                         (sub.includes("akidah") ||
                           sub.includes("ibadah") ||
                           sub.includes("adab"))) ||
-                      (c === "habituation_checklist" && sub.includes("kemandirian"))
+                      (c === "habituation_checklist" && sub.includes("kemandirian")) ||
+                      (c === "holistic" &&
+                        (sub.includes("prakarya") ||
+                          sub.includes("pemecahan") ||
+                          sub.includes("waktu")))
                     ) {
                       matched.push("intrapersonal");
                     }
@@ -2150,7 +2162,9 @@ const TAHSIN_LEVELS = [
                       sub.includes("alam") ||
                       sub.includes("sains") ||
                       sub.includes("lingkungan") ||
-                      sub.includes("natural")
+                      sub.includes("natural") ||
+                      (c === "holistic" &&
+                        (sub.includes("penalaran") || sub.includes("prakarya")))
                     ) {
                       matched.push("naturalist");
                     }
