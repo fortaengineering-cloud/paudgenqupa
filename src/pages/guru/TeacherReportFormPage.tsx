@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useTeacherSelection } from "@/hooks/useTeacherSelection";
 import { useToast } from "@/hooks/use-toast";
+import { clearFormDraft, saveFormDraft } from "@/lib/formDraftCache";
 import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
 import {
   IndicatorReorderControls,
@@ -470,6 +471,9 @@ const TAHSIN_LEVELS = [
       if (error) throw error;
     },
     onSuccess: () => {
+      if (selectedStudentId) {
+        clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
       queryClient.invalidateQueries({
         queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
       });
@@ -496,6 +500,9 @@ const TAHSIN_LEVELS = [
       if (error) throw error;
     },
     onSuccess: () => {
+      if (selectedStudentId) {
+        clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
       queryClient.invalidateQueries({
         queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
       });
@@ -511,6 +518,9 @@ const TAHSIN_LEVELS = [
       if (error) throw error;
     },
     onSuccess: () => {
+      if (selectedStudentId) {
+        clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
       queryClient.invalidateQueries({
         queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
       });
@@ -592,6 +602,9 @@ const TAHSIN_LEVELS = [
       }
     },
     onSuccess: () => {
+      if (selectedStudentId) {
+        clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
       queryClient.invalidateQueries({
         queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
       });
@@ -690,6 +703,9 @@ const TAHSIN_LEVELS = [
       return { prevEntries };
     },
     onSuccess: () => {
+      if (selectedStudentId) {
+        clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
       queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
       toast({ title: "Urutan indikator diperbarui" });
     },
@@ -743,6 +759,9 @@ const TAHSIN_LEVELS = [
       return { prevEntries };
     },
     onSuccess: () => {
+      if (selectedStudentId) {
+        clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
       queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
       toast({ title: "Urutan sub-kategori diperbarui" });
     },

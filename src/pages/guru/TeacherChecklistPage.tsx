@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useTeacherSelection } from "@/hooks/useTeacherSelection";
 import { useToast } from "@/hooks/use-toast";
+import { clearFormDraft, loadFormDraft, saveFormDraft } from "@/lib/formDraftCache";
 import { cn, formatSalawat } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import AssessmentIndicatorEditorDialog from "@/components/assessment/AssessmentIndicatorEditorDialog";
@@ -156,6 +157,9 @@ export default function TeacherChecklistPage() {
       return { prevEntries };
     },
     onSuccess: () => {
+      if (selectedStudentId) {
+        clearFormDraft(`draft_checklist_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
       queryClient.invalidateQueries({ queryKey: ["checklist-setup"] });
       toast({ title: "Urutan indikator diperbarui" });
     },
@@ -210,6 +214,9 @@ export default function TeacherChecklistPage() {
       return { prevEntries };
     },
     onSuccess: () => {
+      if (selectedStudentId) {
+        clearFormDraft(`draft_checklist_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
       queryClient.invalidateQueries({ queryKey: ["checklist-setup"] });
       toast({ title: "Urutan sub-kategori diperbarui" });
     },
@@ -305,15 +312,62 @@ export default function TeacherChecklistPage() {
           if (item.note) noteMap[item.indicator_id] = item.note;
         }
       }
-      setScores(scoreMap);
-      setItemNotes(noteMap);
+      const draftKey = selectedStudentId
+        ? `draft_checklist_${selectedStudentId}_${selectedTermId || "default"}`
+        : "";
+      const draft = draftKey
+        ? loadFormDraft<{
+            scores?: Record<string, AssessmentScale>;
+            itemNotes?: Record<string, string>;
+            followUpNotes?: string;
+          }>(draftKey)
+        : null;
+      if (draft?.data) {
+        setScores({ ...scoreMap, ...(draft.data.scores ?? {}) });
+        setItemNotes({ ...noteMap, ...(draft.data.itemNotes ?? {}) });
+        if (draft.data.followUpNotes !== undefined) {
+          setFollowUpNotes(draft.data.followUpNotes);
+        }
+      } else {
+        setScores(scoreMap);
+        setItemNotes(noteMap);
+      }
     } else {
-      setScores({});
-      setItemNotes({});
-      setFollowUpNotes("");
+      const draftKey = selectedStudentId
+        ? `draft_checklist_${selectedStudentId}_${selectedTermId || "default"}`
+        : "";
+      const draft = draftKey
+        ? loadFormDraft<{
+            scores?: Record<string, AssessmentScale>;
+            itemNotes?: Record<string, string>;
+            followUpNotes?: string;
+          }>(draftKey)
+        : null;
+      if (draft?.data) {
+        setScores(draft.data.scores ?? {});
+        setItemNotes(draft.data.itemNotes ?? {});
+        setFollowUpNotes(draft.data.followUpNotes ?? "");
+      } else {
+        setScores({});
+        setItemNotes({});
+        setFollowUpNotes("");
+      }
       setIncludeInReport(true);
     }
-  }, [existingSession]);
+  }, [existingSession, selectedStudentId, selectedTermId]);
+
+  useEffect(() => {
+    if (!selectedStudentId) return;
+    if (
+      Object.keys(scores).length === 0 &&
+      Object.keys(itemNotes).length === 0 &&
+      !followUpNotes.trim()
+    ) {
+      return;
+    }
+    const draftKey = `draft_checklist_${selectedStudentId}_${selectedTermId || "default"}`;
+    saveFormDraft(draftKey, { scores, itemNotes, followUpNotes });
+  }, [scores, itemNotes, followUpNotes, selectedStudentId, selectedTermId]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -378,6 +432,9 @@ export default function TeacherChecklistPage() {
       }
     },
     onSuccess: () => {
+      if (selectedStudentId) {
+        clearFormDraft(`draft_checklist_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
       queryClient.invalidateQueries({
         queryKey: ["checklist-session", selectedStudentId, sessionDate],
       });

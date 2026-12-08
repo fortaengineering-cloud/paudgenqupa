@@ -38,7 +38,13 @@ import ParentHomePage from "./pages/orang-tua/ParentHomePage";
 import ParentBiodataPage from "./pages/orang-tua/ParentBiodataPage";
 import ParentReportPage from "./pages/orang-tua/ParentReportPage";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 function ScrollPersistence() {
   const { pathname, search } = useLocation();

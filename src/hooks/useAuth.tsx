@@ -81,13 +81,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
 
       if (nextSession?.user) {
-        setLoading(true);
+        if (event !== "TOKEN_REFRESHED") {
+          setUser((prev) => {
+            if (!prev || prev.id !== nextSession.user.id) {
+              setLoading(true);
+            }
+            return nextSession.user;
+          });
+        }
         setTimeout(async () => {
           if (!mounted) return;
           await loadUserContext(nextSession.user.id);

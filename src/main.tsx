@@ -7,6 +7,13 @@ import "./index.css";
 
 window.addEventListener("vite:preloadError", (event) => {
   event.preventDefault();
+  const activeTag = document.activeElement?.tagName;
+  const isEditing =
+    activeTag === "INPUT" ||
+    activeTag === "TEXTAREA" ||
+    activeTag === "SELECT" ||
+    (window as Window & { __hasUnsavedDraft?: boolean }).__hasUnsavedDraft === true;
+  if (isEditing) return;
   try {
     if (sessionStorage.getItem("app_preload_reloaded") !== "1") {
       sessionStorage.setItem("app_preload_reloaded", "1");

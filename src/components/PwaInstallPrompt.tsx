@@ -171,24 +171,7 @@ export function PwaInstallPrompt() {
             )}
           </div>
         </div>
-      ) : (
-        <div className="fixed top-16 right-4 z-40 print:hidden">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setDismissed(false);
-              if (isIos) setShowIosGuide(true);
-              else void handleInstallClick();
-            }}
-            className="rounded-full bg-white/95 backdrop-blur border-teal-300 text-teal-800 hover:bg-teal-50 shadow-md h-8 px-3 text-xs font-semibold"
-          >
-            <Download className="h-3.5 w-3.5 mr-1.5" />
-            Install App
-          </Button>
-        </div>
-      )}
+      ) : null}
     </>
   );
 }
