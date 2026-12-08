@@ -7,6 +7,8 @@ import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useTeacherSelection } from "@/hooks/useTeacherSelection";
 import { useToast } from "@/hooks/use-toast";
 import { clearFormDraft, loadFormDraft, saveFormDraft } from "@/lib/formDraftCache";
+import { AutoDraftNoteButton } from "@/components/assessment/AutoDraftNoteButton";
+import { generatePedagogicalNoteDraft } from "@/lib/reportNoteGenerator";
 import { cn, formatSalawat } from "@/lib/utils";
 import { BilingualHeading } from "@/components/shared/BilingualHeading";
 import AssessmentIndicatorEditorDialog from "@/components/assessment/AssessmentIndicatorEditorDialog";
@@ -718,9 +720,29 @@ export default function TeacherChecklistPage() {
             {/* Bottom Section */}
             <div className="pt-4 border-t border-slate-200/70 space-y-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Catatan Tindak Lanjut / Follow-up Notes
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Catatan Tindak Lanjut / Follow-up Notes
+                  </Label>
+                  <AutoDraftNoteButton
+                    currentValue={followUpNotes}
+                    onGenerate={() => {
+                      const studentName =
+                        (setupData?.students ?? []).find((s) => s.id === selectedStudentId)
+                          ?.full_name || "Ananda";
+                      return generatePedagogicalNoteDraft({
+                        studentName,
+                        aspect: "habituation_checklist",
+                        indicators: (setupData?.indicators ?? []).map((ind) => ({
+                          title_id: ind.title_id,
+                          sub_category: ind.sub_category,
+                          score: scores[ind.id] ?? null,
+                        })),
+                      });
+                    }}
+                    onApply={setFollowUpNotes}
+                  />
+                </div>
                 <Textarea
                   rows={3}
                   value={followUpNotes}

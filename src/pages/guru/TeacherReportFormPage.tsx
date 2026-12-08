@@ -17,6 +17,8 @@ import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useTeacherSelection } from "@/hooks/useTeacherSelection";
 import { useToast } from "@/hooks/use-toast";
 import { clearFormDraft, saveFormDraft } from "@/lib/formDraftCache";
+import { AutoDraftNoteButton } from "@/components/assessment/AutoDraftNoteButton";
+import { generatePedagogicalNoteDraft } from "@/lib/reportNoteGenerator";
 import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
 import {
   IndicatorReorderControls,
@@ -1333,9 +1335,42 @@ const TAHSIN_LEVELS = [
               )}
 
               <div className="pt-2 space-y-1.5">
-                <Label className="text-xs font-semibold">
-                  Catatan Guru Keislaman / Teacher&apos;s Islamic Notes
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold">
+                    Catatan Guru Keislaman / Teacher&apos;s Islamic Notes
+                  </Label>
+                  <AutoDraftNoteButton
+                    currentValue={islamicNotes}
+                    onGenerate={() => {
+                      const studentName =
+                        (setupData?.students ?? []).find((s) => s.id === selectedStudentId)
+                          ?.full_name || "Ananda";
+                      return generatePedagogicalNoteDraft({
+                        studentName,
+                        aspect: "islamic",
+                        indicators: (setupData?.indicators ?? [])
+                          .filter((i) => i.category === "islamic")
+                          .map((ind) => ({
+                            title_id: ind.title_id,
+                            sub_category: ind.sub_category,
+                            score: scores[ind.id]?.score ?? null,
+                          })),
+                        tahsinTahfizh: {
+                          startLevel: tahsinProgress.start_level,
+                          endLevel: tahsinProgress.end_level,
+                          startPage: Number(tahsinProgress.start_page) || undefined,
+                          endPage: Number(tahsinProgress.current_page) || undefined,
+                          targetPage: Number(tahsinProgress.target_page) || undefined,
+                          startSurahCount: Number(tahfizhProgress.start_surah_count) || 0,
+                          endSurahCount: tahfizhProgress.memorized_surahs.length,
+                          targetSurahCount: Number(tahfizhProgress.target_surahs) || 27,
+                          memorizedSurahs: tahfizhProgress.memorized_surahs,
+                        },
+                      });
+                    }}
+                    onApply={setIslamicNotes}
+                  />
+                </div>
                 <Textarea
                   rows={3}
                   value={islamicNotes}
@@ -1837,9 +1872,31 @@ const TAHSIN_LEVELS = [
               )}
 
               <div className="pt-2 space-y-1.5">
-                <Label className="text-xs font-semibold">
-                  Catatan Guru Aspek Holistik / Holistic Notes
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold">
+                    Catatan Guru Aspek Holistik / Holistic Notes
+                  </Label>
+                  <AutoDraftNoteButton
+                    currentValue={holisticNotes}
+                    onGenerate={() => {
+                      const studentName =
+                        (setupData?.students ?? []).find((s) => s.id === selectedStudentId)
+                          ?.full_name || "Ananda";
+                      return generatePedagogicalNoteDraft({
+                        studentName,
+                        aspect: "holistic",
+                        indicators: (setupData?.indicators ?? [])
+                          .filter((i) => i.category === "holistic")
+                          .map((ind) => ({
+                            title_id: ind.title_id,
+                            sub_category: ind.sub_category,
+                            score: scores[ind.id]?.score ?? null,
+                          })),
+                      });
+                    }}
+                    onApply={setHolisticNotes}
+                  />
+                </div>
                 <Textarea
                   rows={2}
                   value={holisticNotes}
