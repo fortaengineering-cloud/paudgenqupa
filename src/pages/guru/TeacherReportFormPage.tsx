@@ -418,12 +418,8 @@ const TAHSIN_LEVELS = [
       setGrooming(DEFAULT_GROOMING);
       setHealthNotes("");
       setIslamicNotes("");
-      setLifeSkillNotes(
-        (r as unknown as { life_skill_notes?: string | null }).life_skill_notes ?? ""
-      );
-      setHolisticNotes(
-        (r as unknown as { holistic_notes?: string | null }).holistic_notes ?? ""
-      );
+      setLifeSkillNotes("");
+      setHolisticNotes("");
       setIntelligences(DEFAULT_INTELLIGENCES);
       setDoaHarapanId("");
       setDoaHarapanEn("");
