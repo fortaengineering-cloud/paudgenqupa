@@ -8,14 +8,14 @@
     <meta name="author" content="PAUD Tunas GenQuPa" />
 
     <!-- PWA -->
-    <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#0d9488" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0F766E" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="GenQuPa" />
-    <link rel="apple-touch-icon" href="/logo-192x192.png" />
-    <link rel="icon" type="image/png" href="/logo-192x192.png" />
+    <meta name="apple-mobile-web-app-title" content="Tunas GenQuPa" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
 
     <meta property="og:title" content="PAUD Tunas GenQuPa" />
     <meta property="og:description" content="Sistem Pendaftaran & Informasi PAUD Tunas GenQuPa" />
@@ -28,6 +28,14 @@
 
   <body>
     <div id="root"></div>
+    <script>
+      window.__deferredInstallPrompt = null;
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        window.__deferredInstallPrompt = e;
+        window.dispatchEvent(new CustomEvent("pwa-install-available"));
+      });
+    </script>
     <script>
       (function () {
         var FLAG = "app_auto_recovered";
