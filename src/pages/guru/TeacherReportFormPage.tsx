@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Edit2, Loader2, Plus, Printer, Save, Trash2 } from "lucide-react";
@@ -207,6 +207,7 @@ const TAHSIN_LEVELS = [
   const [indicatorEditorOpen, setIndicatorEditorOpen] = useState(false);
   const [manageIndicatorsOpen, setManageIndicatorsOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<AssessmentIndicator | null>(null);
+  const tabsContainerRef = useRef<HTMLDivElement>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const VALID_TABS = ["tab1", "tab2", "tab3", "tab4", "tab5", "tab6", "tab7", "tab8"];
@@ -958,8 +959,9 @@ const TAHSIN_LEVELS = [
       </div>
 
       {/* 5 Tabs */}
+      <div ref={tabsContainerRef}>
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <div className="w-full overflow-x-auto pb-1">
+        <div className="sticky top-[57px] sm:top-[61px] z-30 bg-[#F7F4EC]/95 backdrop-blur-sm py-2 border-b border-teal-900/10 w-full overflow-x-auto">
           <TabsList className="inline-flex w-max sm:w-auto h-auto p-1 bg-[#EFEAE0] rounded-2xl gap-1">
           <TabsTrigger value="tab1" className="rounded-xl py-2 px-3 text-xs font-semibold">
             1. Identitas, Kehadiran &amp; Antropometri
@@ -2642,7 +2644,70 @@ const TAHSIN_LEVELS = [
             </CardContent>
           </Card>
         </TabsContent>
+        <div className="mt-6 rounded-2xl border border-teal-900/10 bg-white p-3 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={activeTab === "tab1"}
+            onClick={() => {
+              const order = ["tab1", "tab2", "tab3", "tab4", "tab5"];
+              const idx = order.indexOf(activeTab);
+              if (idx > 0) {
+                setActiveTab(order[idx - 1]);
+                tabsContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }}
+            className="rounded-xl text-xs w-full sm:w-auto"
+          >
+            ← Sebelumnya
+          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {[
+              { id: "tab1", label: "1. Identitas" },
+              { id: "tab2", label: "2. Keislaman" },
+              { id: "tab3", label: "3. Life Skill" },
+              { id: "tab4", label: "4. Holistik" },
+              { id: "tab5", label: "5. Doa & Portofolio" },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(t.id);
+                  tabsContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                className={cn(
+                  "px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors",
+                  activeTab === t.id
+                    ? "bg-teal-600 text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-teal-50 hover:text-teal-800"
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={activeTab === "tab5"}
+            onClick={() => {
+              const order = ["tab1", "tab2", "tab3", "tab4", "tab5"];
+              const idx = order.indexOf(activeTab);
+              if (idx >= 0 && idx < order.length - 1) {
+                setActiveTab(order[idx + 1]);
+                tabsContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }}
+            className="rounded-xl text-xs w-full sm:w-auto"
+          >
+            Berikutnya →
+          </Button>
+        </div>
       </Tabs>
+      </div>
       <AssessmentIndicatorEditorDialog
         open={indicatorEditorOpen}
         onOpenChange={(open) => {
