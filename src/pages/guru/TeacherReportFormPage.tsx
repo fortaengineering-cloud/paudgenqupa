@@ -392,8 +392,12 @@ const TAHSIN_LEVELS = [
         target_surahs: savedTahfizh?.target_surahs ?? 27,
         memorized_surahs: Array.isArray(savedTahfizh?.memorized_surahs) ? savedTahfizh.memorized_surahs : [],
       });
-      setLifeSkillNotes("");
-      setHolisticNotes("");
+      setLifeSkillNotes(
+        (r as unknown as { life_skill_notes?: string | null }).life_skill_notes ?? ""
+      );
+      setHolisticNotes(
+        (r as unknown as { holistic_notes?: string | null }).holistic_notes ?? ""
+      );
       setIntelligences(
         (r.multiple_intelligences as unknown as MultipleIntelligencesScores) ??
           DEFAULT_INTELLIGENCES
@@ -413,8 +417,12 @@ const TAHSIN_LEVELS = [
       setGrooming(DEFAULT_GROOMING);
       setHealthNotes("");
       setIslamicNotes("");
-      setLifeSkillNotes("");
-      setHolisticNotes("");
+      setLifeSkillNotes(
+        (r as unknown as { life_skill_notes?: string | null }).life_skill_notes ?? ""
+      );
+      setHolisticNotes(
+        (r as unknown as { holistic_notes?: string | null }).holistic_notes ?? ""
+      );
       setIntelligences(DEFAULT_INTELLIGENCES);
       setDoaHarapanId("");
       setDoaHarapanEn("");
@@ -551,6 +559,8 @@ const TAHSIN_LEVELS = [
         class_id: selectedClassId !== "all" ? selectedClassId : null,
         term_id: selectedTermId,
         status: targetStatus,
+        life_skill_notes: lifeSkillNotes.trim() || null,
+        holistic_notes: holisticNotes.trim() || null,
         attendance_present: Number(attendance.present) || 0,
         attendance_sick: Number(attendance.sick) || 0,
         attendance_excused: Number(attendance.permission) || 0,
