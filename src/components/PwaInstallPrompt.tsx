@@ -112,7 +112,7 @@ export function PwaInstallPrompt() {
   return (
     <>
       {showBanner ? (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 print:hidden animate-in slide-in-from-bottom-4 duration-300">
+        <div className="fixed top-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 print:hidden animate-in slide-in-from-top-4 duration-300">
           <div className="rounded-2xl border border-teal-200 bg-white/95 backdrop-blur shadow-2xl p-4 space-y-3">
             <div className="flex items-start gap-3">
               <img
