@@ -2301,32 +2301,6 @@ export default function OfficialReportPrint({
               </div>
             </div>
 
-            {(bundle?.portfolios ?? []).length > 0 && (
-              <div className="space-y-2">
-                <p className="text-xs font-bold text-teal-900">
-                  Dokumentasi Portofolio / Portfolio Documentation
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 print:grid-cols-3 gap-3">
-                  {(bundle?.portfolios ?? []).map((p) => (
-                    <div key={p.id} className="border border-slate-200 rounded-xl overflow-hidden">
-                      <div className="aspect-video bg-slate-100">
-                        {signedUrls[p.id] && (
-                          <img
-                            src={signedUrls[p.id]}
-                            alt={p.title || "Portfolio"}
-                            className="w-full h-full object-cover"
-                          />
-                        )}
-                      </div>
-                      <p className="p-2 text-[13.75px] font-medium text-slate-700 truncate">
-                        {p.title || "Kegiatan"}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Official Signature Block: Left = Kepala Sekolah, Center = Orang Tua, Right = Wali Kelas */}
             {bundle?.reportDateText && (
               <div className="pt-4 text-right text-xs font-medium text-slate-700">
@@ -2385,6 +2359,80 @@ export default function OfficialReportPrint({
               </div>
             </div>
           </section>
+
+          {(bundle?.portfolios ?? []).length > 0 && (
+            <section
+              className="space-y-4 break-before-page pt-6 border-t-2 border-dashed border-slate-200 print:border-t-0 print:pt-0"
+              style={{ pageBreakBefore: "always", breakBefore: "page" }}
+            >
+              <div className="space-y-1">
+                <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
+                  Lampiran: Dokumentasi Portofolio /{" "}
+                  <span className="italic font-semibold">Attachment: Portfolio Documentation</span>
+                </h2>
+                <p className="text-xs text-[#333333] px-1">
+                  {student?.full_name}
+                  {report?.class?.name || bundle?.enrollmentClass?.name
+                    ? ` • ${report?.class?.name || bundle?.enrollmentClass?.name}`
+                    : ""}
+                  {terms?.find((t) => t.id === selectedTermId)?.semester
+                    ? ` • Semester ${terms.find((t) => t.id === selectedTermId)?.semester}`
+                    : ""}
+                  {terms?.find((t) => t.id === selectedTermId)?.academic_year
+                    ? ` (${terms.find((t) => t.id === selectedTermId)?.academic_year})`
+                    : ""}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-4">
+                {(bundle?.portfolios ?? []).map((p) => {
+                  const formattedDate = p.activity_date
+                    ? new Date(p.activity_date).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })
+                    : "";
+                  return (
+                    <div
+                      key={p.id}
+                      className="border border-slate-200 rounded-xl overflow-hidden bg-white break-inside-avoid"
+                      style={{ pageBreakInside: "avoid", breakInside: "avoid" }}
+                    >
+                      <div className="aspect-[4/3] w-full bg-slate-100">
+                        {signedUrls[p.id] && (
+                          <img
+                            src={signedUrls[p.id]}
+                            alt={p.title || "Portfolio"}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <p className="text-sm font-bold text-black leading-snug">
+                          {p.title || "Kegiatan"}
+                        </p>
+                        {(formattedDate || p.aspect_tag) && (
+                          <p className="text-[11px] text-[#333333]">
+                            {formattedDate}
+                            {formattedDate && p.aspect_tag ? " • " : ""}
+                            {p.aspect_tag && (
+                              <span className="font-semibold text-[#0F766E]">{p.aspect_tag}</span>
+                            )}
+                          </p>
+                        )}
+                        {p.description && (
+                          <p className="text-[12.5px] text-[#333333] leading-snug pt-0.5 whitespace-pre-line">
+                            {p.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
       )}
 
