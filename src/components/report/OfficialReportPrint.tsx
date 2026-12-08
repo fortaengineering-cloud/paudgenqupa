@@ -160,6 +160,9 @@ export default function OfficialReportPrint({
   const [includeCover, setIncludeCover] = useState(true);
   const [feedback, setFeedback] = useState("");
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+  const [portfoliosLoading, setPortfoliosLoading] = useState(false);
+  const [failedImageIds, setFailedImageIds] = useState<Record<string, boolean>>({});
+  const [isPreparingPrint, setIsPreparingPrint] = useState(false);
   const [studentPhotoUrl, setStudentPhotoUrl] = useState<string | null>(null);
   const [editBiodataOpen, setEditBiodataOpen] = useState(false);
 
@@ -386,19 +389,54 @@ export default function OfficialReportPrint({
 
   useEffect(() => {
     let active = true;
+    const list = bundle?.portfolios ?? [];
+    if (list.length === 0) {
+      setSignedUrls({});
+      setFailedImageIds({});
+      setPortfoliosLoading(false);
+      return;
+    }
+
     const loadUrls = async () => {
-      const list = bundle?.portfolios ?? [];
-      const next: Record<string, string> = {};
-      for (const p of list) {
-        const { data } = await supabase.storage
-          .from("student-portfolios")
-          .createSignedUrl(p.photo_path, 3600);
-        if (data?.signedUrl) next[p.id] = data.signedUrl;
+      setPortfoliosLoading(true);
+      setFailedImageIds({});
+      try {
+        const entries = await Promise.all(
+          list.map(async (p) => {
+            const rawPath = (p.photo_path ?? "").trim();
+            if (!rawPath) return [p.id, ""] as const;
+            if (/^(https?:|data:)/i.test(rawPath)) {
+              return [p.id, rawPath] as const;
+            }
+            const cleanPath = rawPath
+              .replace(/^\/+/, "")
+              .replace(/^student-portfolios\//, "");
+            const { data, error } = await supabase.storage
+              .from("student-portfolios")
+              .createSignedUrl(cleanPath, 3600);
+            if (!error && data?.signedUrl) {
+              return [p.id, data.signedUrl] as const;
+            }
+            console.warn("Portfolio signed URL fallback:", cleanPath, error?.message);
+            const pub = supabase.storage
+              .from("student-portfolios")
+              .getPublicUrl(cleanPath);
+            return [p.id, pub.data?.publicUrl ?? ""] as const;
+          })
+        );
+        if (active) {
+          const next: Record<string, string> = {};
+          for (const [id, url] of entries) {
+            if (url) next[id] = url;
+          }
+          setSignedUrls(next);
+        }
+      } finally {
+        if (active) setPortfoliosLoading(false);
       }
-      if (active) setSignedUrls(next);
     };
-    if ((bundle?.portfolios ?? []).length > 0) loadUrls();
-    else setSignedUrls({});
+
+    void loadUrls();
     return () => {
       active = false;
     };
@@ -436,7 +474,7 @@ export default function OfficialReportPrint({
   const student = bundle?.student;
   const report = bundle?.report;
 
-  const handlePrintPdf = () => {
+  const handlePrintPdf = async () => {
     if (!student) return;
     const prevTitle = document.title;
     const meta = (student.metadata ?? {}) as Record<string, unknown>;
@@ -460,10 +498,34 @@ export default function OfficialReportPrint({
         : "";
 
     document.title = `Lap ${student.full_name} ${shortCls} TunasGenQuPa${shortYear}`.trim();
-    window.print();
-    setTimeout(() => {
-      document.title = prevTitle;
-    }, 500);
+    setIsPreparingPrint(true);
+    try {
+      const root = document.querySelector(".report-print-root");
+      const imgs = root ? Array.from(root.querySelectorAll("img")) : [];
+      const waitImages = Promise.all(
+        imgs.map(async (img) => {
+          if (!img.complete) {
+            await new Promise<void>((resolve) => {
+              const done = () => resolve();
+              img.addEventListener("load", done, { once: true });
+              img.addEventListener("error", done, { once: true });
+            });
+          }
+          await img.decode?.().catch(() => undefined);
+        })
+      );
+      const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, 6000));
+      await Promise.race([waitImages, timeout]);
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      );
+      window.print();
+    } finally {
+      setIsPreparingPrint(false);
+      setTimeout(() => {
+        document.title = prevTitle;
+      }, 500);
+    }
   };
   const scoreMap = new Map(
     (bundle?.reportScores ?? [])
@@ -620,12 +682,23 @@ export default function OfficialReportPrint({
 
             <Button
               type="button"
-              onClick={handlePrintPdf}
-              disabled={!student || isParentBlockedBeforeDistribution}
+              onClick={() => void handlePrintPdf()}
+              disabled={
+                !student ||
+                isParentBlockedBeforeDistribution ||
+                portfoliosLoading ||
+                isPreparingPrint
+              }
               className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
             >
-              <Printer className="h-4 w-4 mr-2" />
-              Cetak / Simpan PDF (Print / Save PDF)
+              {portfoliosLoading || isPreparingPrint ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Printer className="h-4 w-4 mr-2" />
+              )}
+              {portfoliosLoading || isPreparingPrint
+                ? "Menyiapkan PDF..."
+                : "Cetak / Simpan PDF (Print / Save PDF)"}
             </Button>
           </div>
         </CardContent>
@@ -967,6 +1040,8 @@ export default function OfficialReportPrint({
                           <img
                             src={studentPhotoUrl || str(meta.foto)}
                             alt={student.full_name}
+                            loading="eager"
+                            decoding="sync"
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -2345,7 +2420,14 @@ export default function OfficialReportPrint({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-4">
-                {(bundle?.portfolios ?? []).map((p) => {
+                {[...(bundle?.portfolios ?? [])]
+                  .sort((a, b) => {
+                    const da = a.activity_date || "9999-12-31";
+                    const db = b.activity_date || "9999-12-31";
+                    if (da !== db) return da.localeCompare(db);
+                    return (a.created_at ?? "").localeCompare(b.created_at ?? "");
+                  })
+                  .map((p) => {
                   const formattedDate = p.activity_date
                     ? new Date(p.activity_date).toLocaleDateString("id-ID", {
                         day: "numeric",
@@ -2353,19 +2435,30 @@ export default function OfficialReportPrint({
                         year: "numeric",
                       })
                     : "";
+                  const imgUrl = signedUrls[p.id];
+                  const hasFailed = Boolean(failedImageIds[p.id]);
                   return (
                     <div
                       key={p.id}
                       className="border border-slate-200 rounded-xl overflow-hidden bg-white break-inside-avoid"
                       style={{ pageBreakInside: "avoid", breakInside: "avoid" }}
                     >
-                      <div className="aspect-[4/3] w-full bg-slate-100">
-                        {signedUrls[p.id] && (
+                      <div className="aspect-[4/3] w-full bg-slate-100 flex items-center justify-center">
+                        {imgUrl && !hasFailed ? (
                           <img
-                            src={signedUrls[p.id]}
+                            src={imgUrl}
                             alt={p.title || "Portfolio"}
+                            loading="eager"
+                            decoding="sync"
+                            onError={() =>
+                              setFailedImageIds((prev) => ({ ...prev, [p.id]: true }))
+                            }
                             className="w-full h-full object-cover"
                           />
+                        ) : (
+                          <span className="text-xs text-slate-500 px-3 text-center">
+                            {portfoliosLoading ? "Memuat foto..." : "Foto tidak dapat dimuat"}
+                          </span>
                         )}
                       </div>
                       <div className="p-3 space-y-1">
