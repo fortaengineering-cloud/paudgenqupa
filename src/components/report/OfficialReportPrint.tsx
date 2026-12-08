@@ -2111,13 +2111,11 @@ export default function OfficialReportPrint({
             )}
           </section>
 
-          {/* BAGIAN VI — NARASI CAPAIAN KURIKULUM MERDEKA & PORTOFOLIO KEGIATAN */}
+          {/* BAGIAN VI — NARASI CAPAIAN KURIKULUM MERDEKA */}
           <section className="space-y-4 break-before-page">
             <h2 className="text-sm font-bold text-teal-900 bg-teal-50 border-l-4 border-teal-600 px-3 py-1.5 rounded-r-lg">
-              Bagian VI — Narasi Capaian Kurikulum Merdeka &amp; Portofolio Kegiatan /{" "}
-              <span className="italic font-semibold">
-                Merdeka Curriculum Narratives &amp; Activity Portfolio
-              </span>
+              Bagian VI — Narasi Capaian Kurikulum Merdeka /{" "}
+              <span className="italic font-semibold">Merdeka Curriculum Narratives</span>
             </h2>
 
             {/* A. Keterangan Nilai Kualitatif */}
@@ -2216,50 +2214,6 @@ export default function OfficialReportPrint({
                 </div>
               );
             })()}
-
-            {/* C. Portofolio Foto Kegiatan */}
-            {(bundle?.portfolios ?? []).length > 0 && (
-              <div className="space-y-2.5 break-inside-avoid">
-                <p className="text-xs font-bold text-slate-900">
-                  C. Portofolio Foto Kegiatan /{" "}
-                  <span className="italic font-semibold text-slate-600">
-                    Activity Photo Portfolio
-                  </span>
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {(bundle?.portfolios ?? []).map((p) => (
-                    <div
-                      key={p.id}
-                      className="rounded-xl border border-slate-200 bg-white overflow-hidden break-inside-avoid"
-                    >
-                      {signedUrls[p.id] ? (
-                        <img
-                          src={signedUrls[p.id]}
-                          alt={p.title || "Portofolio"}
-                          className="w-full h-32 object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-32 bg-slate-100 flex items-center justify-center text-[10px] text-slate-400">
-                          Memuat foto...
-                        </div>
-                      )}
-                      {(p.title || p.description) && (
-                        <div className="p-2 space-y-0.5">
-                          {p.title && (
-                            <p className="text-[11px] font-semibold text-slate-900 truncate">
-                              {p.title}
-                            </p>
-                          )}
-                          {p.description && (
-                            <p className="text-[10px] text-slate-600 line-clamp-2">{p.description}</p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </section>
 
           {/* BAGIAN VII — REFLEKSI & PENGESAHAN */}
@@ -2375,12 +2329,17 @@ export default function OfficialReportPrint({
                   {report?.class?.name || bundle?.enrollmentClass?.name
                     ? ` • ${report?.class?.name || bundle?.enrollmentClass?.name}`
                     : ""}
-                  {terms?.find((t) => t.id === selectedTermId)?.semester
-                    ? ` • Semester ${terms.find((t) => t.id === selectedTermId)?.semester}`
-                    : ""}
-                  {terms?.find((t) => t.id === selectedTermId)?.academic_year
-                    ? ` (${terms.find((t) => t.id === selectedTermId)?.academic_year})`
-                    : ""}
+                  {(() => {
+                    const termObj = terms?.find((t) => t.id === selectedTermId);
+                    const ay = termObj?.academic_year as { name?: string } | string | null | undefined;
+                    const ayName = typeof ay === "string" ? ay : ay?.name;
+                    return (
+                      <>
+                        {termObj?.semester ? ` • Semester ${termObj.semester}` : ""}
+                        {ayName ? ` (${ayName})` : ""}
+                      </>
+                    );
+                  })()}
                 </p>
               </div>
 

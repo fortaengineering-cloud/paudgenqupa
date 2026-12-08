@@ -972,7 +972,7 @@ const TAHSIN_LEVELS = [
             4. Holistik &amp; Kecerdasan Majemuk
           </TabsTrigger>
           <TabsTrigger value="tab5" className="rounded-xl py-2 px-3 text-xs font-semibold">
-            5. Doa, Harapan &amp; Portofolio
+            5. Doa &amp; Harapan / <span className="italic">Prayers &amp; Hopes</span>
           </TabsTrigger>
           </TabsList>
         </div>
@@ -2586,59 +2586,6 @@ const TAHSIN_LEVELS = [
               </div>
             </CardContent>
           </Card>
-
-          <Card className="montessori-card">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold text-slate-800">
-                Pilih Foto Portofolio untuk Rapor / Select Portfolio Photos for Report
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {(reportBundle?.portfolios ?? []).length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-6">
-                  Belum ada foto portofolio untuk siswa ini. Unggah di menu Portofolio Foto.
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {(reportBundle?.portfolios ?? []).map((p) => (
-                    <div
-                      key={p.id}
-                      className="rounded-xl border border-slate-200 overflow-hidden bg-white"
-                    >
-                      <div className="aspect-video bg-slate-100">
-                        {signedUrls[p.id] && (
-                          <img
-                            src={signedUrls[p.id]}
-                            alt={p.title || "Portfolio"}
-                            className="w-full h-full object-cover"
-                          />
-                        )}
-                      </div>
-                      <div className="p-3 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-slate-800 truncate">
-                            {p.title || "Foto Kegiatan"}
-                          </p>
-                          <p className="text-[11px] text-teal-700 truncate">
-                            {p.aspect_tag || "Portofolio"}
-                          </p>
-                        </div>
-                        <Switch
-                          checked={Boolean(p.include_in_report)}
-                          onCheckedChange={(checked) =>
-                            togglePortfolioReportMutation.mutate({
-                              id: p.id,
-                              next: checked,
-                            })
-                          }
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </TabsContent>
         <div className="mt-6 rounded-2xl border border-teal-900/10 bg-white p-3 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
           <Button
@@ -2664,7 +2611,7 @@ const TAHSIN_LEVELS = [
               { id: "tab2", label: "2. Keislaman" },
               { id: "tab3", label: "3. Life Skill" },
               { id: "tab4", label: "4. Holistik" },
-              { id: "tab5", label: "5. Doa & Portofolio" },
+              { id: "tab5", label: "5. Doa & Harapan" },
             ].map((t) => (
               <button
                 key={t.id}
