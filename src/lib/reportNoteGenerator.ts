@@ -227,3 +227,29 @@ export function generatePedagogicalNoteDraft(input: GenerateNoteInput): string |
   );
   return parts.join(" ");
 }
+
+export interface GenerateTahsinNoteInput {
+  studentName: string;
+  startLevel: string;
+  endLevel: string;
+  targetLevel?: string;
+  startPage: number;
+  currentPage: number;
+  targetPage: number;
+}
+
+export function generateTahsinNoteDraft(input: GenerateTahsinNoteInput): string | null {
+  const callName = getCallName(input.studentName);
+  const { startLevel, endLevel, startPage, currentPage, targetPage } = input;
+  if (!endLevel && !currentPage) return null;
+
+  if (startLevel && endLevel && startLevel !== endLevel) {
+    return `Alhamdulillah, ${callName} berhasil naik dari ${startLevel} ke ${endLevel} halaman ${currentPage} dengan pelafalan makhraj yang semakin jelas dan bacaan yang lancar.`;
+  }
+
+  if (targetPage > 0 && currentPage >= targetPage) {
+    return `Alhamdulillah, ${callName} telah mencapai target pada ${endLevel} halaman ${currentPage} (target ${targetPage}) dengan ketepatan makhraj yang baik dan semangat belajar yang konsisten.`;
+  }
+
+  return `${callName} menunjukkan perkembangan yang baik dari halaman ${startPage} ke ${currentPage} pada ${endLevel}. Terus semangat muraja'ah agar makhraj dan kelancaran membaca semakin mantap.`;
+}

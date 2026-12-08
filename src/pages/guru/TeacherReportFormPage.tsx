@@ -18,7 +18,10 @@ import { useTeacherSelection } from "@/hooks/useTeacherSelection";
 import { useToast } from "@/hooks/use-toast";
 import { clearFormDraft, saveFormDraft } from "@/lib/formDraftCache";
 import { AutoDraftNoteButton } from "@/components/assessment/AutoDraftNoteButton";
-import { generatePedagogicalNoteDraft } from "@/lib/reportNoteGenerator";
+import {
+  generatePedagogicalNoteDraft,
+  generateTahsinNoteDraft,
+} from "@/lib/reportNoteGenerator";
 import ManageIndicatorsDialog from "@/components/shared/ManageIndicatorsDialog";
 import {
   IndicatorReorderControls,
@@ -1414,52 +1417,6 @@ const TAHSIN_LEVELS = [
                 ))
               )}
 
-              <div className="pt-2 space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label className="text-xs font-semibold">
-                    Catatan Guru Keislaman / Teacher&apos;s Islamic Notes
-                  </Label>
-                  <AutoDraftNoteButton
-                    currentValue={islamicNotes}
-                    onGenerate={() => {
-                      const studentName =
-                        (setupData?.students ?? []).find((s) => s.id === selectedStudentId)
-                          ?.full_name || "Ananda";
-                      return generatePedagogicalNoteDraft({
-                        studentName,
-                        aspect: "islamic",
-                        indicators: (setupData?.indicators ?? [])
-                          .filter((i) => i.category === "islamic")
-                          .map((ind) => ({
-                            title_id: ind.title_id,
-                            sub_category: ind.sub_category,
-                            score: scores[ind.id]?.score ?? null,
-                          })),
-                        tahsinTahfizh: {
-                          startLevel: tahsinProgress.start_level,
-                          endLevel: tahsinProgress.end_level,
-                          startPage: Number(tahsinProgress.start_page) || undefined,
-                          endPage: Number(tahsinProgress.current_page) || undefined,
-                          targetPage: Number(tahsinProgress.target_page) || undefined,
-                          startSurahCount: Number(tahfizhProgress.start_surah_count) || 0,
-                          endSurahCount: tahfizhProgress.memorized_surahs.length,
-                          targetSurahCount: Number(tahfizhProgress.target_surahs) || 27,
-                          memorizedSurahs: tahfizhProgress.memorized_surahs,
-                        },
-                      });
-                    }}
-                    onApply={setIslamicNotes}
-                  />
-                </div>
-                <Textarea
-                  rows={3}
-                  value={islamicNotes}
-                  onChange={(e) => setIslamicNotes(e.target.value)}
-                  placeholder="Catatan perkembangan ibadah, adab, dan hafalan ananda..."
-                  className="rounded-xl bg-white"
-                />
-              </div>
-
               {/* Capaian Tahsin & Tahfizh Al-Qur'an */}
               <div className="pt-3 border-t border-slate-100 space-y-4">
                 <h4 className="text-sm font-bold text-teal-900">
@@ -1575,15 +1532,38 @@ const TAHSIN_LEVELS = [
                         />
                       </div>
                     </div>
-                    <div className="space-y-1">
-                      <Label className="text-[11px]">Catatan Makhraj &amp; Kelancaran</Label>
-                      <Input
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <Label className="text-[11px]">Catatan Makhraj &amp; Kelancaran</Label>
+                        <AutoDraftNoteButton
+                          currentValue={tahsinProgress.notes}
+                          onGenerate={() => {
+                            const studentName =
+                              (setupData?.students ?? []).find((s) => s.id === selectedStudentId)
+                                ?.full_name || "Ananda";
+                            return generateTahsinNoteDraft({
+                              studentName,
+                              startLevel: tahsinProgress.start_level,
+                              endLevel: tahsinProgress.end_level,
+                              targetLevel: tahsinProgress.target_level,
+                              startPage: Number(tahsinProgress.start_page) || 1,
+                              currentPage: Number(tahsinProgress.current_page) || 1,
+                              targetPage: Number(tahsinProgress.target_page) || 1,
+                            });
+                          }}
+                          onApply={(val) =>
+                            setTahsinProgress((p) => ({ ...p, notes: val }))
+                          }
+                        />
+                      </div>
+                      <Textarea
+                        rows={2}
                         value={tahsinProgress.notes}
                         onChange={(e) =>
                           setTahsinProgress((p) => ({ ...p, notes: e.target.value }))
                         }
                         placeholder="Contoh: Makhraj huruf jelas, bacaan lancar"
-                        className="rounded-xl bg-white h-9 text-xs"
+                        className="rounded-xl bg-white text-xs"
                       />
                     </div>
                   </div>
@@ -1669,6 +1649,52 @@ const TAHSIN_LEVELS = [
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <div className="pt-2 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold">
+                    Catatan Guru Keislaman / Teacher&apos;s Islamic Notes
+                  </Label>
+                  <AutoDraftNoteButton
+                    currentValue={islamicNotes}
+                    onGenerate={() => {
+                      const studentName =
+                        (setupData?.students ?? []).find((s) => s.id === selectedStudentId)
+                          ?.full_name || "Ananda";
+                      return generatePedagogicalNoteDraft({
+                        studentName,
+                        aspect: "islamic",
+                        indicators: (setupData?.indicators ?? [])
+                          .filter((i) => i.category === "islamic")
+                          .map((ind) => ({
+                            title_id: ind.title_id,
+                            sub_category: ind.sub_category,
+                            score: scores[ind.id]?.score ?? null,
+                          })),
+                        tahsinTahfizh: {
+                          startLevel: tahsinProgress.start_level,
+                          endLevel: tahsinProgress.end_level,
+                          startPage: Number(tahsinProgress.start_page) || undefined,
+                          endPage: Number(tahsinProgress.current_page) || undefined,
+                          targetPage: Number(tahsinProgress.target_page) || undefined,
+                          startSurahCount: Number(tahfizhProgress.start_surah_count) || 0,
+                          endSurahCount: tahfizhProgress.memorized_surahs.length,
+                          targetSurahCount: Number(tahfizhProgress.target_surahs) || 27,
+                          memorizedSurahs: tahfizhProgress.memorized_surahs,
+                        },
+                      });
+                    }}
+                    onApply={setIslamicNotes}
+                  />
+                </div>
+                <Textarea
+                  rows={3}
+                  value={islamicNotes}
+                  onChange={(e) => setIslamicNotes(e.target.value)}
+                  placeholder="Catatan perkembangan ibadah, adab, dan hafalan ananda..."
+                  className="rounded-xl bg-white"
+                />
               </div>
             </CardContent>
           </Card>
