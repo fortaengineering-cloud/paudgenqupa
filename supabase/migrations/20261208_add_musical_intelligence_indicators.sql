@@ -1,4 +1,4 @@
--- Idempotent migration to add age-appropriate Musical Intelligence indicators
+-- Idempotent migration to add age-appropriate Auditory & Rhythmic Intelligence indicators
 INSERT INTO public.assessment_indicators (
   category,
   sub_category,
@@ -10,16 +10,16 @@ INSERT INTO public.assessment_indicators (
 )
 SELECT
   'holistic',
-  'Seni & Musik',
-  'Mengikuti irama lagu, tepuk tangan, dan bernyanyi bersama dengan gembira.',
-  'Follows song rhythms, claps along, and sings happily together.',
+  'Seni, Syair & Ritme',
+  'Melantunkan syair atau bait nasihat bernada semangat dan bertepuk tangan dengan gembira.',
+  'Recites uplifting poems or rhyming verses and claps along happily.',
   COALESCE((SELECT MAX(sort_order) FROM public.assessment_indicators WHERE category = 'holistic'), 0) + 1,
   true,
   ARRAY['musical']::text[]
 WHERE NOT EXISTS (
   SELECT 1 FROM public.assessment_indicators
   WHERE category = 'holistic'
-    AND title_id = 'Mengikuti irama lagu, tepuk tangan, dan bernyanyi bersama dengan gembira.'
+    AND title_id = 'Melantunkan syair atau bait nasihat bernada semangat dan bertepuk tangan dengan gembira.'
 );
 
 INSERT INTO public.assessment_indicators (
@@ -33,14 +33,14 @@ INSERT INTO public.assessment_indicators (
 )
 SELECT
   'holistic',
-  'Seni & Musik',
-  'Mengenal perbedaan bunyi, nada, dan alat musik sederhana di kelas.',
-  'Recognizes differences in sounds, tones, and simple musical instruments in class.',
+  'Seni, Syair & Ritme',
+  'Mengenal perbedaan bunyi di sekitar, tinggi-rendah suara, dan pola ketukan sederhana.',
+  'Recognizes differences in surrounding sounds, vocal pitch, and simple tapping patterns.',
   COALESCE((SELECT MAX(sort_order) FROM public.assessment_indicators WHERE category = 'holistic'), 0) + 1,
   true,
   ARRAY['musical']::text[]
 WHERE NOT EXISTS (
   SELECT 1 FROM public.assessment_indicators
   WHERE category = 'holistic'
-    AND title_id = 'Mengenal perbedaan bunyi, nada, dan alat musik sederhana di kelas.'
+    AND title_id = 'Mengenal perbedaan bunyi di sekitar, tinggi-rendah suara, dan pola ketukan sederhana.'
 );

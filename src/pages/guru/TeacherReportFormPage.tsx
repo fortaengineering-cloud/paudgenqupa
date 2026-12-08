@@ -2083,11 +2083,12 @@ const TAHSIN_LEVELS = [
                       matched.push("naturalist");
                     }
                     if (
-                      sub.includes("musik") ||
-                      sub.includes("lagu") ||
-                      sub.includes("nyanyi") ||
-                      sub.includes("irama") ||
-                      sub.includes("nada") ||
+                      sub.includes("syair") ||
+                      sub.includes("bait") ||
+                      sub.includes("ritme") ||
+                      sub.includes("ketukan") ||
+                      sub.includes("suara") ||
+                      sub.includes("bunyi") ||
                       sub.includes("seni")
                     ) {
                       matched.push("musical");

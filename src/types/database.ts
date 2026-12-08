@@ -420,9 +420,9 @@ export const MULTIPLE_INTELLIGENCES_META: Array<{
   },
   {
     key: "musical",
-    id: "Musikal",
-    en: "Musical",
-    desc: "Cerdas Musik & Irama: Kemampuan menyanyi, mengikuti irama, membedakan nada, serta mengekspresikan diri melalui lagu dan bunyi.",
+    id: "Auditori & Ritme",
+    en: "Auditory & Rhythmic",
+    desc: "Cerdas Auditori & Ritme: Kemampuan melantunkan syair/bait bernada semangat, membedakan tinggi-rendah suara, dan mengikuti pola ketukan.",
   },
   {
     key: "interpersonal",
