@@ -686,12 +686,12 @@ const TAHSIN_LEVELS = [
       return { category, reordered };
     },
     onMutate: async ({ category, subCategory, fromIndex, toIndex }) => {
-      await queryClient.cancelQueries({ queryKey: ["teacher-report-setup"] });
+      await queryClient.cancelQueries({ queryKey: ["report-form-setup"] });
       const prevEntries = queryClient.getQueriesData<typeof setupData>({
-        queryKey: ["teacher-report-setup"],
+        queryKey: ["report-form-setup"],
       });
       queryClient.setQueriesData<typeof setupData>(
-        { queryKey: ["teacher-report-setup"] },
+        { queryKey: ["report-form-setup"] },
         (prev) => {
           if (!prev?.indicators) return prev;
           const catItems = prev.indicators.filter((i) => i.category === category);
@@ -714,7 +714,7 @@ const TAHSIN_LEVELS = [
       if (selectedStudentId) {
         clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
       }
-      queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
+      queryClient.invalidateQueries({ queryKey: ["report-form-setup"] });
       toast({ title: "Urutan indikator diperbarui" });
     },
     onError: (err: Error, _vars, ctx) => {
@@ -747,12 +747,12 @@ const TAHSIN_LEVELS = [
       return { category, reordered };
     },
     onMutate: async ({ category, subCategory, toIndex }) => {
-      await queryClient.cancelQueries({ queryKey: ["teacher-report-setup"] });
+      await queryClient.cancelQueries({ queryKey: ["report-form-setup"] });
       const prevEntries = queryClient.getQueriesData<typeof setupData>({
-        queryKey: ["teacher-report-setup"],
+        queryKey: ["report-form-setup"],
       });
       queryClient.setQueriesData<typeof setupData>(
-        { queryKey: ["teacher-report-setup"] },
+        { queryKey: ["report-form-setup"] },
         (prev) => {
           if (!prev?.indicators) return prev;
           const catItems = prev.indicators.filter((i) => i.category === category);
@@ -770,7 +770,7 @@ const TAHSIN_LEVELS = [
       if (selectedStudentId) {
         clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
       }
-      queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
+      queryClient.invalidateQueries({ queryKey: ["report-form-setup"] });
       toast({ title: "Urutan sub-kategori diperbarui" });
     },
     onError: (err: Error, _vars, ctx) => {
@@ -796,13 +796,13 @@ const TAHSIN_LEVELS = [
     onSuccess: ({ target, ids }) => {
       const idSet = new Set(ids);
       queryClient.setQueriesData<typeof setupData>(
-        { queryKey: ["teacher-report-setup"] },
+        { queryKey: ["report-form-setup"] },
         (prev) =>
           prev?.indicators
             ? { ...prev, indicators: prev.indicators.filter((i) => !idSet.has(i.id)) }
             : prev
       );
-      queryClient.invalidateQueries({ queryKey: ["teacher-report-setup"] });
+      queryClient.invalidateQueries({ queryKey: ["report-form-setup"] });
       setDeleteTarget(null);
       toast({
         title:
@@ -1833,9 +1833,31 @@ const TAHSIN_LEVELS = [
               )}
 
               <div className="pt-2 space-y-1.5">
-                <Label className="text-xs font-semibold">
-                  Catatan Guru Life Skill / Practical Life Notes
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold">
+                    Catatan Guru Life Skill / Practical Life Notes
+                  </Label>
+                  <AutoDraftNoteButton
+                    currentValue={lifeSkillNotes}
+                    onGenerate={() => {
+                      const studentName =
+                        (setupData?.students ?? []).find((s) => s.id === selectedStudentId)
+                          ?.full_name || "Ananda";
+                      return generatePedagogicalNoteDraft({
+                        studentName,
+                        aspect: "life_skill",
+                        indicators: (setupData?.indicators ?? [])
+                          .filter((i) => i.category === "life_skill")
+                          .map((ind) => ({
+                            title_id: ind.title_id,
+                            sub_category: ind.sub_category,
+                            score: scores[ind.id]?.score ?? null,
+                          })),
+                      });
+                    }}
+                    onApply={setLifeSkillNotes}
+                  />
+                </div>
                 <Textarea
                   rows={3}
                   value={lifeSkillNotes}
