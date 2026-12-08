@@ -1,6 +1,6 @@
 {
-  "name": "Rapor & Akademik TK/PAUD Tunas GenQuPa",
-  "short_name": "Tunas GenQuPa",
+  "name": "edu-tunasgenqupa",
+  "short_name": "edu-tunasgenqupa",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
