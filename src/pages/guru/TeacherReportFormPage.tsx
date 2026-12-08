@@ -2082,6 +2082,16 @@ const TAHSIN_LEVELS = [
                     ) {
                       matched.push("naturalist");
                     }
+                    if (
+                      sub.includes("musik") ||
+                      sub.includes("lagu") ||
+                      sub.includes("nyanyi") ||
+                      sub.includes("irama") ||
+                      sub.includes("nada") ||
+                      sub.includes("seni")
+                    ) {
+                      matched.push("musical");
+                    }
 
                     // Mandatory catch-all fallback so 100% of active filled indicators are counted
                     if (matched.length === 0) {
@@ -2128,6 +2138,7 @@ const TAHSIN_LEVELS = [
                     ),
                     visual_spatial: avgFor(intelligences.visual_spatial, "visual_spatial"),
                     kinesthetic: avgFor(intelligences.kinesthetic, "kinesthetic"),
+                    musical: avgFor(intelligences.musical ?? 3, "musical"),
                     interpersonal: avgFor(intelligences.interpersonal, "interpersonal"),
                     intrapersonal: avgFor(intelligences.intrapersonal, "intrapersonal"),
                     naturalist: avgFor(intelligences.naturalist, "naturalist"),

@@ -419,6 +419,12 @@ export const MULTIPLE_INTELLIGENCES_META: Array<{
     desc: "Cerdas Gerak: Kemampuan mengoordinasikan gerakan tubuh, keseimbangan, kelincahan fisik, dan keterampilan tangan saat beraktivitas.",
   },
   {
+    key: "musical",
+    id: "Musikal",
+    en: "Musical",
+    desc: "Cerdas Musik & Irama: Kemampuan menyanyi, mengikuti irama, membedakan nada, serta mengekspresikan diri melalui lagu dan bunyi.",
+  },
+  {
     key: "interpersonal",
     id: "Interpersonal",
     en: "Interpersonal",

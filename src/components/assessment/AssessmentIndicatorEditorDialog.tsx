@@ -371,6 +371,7 @@ export default function AssessmentIndicatorEditorDialog({
                 { key: "logical_mathematical", label: "Logika-Matematika" },
                 { key: "visual_spatial", label: "Visual-Spasial" },
                 { key: "kinesthetic", label: "Kinestetik" },
+                { key: "musical", label: "Musikal" },
                 { key: "interpersonal", label: "Interpersonal" },
                 { key: "intrapersonal", label: "Intrapersonal" },
                 { key: "naturalist", label: "Naturalis" },
