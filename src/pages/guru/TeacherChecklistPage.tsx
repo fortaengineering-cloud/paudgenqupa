@@ -684,67 +684,13 @@ export default function TeacherChecklistPage() {
                   className="p-4 rounded-xl border border-slate-200/80 bg-[#FAF8F3] space-y-2.5"
                 >
                   <div className="flex flex-col gap-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1 break-words">
-                        <p className="text-sm font-semibold text-slate-900">
-                          {idx + 1}. {formatSalawat(ind.title_id)}
-                        </p>
-                        <p className="text-xs text-teal-700 font-medium italic">
-                          {formatSalawat(ind.title_en)}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-1 shrink-0">
-                      {(() => {
-                        const subKey = ind.sub_category || "Umum";
-                        const subItems = (setupData?.indicators ?? []).filter(
-                          (x) => (x.sub_category || "Umum") === subKey
-                        );
-                        const subIdx = subItems.findIndex((x) => x.id === ind.id);
-                        return (
-                          <IndicatorReorderControls
-                            index={subIdx}
-                            total={subItems.length}
-                            disabled={reorderIndicatorMutation.isPending}
-                            onMove={(toIndex) =>
-                              reorderIndicatorMutation.mutate({
-                                subCategory: subKey,
-                                fromIndex: subIdx,
-                                toIndex,
-                              })
-                            }
-                          />
-                        );
-                      })()}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Edit ${ind.title_id}`}
-                        title="Edit indikator"
-                        onClick={() => openIndicatorEditor(ind)}
-                        className="h-8 w-8 text-slate-500 hover:text-teal-700"
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Hapus ${ind.title_id}`}
-                        title="Hapus indikator"
-                        onClick={() =>
-                          setDeleteTarget({
-                            type: "indicator",
-                            id: ind.id,
-                            title: ind.title_id,
-                          })
-                        }
-                        className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                      </div>
+                    <div className="w-full break-words">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {idx + 1}. {formatSalawat(ind.title_id)}
+                      </p>
+                      <p className="text-xs text-teal-700 font-medium italic">
+                        {formatSalawat(ind.title_en)}
+                      </p>
                     </div>
                     <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
                       {SCALES.map((scale) => {
@@ -780,6 +726,58 @@ export default function TeacherChecklistPage() {
                     placeholder="Catatan singkat indikator... / Inline observation note..."
                     className="rounded-xl bg-white text-xs h-8 border-slate-200"
                   />
+
+                  <div className="pt-2 border-t border-slate-200/70 flex items-center justify-end gap-1">
+                    {(() => {
+                      const subKey = ind.sub_category || "Umum";
+                      const subItems = (setupData?.indicators ?? []).filter(
+                        (x) => (x.sub_category || "Umum") === subKey
+                      );
+                      const subIdx = subItems.findIndex((x) => x.id === ind.id);
+                      return (
+                        <IndicatorReorderControls
+                          index={subIdx}
+                          total={subItems.length}
+                          disabled={reorderIndicatorMutation.isPending}
+                          onMove={(toIndex) =>
+                            reorderIndicatorMutation.mutate({
+                              subCategory: subKey,
+                              fromIndex: subIdx,
+                              toIndex,
+                            })
+                          }
+                        />
+                      );
+                    })()}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Edit ${ind.title_id}`}
+                      title="Edit indikator"
+                      onClick={() => openIndicatorEditor(ind)}
+                      className="h-8 w-8 text-slate-500 hover:text-teal-700"
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Hapus ${ind.title_id}`}
+                      title="Hapus indikator"
+                      onClick={() =>
+                        setDeleteTarget({
+                          type: "indicator",
+                          id: ind.id,
+                          title: ind.title_id,
+                        })
+                      }
+                      className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
                         );
                       })}
@@ -941,14 +939,14 @@ export default function TeacherChecklistPage() {
 
       {/* Floating Action Bar */}
       {selectedStudentId && (
-        <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2 max-w-[calc(100vw-2rem)]">
+        <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100vw-4.5rem)]">
           <Button
             type="button"
             variant="outline"
             onClick={() => openIndicatorEditor()}
-            className="rounded-full bg-white/95 backdrop-blur border-teal-600 text-teal-700 hover:bg-teal-50 shadow-xl px-4 h-11 text-sm font-semibold"
+            className="rounded-full bg-white/95 backdrop-blur border-teal-600 text-teal-700 hover:bg-teal-50 shadow-xl px-3 h-10 text-xs sm:px-4 sm:h-11 sm:text-sm font-semibold"
           >
-            <Plus className="h-4 w-4 mr-1.5" />
+            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1" />
             <span className="sm:hidden">Indikator</span>
             <span className="hidden sm:inline">Tambah Indikator</span>
           </Button>
@@ -956,12 +954,12 @@ export default function TeacherChecklistPage() {
             type="button"
             disabled={saveMutation.isPending}
             onClick={() => saveMutation.mutate()}
-            className="rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl px-5 h-11 text-sm font-semibold"
+            className="rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl px-3.5 h-10 text-xs sm:px-5 sm:h-11 sm:text-sm font-semibold"
           >
             {saveMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 animate-spin" />
             ) : (
-              <Save className="h-4 w-4 mr-2" />
+              <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5" />
             )}
             Simpan Ceklis
           </Button>

@@ -1418,16 +1418,41 @@ const TAHSIN_LEVELS = [
                             className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] space-y-2.5"
                           >
                             <div className="flex flex-col gap-3">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0 flex-1 break-words">
-                                  <p className="text-sm font-semibold text-slate-900">
-                                    {formatSalawat(ind.title_id)}
-                                  </p>
-                                  <p className="text-xs text-teal-700 font-medium italic">
-                                    {formatSalawat(ind.title_en)}
-                                  </p>
-                                </div>
-                                <div className="flex items-center gap-1 shrink-0">
+                              <div className="w-full break-words">
+                                <p className="text-sm font-semibold text-slate-900">
+                                  {formatSalawat(ind.title_id)}
+                                </p>
+                                <p className="text-xs text-teal-700 font-medium italic">
+                                  {formatSalawat(ind.title_en)}
+                                </p>
+                              </div>
+                              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
+                                {ISLAMIC_STAGES.map((st) => {
+                                  const meta = ISLAMIC_STAGE_META[st];
+                                  const active = scores[ind.id]?.score === st;
+                                  return (
+                                    <button
+                                      key={st}
+                                      type="button"
+                                      onClick={() =>
+                                        setScores((prev) => ({
+                                          ...prev,
+                                          [ind.id]: { ...current, score: st },
+                                        }))
+                                      }
+                                      className={cn(
+                                        "min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all",
+                                        active
+                                          ? meta.activeClass
+                                          : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
+                                      )}
+                                    >
+                                      {meta.id} / {meta.en}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              <div className="pt-2 border-t border-slate-200/70 flex items-center justify-end gap-1">
                                 <IndicatorReorderControls
                                   index={items.findIndex((x) => x.id === ind.id)}
                                   total={items.length}
@@ -1469,34 +1494,7 @@ const TAHSIN_LEVELS = [
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
-                                </div>
                               </div>
-                              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
-                                {ISLAMIC_STAGES.map((st) => {
-                                  const meta = ISLAMIC_STAGE_META[st];
-                                  const active = scores[ind.id]?.score === st;
-                                  return (
-                                    <button
-                                      key={st}
-                                      type="button"
-                                      onClick={() =>
-                                        setScores((prev) => ({
-                                          ...prev,
-                                          [ind.id]: { ...current, score: st },
-                                        }))
-                                      }
-                                      className={cn(
-                                        "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all",
-                                        active
-                                          ? meta.activeClass
-                                          : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
-                                      )}
-                                    >
-                                      {meta.id} / {meta.en}
-                                    </button>
-                                  );
-                                })}
-                                </div>
                             </div>
                           </div>
                         );
@@ -1868,16 +1866,41 @@ const TAHSIN_LEVELS = [
                             key={ind.id}
                             className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] flex flex-col gap-3"
                           >
-                            <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1 break-words">
+                            <div className="w-full break-words">
                               <p className="text-sm font-semibold text-slate-900">
                                 {ind.title_id}
                               </p>
-                              <p className="text-xs text-teal-700 font-medium">
+                              <p className="text-xs text-teal-700 font-medium italic">
                                 {ind.title_en}
                               </p>
                             </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
+                              {MASTERY_STAGES.map((st) => {
+                                const meta = MASTERY_STAGE_META[st];
+                                const active = scores[ind.id]?.score === st;
+                                return (
+                                  <button
+                                    key={st}
+                                    type="button"
+                                    onClick={() =>
+                                      setScores((prev) => ({
+                                        ...prev,
+                                        [ind.id]: { ...current, score: st },
+                                      }))
+                                    }
+                                    className={cn(
+                                      "min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all",
+                                      active
+                                        ? meta.activeClass
+                                        : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
+                                    )}
+                                  >
+                                    {meta.id} / {meta.en}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="pt-2 border-t border-slate-200/70 flex items-center justify-end gap-1">
                               <IndicatorReorderControls
                                 index={items.findIndex((x) => x.id === ind.id)}
                                 total={items.length}
@@ -1920,33 +1943,6 @@ const TAHSIN_LEVELS = [
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
-                            </div>
-                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
-                              {MASTERY_STAGES.map((st) => {
-                                const meta = MASTERY_STAGE_META[st];
-                                const active = scores[ind.id]?.score === st;
-                                return (
-                                  <button
-                                    key={st}
-                                    type="button"
-                                    onClick={() =>
-                                      setScores((prev) => ({
-                                        ...prev,
-                                        [ind.id]: { ...current, score: st },
-                                      }))
-                                    }
-                                    className={cn(
-                                      "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all",
-                                      active
-                                        ? meta.activeClass
-                                        : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
-                                    )}
-                                  >
-                                    {meta.id} / {meta.en}
-                                  </button>
-                                );
-                              })}
-                              </div>
                           </div>
                         );
                       })}
@@ -2071,16 +2067,41 @@ const TAHSIN_LEVELS = [
                             key={ind.id}
                             className="p-4 rounded-xl border border-slate-200 bg-[#FAF8F3] flex flex-col gap-3"
                           >
-                            <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1 break-words">
+                            <div className="w-full break-words">
                               <p className="text-sm font-semibold text-slate-900">
                                 {ind.title_id}
                               </p>
-                              <p className="text-xs text-teal-700 font-medium">
+                              <p className="text-xs text-teal-700 font-medium italic">
                                 {ind.title_en}
                               </p>
                             </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
+                              {MASTERY_STAGES.map((st) => {
+                                const meta = MASTERY_STAGE_META[st];
+                                const active = scores[ind.id]?.score === st;
+                                return (
+                                  <button
+                                    key={st}
+                                    type="button"
+                                    onClick={() =>
+                                      setScores((prev) => ({
+                                        ...prev,
+                                        [ind.id]: { ...current, score: st },
+                                      }))
+                                    }
+                                    className={cn(
+                                      "min-h-[38px] px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all",
+                                      active
+                                        ? meta.activeClass
+                                        : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
+                                    )}
+                                  >
+                                    {meta.id} / {meta.en}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="pt-2 border-t border-slate-200/70 flex items-center justify-end gap-1">
                               <IndicatorReorderControls
                                 index={items.findIndex((x) => x.id === ind.id)}
                                 total={items.length}
@@ -2123,33 +2144,6 @@ const TAHSIN_LEVELS = [
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
-                            </div>
-                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
-                              {MASTERY_STAGES.map((st) => {
-                                const meta = MASTERY_STAGE_META[st];
-                                const active = scores[ind.id]?.score === st;
-                                return (
-                                  <button
-                                    key={st}
-                                    type="button"
-                                    onClick={() =>
-                                      setScores((prev) => ({
-                                        ...prev,
-                                        [ind.id]: { ...current, score: st },
-                                      }))
-                                    }
-                                    className={cn(
-                                      "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all",
-                                      active
-                                        ? meta.activeClass
-                                        : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
-                                    )}
-                                  >
-                                    {meta.id} / {meta.en}
-                                  </button>
-                                );
-                              })}
-                              </div>
                           </div>
                         );
                       })}
@@ -2802,7 +2796,7 @@ const TAHSIN_LEVELS = [
 
       {/* Floating Action Bar */}
       {selectedStudentId && (
-        <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2 max-w-[calc(100vw-2rem)]">
+        <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100vw-4.5rem)]">
           <Button
             type="button"
             variant="outline"
@@ -2815,9 +2809,9 @@ const TAHSIN_LEVELS = [
                   : "islamic";
               openIndicatorEditor(cat);
             }}
-            className="rounded-full bg-white/95 backdrop-blur border-teal-600 text-teal-700 hover:bg-teal-50 shadow-xl px-4 h-11 text-sm font-semibold"
+            className="rounded-full bg-white/95 backdrop-blur border-teal-600 text-teal-700 hover:bg-teal-50 shadow-xl px-3 h-10 text-xs sm:px-4 sm:h-11 sm:text-sm font-semibold"
           >
-            <Plus className="h-4 w-4 mr-1.5" />
+            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1" />
             <span className="sm:hidden">Indikator</span>
             <span className="hidden sm:inline">Tambah Indikator</span>
           </Button>
@@ -2825,12 +2819,12 @@ const TAHSIN_LEVELS = [
             type="button"
             disabled={saveReportMutation.isPending}
             onClick={() => saveReportMutation.mutate()}
-            className="rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl px-5 h-11 text-sm font-semibold"
+            className="rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl px-3.5 h-10 text-xs sm:px-5 sm:h-11 sm:text-sm font-semibold"
           >
             {saveReportMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 animate-spin" />
             ) : (
-              <Save className="h-4 w-4 mr-2" />
+              <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5" />
             )}
             Simpan Rapor
           </Button>
