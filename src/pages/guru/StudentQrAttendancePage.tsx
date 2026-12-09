@@ -40,6 +40,8 @@ interface StudentAttendanceRow {
   recorded_by: string | null;
   recorded_by_name: string | null;
   notes: string | null;
+  source?: string | null;
+  acknowledged_at?: string | null;
 }
 
 function playBeep() {
@@ -71,6 +73,17 @@ export default function StudentQrAttendancePage() {
     id: string;
     full_name: string;
   } | null>(null);
+  const [showManualLeaveForm, setShowManualLeaveForm] = useState(false);
+  const [leaveStudentId, setLeaveStudentId] = useState("");
+  const [leaveStartDate, setLeaveStartDate] = useState(
+    () => new Date().toISOString().slice(0, 10)
+  );
+  const [leaveEndDate, setLeaveEndDate] = useState(
+    () => new Date().toISOString().slice(0, 10)
+  );
+  const [leaveStatus, setLeaveStatus] = useState<AttStatus>("S");
+  const [leaveSource, setLeaveSource] = useState<"whatsapp" | "teacher_manual">("whatsapp");
+  const [leaveNotes, setLeaveNotes] = useState("");
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [recapMode, setRecapMode] = useState<"month" | "term">("month");
@@ -322,21 +335,119 @@ export default function StudentQrAttendancePage() {
     }
     setSaving(true);
     try {
-      for (const s of missing) {
-        await upsertAttendance({
-          studentId: s.id,
-          status: "A",
-          scanMethod: "auto_close",
-          notes: "Tidak hadir tanpa keterangan (Tutup Absen Harian)",
-        });
+      const { data: rpcCount, error: rpcErr } = await (supabase as unknown as {
+        rpc: (
+          fn: string,
+          args: { p_date: string }
+        ) => Promise<{ data: number | null; error: Error | null }>;
+      }).rpc("finalize_daily_absent_students", { p_date: selectedDate });
+
+      if (rpcErr) {
+        for (const s of missing) {
+          await upsertAttendance({
+            studentId: s.id,
+            status: "A",
+            scanMethod: "auto_close",
+            notes: "Tidak ada keterangan hingga batas akhir hari",
+          });
+        }
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["student-attendance-daily", selectedDate] });
+        queryClient.invalidateQueries({ queryKey: ["student-attendance-recap"] });
       }
       toast({
-        title: "Tutup Absen Selesai",
-        description: `${missing.length} murid ditandai Alpa (A) oleh ${teacherName}.`,
+        title: "Rekap Akhir Hari Selesai",
+        description: `${rpcCount ?? missing.length} murid ditandai Alpa (A) oleh ${teacherName}.`,
       });
     } catch (err) {
       toast({
         title: "Gagal menutup absen",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAcknowledgeLeave = async (rowId: string) => {
+    try {
+      const { error } = await (supabase as unknown as {
+        from: (t: string) => {
+          update: (v: unknown) => {
+            eq: (k: string, val: string) => Promise<{ error: Error | null }>;
+          };
+        };
+      })
+        .from("student_attendance")
+        .update({
+          acknowledged_by: user?.id ?? null,
+          acknowledged_at: new Date().toISOString(),
+        })
+        .eq("id", rowId);
+      if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ["student-attendance-daily", selectedDate] });
+      toast({ title: "Info izin/sakit dikonfirmasi" });
+    } catch (err) {
+      toast({
+        title: "Gagal mengonfirmasi",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSaveManualLeave = async () => {
+    if (!leaveStudentId) {
+      toast({ title: "Pilih siswa terlebih dahulu", variant: "destructive" });
+      return;
+    }
+    const sDate = new Date(`${leaveStartDate}T00:00:00`);
+    const eDate = new Date(`${leaveEndDate}T00:00:00`);
+    if (Number.isNaN(sDate.getTime()) || Number.isNaN(eDate.getTime()) || eDate < sDate) {
+      toast({ title: "Rentang tanggal tidak valid", variant: "destructive" });
+      return;
+    }
+    const dates: string[] = [];
+    const cur = new Date(sDate);
+    while (cur <= eDate && dates.length < 31) {
+      dates.push(cur.toISOString().slice(0, 10));
+      cur.setDate(cur.getDate() + 1);
+    }
+
+    setSaving(true);
+    try {
+      const nowIso = new Date().toISOString();
+      const rows = dates.map((d) => ({
+        student_id: leaveStudentId,
+        term_id: activeTerm?.id ?? null,
+        attendance_date: d,
+        status: leaveStatus,
+        check_in_at: leaveStatus === "H" ? nowIso : null,
+        scan_method: "manual",
+        source: leaveSource,
+        submitted_by: user?.id ?? null,
+        recorded_by: user?.id ?? null,
+        recorded_by_name: teacherName,
+        notes: leaveNotes.trim() || null,
+        updated_at: nowIso,
+      }));
+      const { error } = await (supabase as unknown as {
+        from: (t: string) => {
+          upsert: (v: unknown, o: { onConflict: string }) => Promise<{ error: Error | null }>;
+        };
+      })
+        .from("student_attendance")
+        .upsert(rows, { onConflict: "student_id,attendance_date" });
+      if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ["student-attendance-daily", selectedDate] });
+      queryClient.invalidateQueries({ queryKey: ["student-attendance-recap"] });
+      setLeaveNotes("");
+      setShowManualLeaveForm(false);
+      toast({ title: "Data izin/sakit/kehadiran berhasil disimpan" });
+    } catch (err) {
+      toast({
+        title: "Gagal menyimpan",
         description: err instanceof Error ? err.message : "Terjadi kesalahan.",
         variant: "destructive",
       });
@@ -463,17 +574,195 @@ export default function StudentQrAttendancePage() {
                 className="rounded-xl bg-white w-44"
               />
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={saving}
-              onClick={handleCloseDayAlpa}
-              className="rounded-xl border-red-200 text-red-700 hover:bg-red-50 text-xs"
-            >
-              <ShieldAlert className="h-4 w-4 mr-1.5" />
-              Tutup Absen Hari Ini (Tandai Belum Hadir = Alpa)
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowManualLeaveForm((v) => !v)}
+                className="rounded-xl border-teal-300 text-teal-800 hover:bg-teal-50 text-xs"
+              >
+                {showManualLeaveForm ? "Tutup Form Izin/Sakit" : "+ Input Izin / Sakit / Alpa"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving}
+                onClick={handleCloseDayAlpa}
+                className="rounded-xl border-red-200 text-red-700 hover:bg-red-50 text-xs"
+              >
+                <ShieldAlert className="h-4 w-4 mr-1.5" />
+                Rekap Akhir Hari (Tandai Belum Absen = Alpa)
+              </Button>
+            </div>
           </div>
+
+          {/* Incoming Parent Leave / Sick Notices */}
+          {(() => {
+            const incomingNotices = dailyRecords.filter(
+              (r) => r.status === "S" || r.status === "I"
+            );
+            if (incomingNotices.length === 0) return null;
+            return (
+              <Card className="border-amber-200 bg-amber-50/40">
+                <CardContent className="p-4 space-y-2.5">
+                  <p className="text-xs font-bold text-amber-900">
+                    Info Izin / Sakit Masuk ({incomingNotices.length})
+                  </p>
+                  <div className="space-y-2">
+                    {incomingNotices.map((r) => {
+                      const st = students.find((s) => s.id === r.student_id);
+                      const srcLabel =
+                        r.source === "parent_app"
+                          ? "Aplikasi Ortu"
+                          : r.source === "whatsapp"
+                          ? "Info WA"
+                          : "Input Guru";
+                      return (
+                        <div
+                          key={r.id}
+                          className="rounded-xl bg-white border border-amber-200/80 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        >
+                          <div className="space-y-0.5 text-xs">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-slate-900">
+                                {st?.full_name || "Murid"}
+                              </span>
+                              <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-200">
+                                {r.status === "S" ? "Sakit" : "Izin"}
+                              </Badge>
+                              <Badge variant="outline" className="text-[10px] bg-slate-50 text-slate-600">
+                                {srcLabel}
+                              </Badge>
+                            </div>
+                            <p className="text-slate-600">{r.notes || "—"}</p>
+                          </div>
+                          {r.acknowledged_at ? (
+                            <span className="text-[11px] font-semibold text-teal-700 shrink-0">
+                              ✓ Sudah Dikonfirmasi
+                            </span>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void handleAcknowledgeLeave(r.id)}
+                              className="h-7 rounded-lg text-[11px] border-teal-300 text-teal-800 hover:bg-teal-50 shrink-0"
+                            >
+                              Konfirmasi / Tandai Dibaca
+                            </Button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
+
+          {/* Manual Leave / WA Input Card */}
+          {showManualLeaveForm && (
+            <Card className="border-teal-200 bg-teal-50/30">
+              <CardContent className="p-4 space-y-3">
+                <p className="text-xs font-bold text-teal-900">
+                  Input Izin / Sakit / Keterangan (WA / Telepon / Langsung)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Siswa</Label>
+                    <select
+                      value={leaveStudentId}
+                      onChange={(e) => setLeaveStudentId(e.target.value)}
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs"
+                    >
+                      <option value="">Pilih siswa...</option>
+                      {students.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.full_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Tanggal Mulai</Label>
+                    <Input
+                      type="date"
+                      value={leaveStartDate}
+                      onChange={(e) => {
+                        setLeaveStartDate(e.target.value);
+                        if (e.target.value > leaveEndDate) setLeaveEndDate(e.target.value);
+                      }}
+                      className="h-9 rounded-xl bg-white text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Tanggal Selesai</Label>
+                    <Input
+                      type="date"
+                      value={leaveEndDate}
+                      min={leaveStartDate}
+                      onChange={(e) => setLeaveEndDate(e.target.value)}
+                      className="h-9 rounded-xl bg-white text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Status &amp; Sumber</Label>
+                    <div className="flex gap-1.5">
+                      <select
+                        value={leaveStatus}
+                        onChange={(e) => setLeaveStatus(e.target.value as AttStatus)}
+                        className="h-9 flex-1 rounded-xl border border-slate-200 bg-white px-2 text-xs"
+                      >
+                        <option value="S">Sakit</option>
+                        <option value="I">Izin</option>
+                        <option value="A">Alpa</option>
+                        <option value="H">Hadir</option>
+                      </select>
+                      <select
+                        value={leaveSource}
+                        onChange={(e) =>
+                          setLeaveSource(e.target.value as "whatsapp" | "teacher_manual")
+                        }
+                        className="h-9 flex-1 rounded-xl border border-slate-200 bg-white px-2 text-xs"
+                      >
+                        <option value="whatsapp">Info Ortu via WA</option>
+                        <option value="teacher_manual">Langsung / Guru</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Keterangan</Label>
+                  <Input
+                    value={leaveNotes}
+                    onChange={(e) => setLeaveNotes(e.target.value)}
+                    placeholder="Contoh: Info Bunda via WA: ananda demam"
+                    className="h-9 rounded-xl bg-white text-xs"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowManualLeaveForm(false)}
+                    className="rounded-xl text-xs"
+                  >
+                    Batal
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => void handleSaveManualLeave()}
+                    className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs"
+                  >
+                    Simpan Keterangan
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="montessori-card">
             <CardContent className="p-4 sm:p-5 divide-y divide-slate-100">

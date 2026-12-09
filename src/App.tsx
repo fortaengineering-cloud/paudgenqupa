@@ -38,6 +38,7 @@ import StudentQrAttendancePage from "./pages/guru/StudentQrAttendancePage";
 
 import ParentHomePage from "./pages/orang-tua/ParentHomePage";
 import ParentBiodataPage from "./pages/orang-tua/ParentBiodataPage";
+import ParentAttendancePage from "./pages/orang-tua/ParentAttendancePage";
 import ParentReportPage from "./pages/orang-tua/ParentReportPage";
 
 const queryClient = new QueryClient({
@@ -155,6 +156,7 @@ const App = () => (
                 <Route index element={<Navigate to="/orang-tua/beranda" replace />} />
                 <Route path="beranda" element={<ParentHomePage />} />
                 <Route path="biodata" element={<ParentBiodataPage />} />
+                <Route path="kehadiran" element={<ParentAttendancePage />} />
                 <Route path="rapor" element={<ParentReportPage />} />
               </Route>
             </Route>

@@ -1058,10 +1058,44 @@ const TAHSIN_LEVELS = [
           )}
 
           <Card className="montessori-card">
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
               <CardTitle className="text-sm font-bold text-slate-800">
                 Rekap Kehadiran / Attendance Summary (Hari / Days)
               </CardTitle>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  if (!selectedStudentId) return;
+                  const q = (supabase as unknown as {
+                    from: (t: string) => {
+                      select: (c: string) => {
+                        eq: (k: string, v: string) => Promise<{
+                          data: Array<{ status: string; term_id?: string | null }> | null;
+                        }>;
+                      };
+                    };
+                  })
+                    .from("student_attendance")
+                    .select("status, term_id")
+                    .eq("student_id", selectedStudentId);
+                  const { data } = await q;
+                  const rows = (data ?? []).filter(
+                    (r) => !selectedTermId || !r.term_id || r.term_id === selectedTermId
+                  );
+                  setAttendance({
+                    present: rows.filter((r) => r.status === "H").length,
+                    sick: rows.filter((r) => r.status === "S").length,
+                    permission: rows.filter((r) => r.status === "I").length,
+                    absent: rows.filter((r) => r.status === "A").length,
+                  });
+                  toast({ title: "Rekap kehadiran diambil dari data absensi" });
+                }}
+                className="h-7 px-2.5 rounded-lg border-teal-300 text-teal-800 hover:bg-teal-50 text-xs"
+              >
+                Ambil dari Absensi
+              </Button>
             </CardHeader>
             <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="space-y-1">

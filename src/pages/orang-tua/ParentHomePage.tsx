@@ -458,15 +458,26 @@ export default function ParentHomePage() {
           subtitleEn="Monitor growth, habituation, multiple intelligences & portfolio"
         />
 
-        <Button
-          asChild
-          className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white w-fit"
-        >
-          <Link to="/orang-tua/rapor">
-            <BookOpen className="h-4 w-4 mr-2" />
-            Lihat Rapor Digital / View Report Card
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            asChild
+            variant="outline"
+            className="rounded-xl border-teal-300 text-teal-800 hover:bg-teal-50 w-fit"
+          >
+            <Link to="/orang-tua/kehadiran">
+              Ajukan Izin / Sakit
+            </Link>
+          </Button>
+          <Button
+            asChild
+            className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white w-fit"
+          >
+            <Link to="/orang-tua/rapor">
+              <BookOpen className="h-4 w-4 mr-2" />
+              Lihat Rapor Digital / View Report Card
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {/* Child Selector */}
