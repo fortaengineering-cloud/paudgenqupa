@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -43,6 +43,20 @@ export default function WorkspaceSidebarLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const { profile, user, primaryRole, signOut } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const updateOffset = () => {
+      const isDesktop = window.innerWidth >= 1024;
+      const offset = isDesktop ? (collapsed ? "74px" : "272px") : "0px";
+      document.documentElement.style.setProperty("--app-sidebar-offset", offset);
+    };
+    updateOffset();
+    window.addEventListener("resize", updateOffset);
+    return () => {
+      window.removeEventListener("resize", updateOffset);
+      document.documentElement.style.setProperty("--app-sidebar-offset", "0px");
+    };
+  }, [collapsed]);
 
   const handleSignOut = async () => {
     await signOut();

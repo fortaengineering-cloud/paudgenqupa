@@ -65,7 +65,10 @@ export function AppUpdateBanner() {
   }
 
   return (
-    <div className="fixed bottom-16 left-5 z-50 max-w-sm print:hidden animate-in slide-in-from-bottom-4 duration-300">
+    <div
+      style={{ left: "calc(var(--app-sidebar-offset, 0px) + 1rem)" }}
+      className="fixed bottom-16 z-50 max-w-[calc(100vw-2rem)] sm:max-w-sm print:hidden transition-[left] duration-200 animate-in slide-in-from-bottom-4 duration-300"
+    >
       <div className="bg-teal-900 text-white shadow-xl rounded-2xl border border-teal-700 px-4 py-3 space-y-2.5">
         <div className="flex items-start justify-between gap-2">
           <div>
