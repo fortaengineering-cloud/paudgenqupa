@@ -30,6 +30,7 @@ export function AutoDraftNoteButton({
     }
 
     if (!currentValue.trim()) {
+      (window as unknown as { __hasUnsavedDraft?: boolean }).__hasUnsavedDraft = true;
       onApply(draft);
       toast({ title: "Draf catatan berhasil dibuat dari capaian ananda" });
       return;

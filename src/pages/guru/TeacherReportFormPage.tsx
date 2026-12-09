@@ -207,6 +207,7 @@ const TAHSIN_LEVELS = [
 
   const [doaHarapanId, setDoaHarapanId] = useState("");
   const [doaHarapanEn, setDoaHarapanEn] = useState("");
+  const lastHydratedKeyRef = useRef<string>("");
   const [indicatorEditorOpen, setIndicatorEditorOpen] = useState(false);
   const [manageIndicatorsOpen, setManageIndicatorsOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<AssessmentIndicator | null>(null);
@@ -366,8 +367,31 @@ const TAHSIN_LEVELS = [
     },
   });
 
+  const splitBilingualPrayers = (raw?: string | null): { id: string; en: string } => {
+    const text = (raw ?? "").trim();
+    if (!text) return { id: "", en: "" };
+    const paragraphs = text.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean);
+    const isEnglishParagraph = (p: string) =>
+      /^(May\s+Allah|May\s+the|We\s+pray|Dear\s+|Allahumma|Our\s+Lord)/i.test(p) ||
+      (/\b(the|and|for|growth|character|curiosity|learning|every day|bless)\b/i.test(p) &&
+        !/\b(Ya Allah|ananda|semoga|jadikanlah|orang tua|berbakti|shalih)\b/i.test(p));
+    const enIndex = paragraphs.findIndex(isEnglishParagraph);
+    if (enIndex === -1) return { id: text, en: "" };
+    return {
+      id: paragraphs.slice(0, enIndex).join("\n\n"),
+      en: paragraphs.slice(enIndex).join("\n\n"),
+    };
+  };
+
   useEffect(() => {
+    if (!selectedStudentId || !selectedTermId) return;
     const r = reportBundle?.report;
+    const hydrateKey = `${selectedStudentId}::${selectedTermId}::${r?.id ?? "new"}::${
+      (r as unknown as { updated_at?: string } | null)?.updated_at ?? ""
+    }`;
+    if (lastHydratedKeyRef.current === hydrateKey) return;
+    lastHydratedKeyRef.current = hydrateKey;
+
     if (r) {
       setPublishReport(r.status === "published");
       setAttendance({
@@ -407,8 +431,9 @@ const TAHSIN_LEVELS = [
         (r.multiple_intelligences as unknown as MultipleIntelligencesScores) ??
           DEFAULT_INTELLIGENCES
       );
-      setDoaHarapanId(r.teacher_prayers ?? "");
-      setDoaHarapanEn("");
+      const { id: prayerId, en: prayerEn } = splitBilingualPrayers(r.teacher_prayers);
+      setDoaHarapanId(prayerId);
+      setDoaHarapanEn(prayerEn);
       const savedKm = (r as unknown as { km_narratives?: Partial<KurikulumMerdekaNarratives> | null }).km_narratives;
       setKmNarratives({
         agama: savedKm?.agama ?? "",
@@ -422,6 +447,20 @@ const TAHSIN_LEVELS = [
       setGrooming(DEFAULT_GROOMING);
       setHealthNotes("");
       setIslamicNotes("");
+      setTahsinProgress({
+        start_level: "Jilid 1",
+        end_level: "Jilid 1",
+        target_level: "Jilid 1",
+        start_page: 1,
+        current_page: 1,
+        target_page: 40,
+        notes: "",
+      });
+      setTahfizhProgress({
+        start_surah_count: 0,
+        target_surahs: 27,
+        memorized_surahs: [],
+      });
       setLifeSkillNotes("");
       setHolisticNotes("");
       setIntelligences(DEFAULT_INTELLIGENCES);
@@ -578,12 +617,16 @@ const TAHSIN_LEVELS = [
         updated_at: new Date().toISOString(),
       };
 
+      let savedReport: unknown = null;
       if (reportId) {
-        const { error } = await supabase
+        const { data: updated, error } = await supabase
           .from("student_reports")
           .update(reportPayload)
-          .eq("id", reportId);
+          .eq("id", reportId)
+          .select("*")
+          .single();
         if (error) throw error;
+        savedReport = updated;
         if (activeIndicatorIds.length > 0) {
           const { error: deleteError } = await supabase
             .from("student_report_scores")
@@ -596,10 +639,11 @@ const TAHSIN_LEVELS = [
         const { data: created, error } = await supabase
           .from("student_reports")
           .insert(reportPayload)
-          .select("id")
+          .select("*")
           .single();
         if (error) throw error;
         reportId = created.id;
+        savedReport = created;
       }
 
       const scoreRows = Object.entries(scores)
@@ -619,14 +663,24 @@ const TAHSIN_LEVELS = [
           .insert(scoreRows);
         if (error) throw error;
       }
+      return savedReport;
     },
-    onSuccess: () => {
+    onSuccess: (savedReport) => {
       if (selectedStudentId) {
         clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
+      }
+      (window as unknown as { __hasUnsavedDraft?: boolean }).__hasUnsavedDraft = false;
+      if (savedReport) {
+        queryClient.setQueryData(
+          ["student-report-detail", selectedStudentId, selectedTermId],
+          (prev: typeof reportBundle) =>
+            prev ? { ...prev, report: savedReport as NonNullable<typeof reportBundle>["report"] } : prev
+        );
       }
       queryClient.invalidateQueries({
         queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
       });
+      queryClient.invalidateQueries({ queryKey: ["official-report-bundle"] });
       toast({
         title: publishReport
           ? "Rapor Diterbitkan / Report Published"
