@@ -409,6 +409,95 @@ export type Database = {
           },
         ]
       }
+      kegiatan_wali: {
+        Row: {
+          created_at: string
+          deskripsi: string | null
+          id: string
+          is_online_available: boolean
+          is_point_enabled: boolean
+          is_presensi_open: boolean
+          judul: string
+          kategori: string | null
+          lokasi: string | null
+          semester: string | null
+          tahun_ajaran: string | null
+          tanggal: string
+          waktu_mulai: string | null
+          waktu_selesai: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deskripsi?: string | null
+          id?: string
+          is_online_available?: boolean
+          is_point_enabled?: boolean
+          is_presensi_open?: boolean
+          judul: string
+          kategori?: string | null
+          lokasi?: string | null
+          semester?: string | null
+          tahun_ajaran?: string | null
+          tanggal: string
+          waktu_mulai?: string | null
+          waktu_selesai?: string | null
+        }
+        Update: {
+          created_at?: string
+          deskripsi?: string | null
+          id?: string
+          is_online_available?: boolean
+          is_point_enabled?: boolean
+          is_presensi_open?: boolean
+          judul?: string
+          kategori?: string | null
+          lokasi?: string | null
+          semester?: string | null
+          tahun_ajaran?: string | null
+          tanggal?: string
+          waktu_mulai?: string | null
+          waktu_selesai?: string | null
+        }
+        Relationships: []
+      }
+      presensi_kegiatan_wali: {
+        Row: {
+          catatan: string | null
+          id: string
+          kegiatan_id: string
+          orangtua_id: string
+          poin: number
+          status_ayah: string
+          status_ibu: string
+          status_kehadiran: string | null
+          waktu_presensi: string
+        }
+        ComputedFields: never
+        Insert: {
+          catatan?: string | null
+          id?: string
+          kegiatan_id: string
+          orangtua_id: string
+          poin?: number
+          status_ayah?: string
+          status_ibu?: string
+          status_kehadiran?: string | null
+          waktu_presensi?: string
+        }
+        Update: {
+          catatan?: string | null
+          id?: string
+          kegiatan_id?: string
+          orangtua_id?: string
+          poin?: number
+          status_ayah?: string
+          status_ibu?: string
+          status_kehadiran?: string | null
+          waktu_presensi?: string
+        }
+        Relationships: []
+      }
       nis_sequences: {
         Row: {
           created_at: string

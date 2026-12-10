@@ -470,6 +470,15 @@ export default function ParentHomePage() {
           </Button>
           <Button
             asChild
+            variant="outline"
+            className="rounded-xl border-amber-300 text-amber-800 hover:bg-amber-50 w-fit"
+          >
+            <Link to="/orang-tua/kegiatan">
+              Kegiatan &amp; Presensi Wali
+            </Link>
+          </Button>
+          <Button
+            asChild
             className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white w-fit"
           >
             <Link to="/orang-tua/rapor">

@@ -314,14 +314,26 @@ export default function TeacherChecklistPage() {
         .eq("assessment_date", sessionDate)
         .maybeSingle();
 
-      if (!session) return null;
+      const targetSession =
+        session ??
+        (
+          await supabase
+            .from("student_checklist_sessions")
+            .select("*")
+            .eq("student_id", selectedStudentId)
+            .order("assessment_date", { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        ).data;
+
+      if (!targetSession) return null;
       const { data: items } = await supabase
         .from("student_checklist_items")
         .select("*")
-        .eq("session_id", session.id);
+        .eq("session_id", targetSession.id);
 
       return {
-        session: session as StudentChecklistSession,
+        session: targetSession as StudentChecklistSession,
         items: items ?? [],
       };
     },

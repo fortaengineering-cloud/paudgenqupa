@@ -27,6 +27,7 @@ import AdminSchoolProfilePage from "./pages/admin/AdminSchoolProfilePage";
 import AdminAttendancePage from "./pages/admin/AdminAttendancePage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import AdminPeriodsPage from "./pages/admin/AdminPeriodsPage";
+import AdminKegiatanWaliPage from "./pages/admin/AdminKegiatanWaliPage";
 
 import TeacherDashboardPage from "./pages/guru/TeacherDashboardPage";
 import TeacherChecklistPage from "./pages/guru/TeacherChecklistPage";
@@ -39,6 +40,7 @@ import StudentQrAttendancePage from "./pages/guru/StudentQrAttendancePage";
 import ParentHomePage from "./pages/orang-tua/ParentHomePage";
 import ParentBiodataPage from "./pages/orang-tua/ParentBiodataPage";
 import ParentAttendancePage from "./pages/orang-tua/ParentAttendancePage";
+import ParentKegiatanWaliPage from "./pages/orang-tua/ParentKegiatanWaliPage";
 import ParentReportPage from "./pages/orang-tua/ParentReportPage";
 
 const queryClient = new QueryClient({
@@ -132,6 +134,7 @@ const App = () => (
                 <Route path="absensi" element={<AdminAttendancePage />} />
                 <Route path="pengguna" element={<AdminUsersPage />} />
                 <Route path="periode" element={<AdminPeriodsPage />} />
+                <Route path="kegiatan-wali" element={<AdminKegiatanWaliPage />} />
               </Route>
             </Route>
 
@@ -157,6 +160,7 @@ const App = () => (
                 <Route path="beranda" element={<ParentHomePage />} />
                 <Route path="biodata" element={<ParentBiodataPage />} />
                 <Route path="kehadiran" element={<ParentAttendancePage />} />
+                <Route path="kegiatan" element={<ParentKegiatanWaliPage />} />
                 <Route path="rapor" element={<ParentReportPage />} />
               </Route>
             </Route>

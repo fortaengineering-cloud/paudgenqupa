@@ -16,7 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTeacherScope } from "@/hooks/useTeacherScope";
 import { useTeacherSelection } from "@/hooks/useTeacherSelection";
 import { useToast } from "@/hooks/use-toast";
-import { clearFormDraft, saveFormDraft } from "@/lib/formDraftCache";
+import { clearFormDraft, loadFormDraft, saveFormDraft } from "@/lib/formDraftCache";
 import { AutoDraftNoteButton } from "@/components/assessment/AutoDraftNoteButton";
 import {
   generatePedagogicalNoteDraft,
@@ -482,8 +482,62 @@ const TAHSIN_LEVELS = [
         };
       }
     }
-    setScores(scoreMap);
-  }, [reportBundle]);
+
+    const draftKey = `draft_report_${selectedStudentId}_${selectedTermId || "default"}`;
+    const draft = loadFormDraft<{
+      scores?: typeof scoreMap;
+      islamicNotes?: string;
+      lifeSkillNotes?: string;
+      holisticNotes?: string;
+      doaHarapanId?: string;
+      doaHarapanEn?: string;
+    }>(draftKey);
+    const serverUpdatedMs = (r as unknown as { updated_at?: string } | null)?.updated_at
+      ? new Date((r as unknown as { updated_at: string }).updated_at).getTime()
+      : 0;
+
+    if (draft?.data && draft.updatedAt > serverUpdatedMs) {
+      setScores({ ...scoreMap, ...(draft.data.scores ?? {}) });
+      if (draft.data.islamicNotes !== undefined) setIslamicNotes(draft.data.islamicNotes);
+      if (draft.data.lifeSkillNotes !== undefined) setLifeSkillNotes(draft.data.lifeSkillNotes);
+      if (draft.data.holisticNotes !== undefined) setHolisticNotes(draft.data.holisticNotes);
+      if (draft.data.doaHarapanId !== undefined) setDoaHarapanId(draft.data.doaHarapanId);
+      if (draft.data.doaHarapanEn !== undefined) setDoaHarapanEn(draft.data.doaHarapanEn);
+    } else {
+      setScores(scoreMap);
+    }
+  }, [reportBundle, selectedStudentId, selectedTermId]);
+
+  useEffect(() => {
+    if (!selectedStudentId || !selectedTermId || !lastHydratedKeyRef.current) return;
+    if (
+      Object.keys(scores).length === 0 &&
+      !islamicNotes.trim() &&
+      !lifeSkillNotes.trim() &&
+      !holisticNotes.trim() &&
+      !doaHarapanId.trim() &&
+      !doaHarapanEn.trim()
+    ) {
+      return;
+    }
+    saveFormDraft(`draft_report_${selectedStudentId}_${selectedTermId}`, {
+      scores,
+      islamicNotes,
+      lifeSkillNotes,
+      holisticNotes,
+      doaHarapanId,
+      doaHarapanEn,
+    });
+  }, [
+    scores,
+    islamicNotes,
+    lifeSkillNotes,
+    holisticNotes,
+    doaHarapanId,
+    doaHarapanEn,
+    selectedStudentId,
+    selectedTermId,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -663,18 +717,24 @@ const TAHSIN_LEVELS = [
           .insert(scoreRows);
         if (error) throw error;
       }
-      return savedReport;
+      return { savedReport, savedScores: scoreRows };
     },
-    onSuccess: (savedReport) => {
+    onSuccess: (result) => {
       if (selectedStudentId) {
         clearFormDraft(`draft_report_${selectedStudentId}_${selectedTermId || "default"}`);
       }
       (window as unknown as { __hasUnsavedDraft?: boolean }).__hasUnsavedDraft = false;
-      if (savedReport) {
+      if (result?.savedReport) {
         queryClient.setQueryData(
           ["student-report-detail", selectedStudentId, selectedTermId],
           (prev: typeof reportBundle) =>
-            prev ? { ...prev, report: savedReport as NonNullable<typeof reportBundle>["report"] } : prev
+            prev
+              ? {
+                  ...prev,
+                  report: result.savedReport as NonNullable<typeof reportBundle>["report"],
+                  scores: (result.savedScores ?? []) as NonNullable<typeof reportBundle>["scores"],
+                }
+              : prev
         );
       }
       queryClient.invalidateQueries({

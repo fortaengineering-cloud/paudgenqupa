@@ -64,6 +64,12 @@ const adminGroups: SidebarNavGroup[] = [
         labelEn: "Periods & Classes",
         icon: CalendarRange,
       },
+      {
+        to: "/admin/kegiatan-wali",
+        labelId: "Kegiatan & Presensi Wali",
+        labelEn: "Parent Events & Points",
+        icon: CalendarCheck,
+      },
     ],
   },
   {
