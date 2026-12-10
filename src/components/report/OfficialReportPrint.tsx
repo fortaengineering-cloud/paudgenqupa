@@ -363,25 +363,63 @@ export default function OfficialReportPrint({
   useEffect(() => {
     let active = true;
     const resolveStudentPhoto = async () => {
-      const raw = bundle?.student?.photo_url;
+      const metaObj = (bundle?.student?.metadata ?? {}) as Record<string, unknown>;
+      const metaFoto = typeof metaObj.foto === "string" ? metaObj.foto : "";
+      const raw = (bundle?.student?.photo_url || metaFoto || "").trim();
       if (!raw) {
         if (active) setStudentPhotoUrl(null);
         return;
       }
-      if (raw.startsWith("http")) {
+      if (raw.startsWith("data:")) {
         if (active) setStudentPhotoUrl(raw);
         return;
       }
-      const { data } = await supabase.storage
-        .from("student-portfolios")
-        .createSignedUrl(raw, 3600);
-      if (active) setStudentPhotoUrl(data?.signedUrl ?? null);
+
+      if (raw.startsWith("http")) {
+        const match = raw.match(/\/storage\/v1\/object\/(?:sign|public)\/([^/]+)\/([^?]+)/);
+        if (match) {
+          const [, bucket, objPath] = match;
+          const decodedPath = decodeURIComponent(objPath);
+          const { data } = await supabase.storage
+            .from(bucket)
+            .createSignedUrl(decodedPath, 3600);
+          if (data?.signedUrl) {
+            if (active) setStudentPhotoUrl(data.signedUrl);
+            return;
+          }
+        }
+        if (active) setStudentPhotoUrl(raw);
+        return;
+      }
+
+      const cleanPath = raw.replace(/^\/+/, "");
+      const knownBuckets = ["student-photos", "ppdb-files", "student-portfolios"];
+      const matchedPrefix = knownBuckets.find((b) => cleanPath.startsWith(`${b}/`));
+      const bucketsToTry = matchedPrefix
+        ? [matchedPrefix]
+        : knownBuckets;
+
+      for (const bucket of bucketsToTry) {
+        const pathInBucket = matchedPrefix
+          ? cleanPath.slice(matchedPrefix.length + 1)
+          : cleanPath;
+        const { data, error } = await supabase.storage
+          .from(bucket)
+          .createSignedUrl(pathInBucket, 3600);
+        if (!error && data?.signedUrl) {
+          if (active) setStudentPhotoUrl(data.signedUrl);
+          return;
+        }
+      }
+
+      const pub = supabase.storage.from("student-photos").getPublicUrl(cleanPath);
+      if (active) setStudentPhotoUrl(pub.data?.publicUrl ?? null);
     };
-    resolveStudentPhoto();
+    void resolveStudentPhoto();
     return () => {
       active = false;
     };
-  }, [bundle?.student?.photo_url]);
+  }, [bundle?.student?.photo_url, bundle?.student?.metadata]);
 
   useEffect(() => {
     setFeedback(bundle?.report?.parent_feedback ?? "");
@@ -2443,7 +2481,7 @@ export default function OfficialReportPrint({
                       className="border border-slate-200 rounded-xl overflow-hidden bg-white break-inside-avoid"
                       style={{ pageBreakInside: "avoid", breakInside: "avoid" }}
                     >
-                      <div className="aspect-[4/3] w-full bg-slate-100 flex items-center justify-center">
+                      <div className="aspect-[4/3] w-full bg-slate-50 flex items-center justify-center overflow-hidden">
                         {imgUrl && !hasFailed ? (
                           <img
                             src={imgUrl}
@@ -2453,7 +2491,7 @@ export default function OfficialReportPrint({
                             onError={() =>
                               setFailedImageIds((prev) => ({ ...prev, [p.id]: true }))
                             }
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-contain"
                           />
                         ) : (
                           <span className="text-xs text-slate-500 px-3 text-center">

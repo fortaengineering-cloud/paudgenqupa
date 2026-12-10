@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import { Camera, Crop, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import { ImageCropRotateDialog } from "@/components/shared/ImageCropRotateDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -87,6 +88,12 @@ export default function TeacherPortfolioPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
   const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [cropTarget, setCropTarget] = useState<{
+    src: string;
+    fileName: string;
+    portfolioItem?: StudentPortfolio;
+  } | null>(null);
   const [restoredDraft, setRestoredDraft] = useState(
     Boolean(initialDraft.title || initialDraft.description)
   );
@@ -417,11 +424,31 @@ export default function TeacherPortfolioPage() {
                 className="hidden"
               />
               {previewUrl ? (
-                <img
-                  src={previewUrl}
-                  alt="Preview"
-                  className="w-full h-44 object-cover rounded-xl"
-                />
+                <div className="space-y-2">
+                  <img
+                    src={previewUrl}
+                    alt="Preview"
+                    className="w-full h-44 object-contain bg-white rounded-xl"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setCropTarget({
+                        src: previewUrl,
+                        fileName: file?.name || "photo.jpg",
+                      });
+                      setCropDialogOpen(true);
+                    }}
+                    className="rounded-xl border-teal-300 text-teal-800 hover:bg-teal-50 text-xs"
+                  >
+                    <Crop className="h-3.5 w-3.5 mr-1.5" />
+                    Edit / Crop / Putar Foto
+                  </Button>
+                </div>
               ) : (
                 <div className="py-5 space-y-2">
                   <ImagePlus className="h-8 w-8 mx-auto text-teal-600" />
@@ -580,14 +607,35 @@ export default function TeacherPortfolioPage() {
                             Tampil di Rapor
                           </span>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => deleteMutation.mutate(item)}
-                          className="text-red-600 hover:bg-red-50 rounded-xl h-8 px-2"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          {signedUrls[item.id] && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              title="Edit / Crop / Putar Foto"
+                              onClick={() => {
+                                setCropTarget({
+                                  src: signedUrls[item.id],
+                                  fileName: `${item.title || "portfolio"}.jpg`,
+                                  portfolioItem: item,
+                                });
+                                setCropDialogOpen(true);
+                              }}
+                              className="text-teal-700 hover:bg-teal-50 rounded-xl h-8 px-2"
+                            >
+                              <Crop className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteMutation.mutate(item)}
+                            className="text-red-600 hover:bg-red-50 rounded-xl h-8 px-2"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -597,6 +645,57 @@ export default function TeacherPortfolioPage() {
           </CardContent>
         </Card>
       </div>
+
+      <ImageCropRotateDialog
+        open={cropDialogOpen}
+        onOpenChange={(open) => {
+          setCropDialogOpen(open);
+          if (!open) setCropTarget(null);
+        }}
+        imageSrc={cropTarget?.src ?? null}
+        fileName={cropTarget?.fileName}
+        onApply={async (editedFile) => {
+          if (!cropTarget?.portfolioItem) {
+            setFile(editedFile);
+            setPreviewUrl(URL.createObjectURL(editedFile));
+            void savePortfolioDraftFiles([editedFile]);
+            toast({ title: "Foto berhasil di-crop / diputar" });
+            return;
+          }
+
+          const targetItem = cropTarget.portfolioItem;
+          const newPath = `${targetItem.student_id}/${Date.now()}_${Math.random()
+            .toString(36)
+            .slice(2, 8)}.jpg`;
+          const { error: upErr } = await supabase.storage
+            .from("student-portfolios")
+            .upload(newPath, editedFile, { upsert: false });
+          if (upErr) {
+            toast({
+              title: "Gagal mengunggah foto hasil edit",
+              description: upErr.message,
+              variant: "destructive",
+            });
+            return;
+          }
+          const { error: dbErr } = await supabase
+            .from("student_portfolios")
+            .update({ photo_path: newPath })
+            .eq("id", targetItem.id);
+          if (dbErr) {
+            toast({
+              title: "Gagal memperbarui foto",
+              description: dbErr.message,
+              variant: "destructive",
+            });
+            return;
+          }
+          await supabase.storage.from("student-portfolios").remove([targetItem.photo_path]);
+          queryClient.invalidateQueries({ queryKey: ["student-portfolios", studentId] });
+          queryClient.invalidateQueries({ queryKey: ["official-report-bundle"] });
+          toast({ title: "Foto portofolio berhasil diperbarui" });
+        }}
+      />
     </div>
   );
 }
