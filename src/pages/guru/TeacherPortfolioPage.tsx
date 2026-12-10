@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Crop, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import { Camera, Crop, ImagePlus, Loader2, Pencil, Trash2, Upload } from "lucide-react";
 import { ImageCropRotateDialog } from "@/components/shared/ImageCropRotateDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,6 +23,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -94,6 +101,12 @@ export default function TeacherPortfolioPage() {
     fileName: string;
     portfolioItem?: StudentPortfolio;
   } | null>(null);
+  const [editingItem, setEditingItem] = useState<StudentPortfolio | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editAspectTag, setEditAspectTag] = useState(ASPECT_TAGS[0]);
+  const [editActivityDate, setEditActivityDate] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editIncludeInReport, setEditIncludeInReport] = useState(true);
   const [restoredDraft, setRestoredDraft] = useState(
     Boolean(initialDraft.title || initialDraft.description)
   );
@@ -329,6 +342,48 @@ export default function TeacherPortfolioPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["student-portfolios", studentId] });
       toast({ title: "Foto Dihapus / Photo Deleted" });
+    },
+  });
+
+  const openEditDialog = (item: StudentPortfolio) => {
+    setEditingItem(item);
+    setEditTitle(item.title || "");
+    setEditAspectTag(item.aspect_tag || ASPECT_TAGS[0]);
+    setEditActivityDate(item.activity_date || (item.created_at ?? "").slice(0, 10));
+    setEditDescription(item.description || "");
+    setEditIncludeInReport(Boolean(item.include_in_report));
+  };
+
+  const updatePortfolioMutation = useMutation({
+    mutationFn: async () => {
+      if (!editingItem) return;
+      const { error } = await supabase
+        .from("student_portfolios")
+        .update({
+          title: editTitle.trim() || editAspectTag || "Kegiatan Siswa",
+          aspect_tag: editAspectTag || null,
+          activity_date: editActivityDate || null,
+          description: editDescription.trim() || null,
+          include_in_report: editIncludeInReport,
+        })
+        .eq("id", editingItem.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setEditingItem(null);
+      queryClient.invalidateQueries({ queryKey: ["student-portfolios", studentId] });
+      queryClient.invalidateQueries({ queryKey: ["official-report-bundle"] });
+      toast({
+        title: "Portofolio Diperbarui / Portfolio Updated",
+        description: "Perubahan portofolio berhasil disimpan.",
+      });
+    },
+    onError: (e: Error) => {
+      toast({
+        title: "Gagal Memperbarui / Update Failed",
+        description: e.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -628,6 +683,16 @@ export default function TeacherPortfolioPage() {
                             </Button>
                           )}
                           <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            title="Edit detail portofolio"
+                            onClick={() => openEditDialog(item)}
+                            className="text-slate-700 hover:bg-slate-100 rounded-xl h-8 px-2"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => deleteMutation.mutate(item)}
@@ -696,6 +761,99 @@ export default function TeacherPortfolioPage() {
           toast({ title: "Foto portofolio berhasil diperbarui" });
         }}
       />
+
+      <Dialog
+        open={Boolean(editingItem)}
+        onOpenChange={(open) => {
+          if (!open) setEditingItem(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Edit Portofolio / <span className="italic font-normal">Edit Portfolio</span>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Judul Kegiatan / Activity Title</Label>
+              <Input
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Contoh: Meronce manik-manik"
+                className="rounded-xl"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Aspek / Aspect Tag</Label>
+              <Select value={editAspectTag} onValueChange={setEditAspectTag}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(!ASPECT_TAGS.includes(editAspectTag) && editAspectTag
+                    ? [editAspectTag, ...ASPECT_TAGS]
+                    : ASPECT_TAGS
+                  ).map((tag) => (
+                    <SelectItem key={tag} value={tag}>
+                      {tag}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Tanggal Kegiatan / Activity Date</Label>
+              <Input
+                type="date"
+                value={editActivityDate}
+                onChange={(e) => setEditActivityDate(e.target.value)}
+                className="rounded-xl"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Deskripsi / Caption</Label>
+              <Textarea
+                rows={3}
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="Ceritakan proses atau pencapaian ananda..."
+                className="rounded-xl"
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2">
+              <Label className="text-xs font-medium text-slate-700">
+                Tampil di Rapor / Include in Report
+              </Label>
+              <Switch
+                checked={editIncludeInReport}
+                onCheckedChange={setEditIncludeInReport}
+              />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditingItem(null)}
+              className="rounded-xl"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              disabled={updatePortfolioMutation.isPending}
+              onClick={() => updatePortfolioMutation.mutate()}
+              className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
+            >
+              {updatePortfolioMutation.isPending && (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              )}
+              Simpan Perubahan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
