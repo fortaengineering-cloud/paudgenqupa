@@ -177,7 +177,7 @@ const JUZ_30_SURAHS = [
 ];
 
 const TAHSIN_LEVELS = [
-  "Jilid 1", "Jilid 2", "Jilid 3", "Jilid 4", "Jilid 5", "Jilid 6",
+  "Jilid PAUD", "Jilid 1", "Jilid 2", "Jilid 3", "Jilid 4", "Jilid 5", "Jilid 6",
   "Pra-Al-Qur'an", "Al-Qur'an",
 ];
 
