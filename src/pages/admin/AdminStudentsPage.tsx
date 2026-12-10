@@ -279,6 +279,49 @@ export default function AdminStudentsPage() {
     });
   }, [students, statusFilter, classFilter, search]);
 
+  const activateStudentEnrollment = async (
+    studentId: string,
+    classId: string,
+    academicYearId: string | null
+  ) => {
+    await supabase
+      .from("enrollments")
+      .update({ status: "inactive" })
+      .eq("student_id", studentId)
+      .eq("status", "active");
+
+    let existingQuery = supabase
+      .from("enrollments")
+      .select("id")
+      .eq("student_id", studentId)
+      .eq("class_id", classId);
+
+    if (academicYearId) {
+      existingQuery = existingQuery.eq("academic_year_id", academicYearId);
+    } else {
+      existingQuery = existingQuery.is("academic_year_id", null);
+    }
+
+    const { data: existing, error: findErr } = await existingQuery.maybeSingle();
+    if (findErr) throw findErr;
+
+    if (existing?.id) {
+      const { error: updateErr } = await supabase
+        .from("enrollments")
+        .update({ status: "active" })
+        .eq("id", existing.id);
+      if (updateErr) throw updateErr;
+    } else {
+      const { error: insertErr } = await supabase.from("enrollments").insert({
+        student_id: studentId,
+        class_id: classId,
+        academic_year_id: academicYearId,
+        status: "active",
+      });
+      if (insertErr) throw insertErr;
+    }
+  };
+
   const handleSaveStudent = async () => {
     setSavingStudent(true);
     try {
@@ -316,19 +359,11 @@ export default function AdminStudentsPage() {
       }
 
       if (studentForm.class_id !== "none" && savedStudentId) {
-        await supabase
-          .from("enrollments")
-          .update({ status: "inactive" })
-          .eq("student_id", savedStudentId)
-          .eq("status", "active");
-
-        const { error: insertErr } = await supabase.from("enrollments").insert({
-          student_id: savedStudentId,
-          class_id: studentForm.class_id,
-          academic_year_id: activeYear?.id ?? null,
-          status: "active",
-        });
-        if (insertErr) console.error("[AdminStudentsPage] Enrollment error:", insertErr);
+        await activateStudentEnrollment(
+          savedStudentId,
+          studentForm.class_id,
+          activeYear?.id ?? null
+        );
       }
 
       setStudentDialogOpen(false);
@@ -355,19 +390,7 @@ export default function AdminStudentsPage() {
     setMovingClass(true);
     try {
       for (const sid of moveTargetIds) {
-        await supabase
-          .from("enrollments")
-          .update({ status: "inactive" })
-          .eq("student_id", sid)
-          .eq("status", "active");
-
-        const { error } = await supabase.from("enrollments").insert({
-          student_id: sid,
-          class_id: targetClassId,
-          academic_year_id: activeYear?.id ?? null,
-          status: "active",
-        });
-        if (error) throw error;
+        await activateStudentEnrollment(sid, targetClassId, activeYear?.id ?? null);
       }
 
       setMoveDialogOpen(false);
