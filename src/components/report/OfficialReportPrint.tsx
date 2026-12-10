@@ -275,6 +275,8 @@ export default function OfficialReportPrint({
           .select("*, class:classes(name, level, homeroom_teacher)")
           .eq("student_id", activeStudentId)
           .eq("term_id", selectedTermId)
+          .order("updated_at", { ascending: false })
+          .limit(1)
           .maybeSingle(),
         supabase
           .from("student_anthropometry")

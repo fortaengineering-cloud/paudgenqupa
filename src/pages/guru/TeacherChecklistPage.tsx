@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, CheckCheck, Edit2, History, Loader2, Plus, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -303,38 +303,49 @@ export default function TeacherChecklistPage() {
     }
   }, [filteredStudents, selectedStudentId]);
 
-  const { data: existingSession } = useQuery({
+  const lastHydratedKeyRef = useRef<string>("");
+
+  const { data: existingSession, isFetching: isSessionFetching } = useQuery({
     queryKey: ["checklist-session", selectedStudentId, sessionDate],
     enabled: Boolean(selectedStudentId && sessionDate),
     queryFn: async () => {
-      const { data: session } = await supabase
+      const { data: sessions, error: sessionsErr } = await supabase
         .from("student_checklist_sessions")
         .select("*")
         .eq("student_id", selectedStudentId)
-        .eq("assessment_date", sessionDate)
-        .maybeSingle();
+        .order("assessment_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(15);
+      if (sessionsErr) throw sessionsErr;
+      if (!sessions || sessions.length === 0) return null;
 
-      const targetSession =
-        session ??
-        (
-          await supabase
-            .from("student_checklist_sessions")
-            .select("*")
-            .eq("student_id", selectedStudentId)
-            .order("assessment_date", { ascending: false })
-            .limit(1)
-            .maybeSingle()
-        ).data;
-
-      if (!targetSession) return null;
-      const { data: items } = await supabase
+      const sessionIds = sessions.map((s) => s.id);
+      const { data: allItems, error: itemsErr } = await supabase
         .from("student_checklist_items")
         .select("*")
-        .eq("session_id", targetSession.id);
+        .in("session_id", sessionIds);
+      if (itemsErr) throw itemsErr;
+
+      const itemsBySession = new Map<string, typeof allItems>();
+      for (const item of allItems ?? []) {
+        const list = itemsBySession.get(item.session_id) ?? [];
+        list.push(item);
+        itemsBySession.set(item.session_id, list);
+      }
+
+      const dateMatches = sessions.filter((s) => s.assessment_date === sessionDate);
+      const dateMatchWithItems = dateMatches.find(
+        (s) => (itemsBySession.get(s.id)?.length ?? 0) > 0
+      );
+      const latestWithItems = sessions.find(
+        (s) => (itemsBySession.get(s.id)?.length ?? 0) > 0
+      );
+      const targetSession =
+        dateMatchWithItems ?? latestWithItems ?? dateMatches[0] ?? sessions[0];
 
       return {
         session: targetSession as StudentChecklistSession,
-        items: items ?? [],
+        items: itemsBySession.get(targetSession.id) ?? [],
       };
     },
   });
@@ -354,6 +365,13 @@ export default function TeacherChecklistPage() {
   });
 
   useEffect(() => {
+    if (!selectedStudentId || isSessionFetching || existingSession === undefined) return;
+    const hydrateKey = `${selectedStudentId}::${sessionDate}::${
+      existingSession?.session.id ?? "new"
+    }::${existingSession?.items.length ?? 0}`;
+    if (lastHydratedKeyRef.current === hydrateKey) return;
+    lastHydratedKeyRef.current = hydrateKey;
+
     if (existingSession) {
       setFollowUpNotes(existingSession.session.follow_up_notes ?? "");
       setIncludeInReport(existingSession.session.include_in_report ?? true);
@@ -407,10 +425,10 @@ export default function TeacherChecklistPage() {
       }
       setIncludeInReport(true);
     }
-  }, [existingSession, selectedStudentId, selectedTermId]);
+  }, [existingSession, isSessionFetching, selectedStudentId, selectedTermId, sessionDate]);
 
   useEffect(() => {
-    if (!selectedStudentId) return;
+    if (!selectedStudentId || isSessionFetching || !lastHydratedKeyRef.current) return;
     if (
       Object.keys(scores).length === 0 &&
       Object.keys(itemNotes).length === 0 &&
@@ -853,7 +871,7 @@ export default function TeacherChecklistPage() {
                 <Button
                   type="button"
                   onClick={() => saveMutation.mutate()}
-                  disabled={saveMutation.isPending || !selectedStudentId}
+                  disabled={saveMutation.isPending || isSessionFetching || !selectedStudentId}
                   className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white px-6"
                 >
                   {saveMutation.isPending ? (

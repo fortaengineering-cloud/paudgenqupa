@@ -320,7 +320,7 @@ const TAHSIN_LEVELS = [
   const selectedStudent =
     filteredStudents.find((s) => s.id === selectedStudentId) ?? null;
 
-  const { data: reportBundle } = useQuery({
+  const { data: reportBundle, isFetching: isReportFetching } = useQuery({
     queryKey: ["student-report-detail", selectedStudentId, selectedTermId],
     enabled: Boolean(selectedStudentId && selectedTermId),
     queryFn: async () => {
@@ -330,6 +330,8 @@ const TAHSIN_LEVELS = [
           .select("*")
           .eq("student_id", selectedStudentId)
           .eq("term_id", selectedTermId)
+          .order("updated_at", { ascending: false })
+          .limit(1)
           .maybeSingle(),
         supabase
           .from("student_anthropometry")
@@ -384,7 +386,9 @@ const TAHSIN_LEVELS = [
   };
 
   useEffect(() => {
-    if (!selectedStudentId || !selectedTermId) return;
+    if (!selectedStudentId || !selectedTermId || isReportFetching || reportBundle === undefined) {
+      return;
+    }
     const r = reportBundle?.report;
     const hydrateKey = `${selectedStudentId}::${selectedTermId}::${r?.id ?? "new"}::${
       (r as unknown as { updated_at?: string } | null)?.updated_at ?? ""
@@ -506,10 +510,12 @@ const TAHSIN_LEVELS = [
     } else {
       setScores(scoreMap);
     }
-  }, [reportBundle, selectedStudentId, selectedTermId]);
+  }, [reportBundle, isReportFetching, selectedStudentId, selectedTermId]);
 
   useEffect(() => {
-    if (!selectedStudentId || !selectedTermId || !lastHydratedKeyRef.current) return;
+    if (!selectedStudentId || !selectedTermId || isReportFetching || !lastHydratedKeyRef.current) {
+      return;
+    }
     if (
       Object.keys(scores).length === 0 &&
       !islamicNotes.trim() &&
@@ -645,6 +651,19 @@ const TAHSIN_LEVELS = [
 
       const targetStatus: ReportStatus = publishReport ? "published" : "draft";
       let reportId = reportBundle?.report?.id;
+      if (!reportId) {
+        const { data: existingReportRow } = await supabase
+          .from("student_reports")
+          .select("id")
+          .eq("student_id", selectedStudentId)
+          .eq("term_id", selectedTermId)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (existingReportRow?.id) {
+          reportId = existingReportRow.id;
+        }
+      }
       const activeIndicatorIds = (setupData?.indicators ?? []).map((indicator) => indicator.id);
       const activeIndicatorIdSet = new Set(activeIndicatorIds);
 
@@ -981,7 +1000,7 @@ const TAHSIN_LEVELS = [
           <Button
             type="button"
             onClick={() => saveReportMutation.mutate()}
-            disabled={saveReportMutation.isPending || !selectedStudentId}
+            disabled={saveReportMutation.isPending || isReportFetching || !selectedStudentId}
             className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white"
           >
             {saveReportMutation.isPending ? (
@@ -2877,7 +2896,7 @@ const TAHSIN_LEVELS = [
           </Button>
           <Button
             type="button"
-            disabled={saveReportMutation.isPending}
+            disabled={saveReportMutation.isPending || isReportFetching}
             onClick={() => saveReportMutation.mutate()}
             className="rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-xl px-3.5 h-10 text-xs sm:px-5 sm:h-11 sm:text-sm font-semibold"
           >
