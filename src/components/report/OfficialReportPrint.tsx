@@ -843,8 +843,10 @@ export default function OfficialReportPrint({
           {includeCover && (
             <div
               className={cn(
-                "flex flex-col justify-between border-2 border-teal-700/80 rounded-2xl p-8 bg-white print:break-after-page mb-8 print:mb-0",
-                paperSize === "F4" ? "min-h-[296mm]" : "min-h-[260mm]"
+                "flex flex-col justify-between border-2 border-teal-700/80 rounded-2xl p-8 print:p-6 bg-white print:break-after-page print:break-inside-avoid mb-8 print:mb-0 overflow-hidden",
+                paperSize === "F4"
+                  ? "min-h-[285mm] print:h-[290mm] print:min-h-0"
+                  : "min-h-[250mm] print:h-[256mm] print:min-h-0"
               )}
             >
               {/* Top Section */}
