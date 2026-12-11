@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Camera, Loader2, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { resolveStudentPhotoUrl } from "@/lib/studentPhoto";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -88,20 +89,10 @@ export default function EditChildBiodataDialog({
     });
 
     setPhotoFile(null);
-    if (student.photo_url) {
-      if (student.photo_url.startsWith("http")) {
-        setPhotoPreview(student.photo_url);
-      } else {
-        supabase.storage
-          .from("student-portfolios")
-          .createSignedUrl(student.photo_url, 3600)
-          .then(({ data }) => {
-            if (data?.signedUrl) setPhotoPreview(data.signedUrl);
-          });
-      }
-    } else {
-      setPhotoPreview(null);
-    }
+    setPhotoPreview(null);
+    void resolveStudentPhotoUrl(student.photo_url, student.metadata).then((url) => {
+      setPhotoPreview(url);
+    });
   }, [student, open]);
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {

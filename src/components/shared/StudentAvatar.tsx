@@ -1,8 +1,11 @@
+import { useEffect, useState } from "react";
+import { resolveStudentPhotoUrl } from "@/lib/studentPhoto";
 import { cn } from "@/lib/utils";
 
 interface StudentAvatarProps {
   name: string;
   photoUrl?: string | null;
+  metadata?: unknown;
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
 }
@@ -17,9 +20,31 @@ function getInitials(name: string): string {
 export function StudentAvatar({
   name,
   photoUrl,
+  metadata,
   size = "md",
   className,
 }: StudentAvatarProps) {
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setImgFailed(false);
+
+    if (photoUrl && (photoUrl.startsWith("data:") || photoUrl.startsWith("blob:"))) {
+      setResolvedUrl(photoUrl);
+      return;
+    }
+
+    void resolveStudentPhotoUrl(photoUrl, metadata).then((url) => {
+      if (active) setResolvedUrl(url);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [photoUrl, metadata]);
+
   const sizeClasses = {
     sm: "w-9 h-9 text-xs rounded-xl",
     md: "w-11 h-11 text-sm rounded-xl",
@@ -27,11 +52,12 @@ export function StudentAvatar({
     xl: "w-20 h-20 text-xl rounded-2xl",
   };
 
-  if (photoUrl) {
+  if (resolvedUrl && !imgFailed) {
     return (
       <img
-        src={photoUrl}
+        src={resolvedUrl}
         alt={name}
+        onError={() => setImgFailed(true)}
         className={cn(
           "object-cover border border-teal-200/80 bg-teal-50 shrink-0",
           sizeClasses[size],

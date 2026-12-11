@@ -39,6 +39,7 @@ import { useParentChildren } from "@/hooks/useParentChildren";
 import { cn, formatGenderFull } from "@/lib/utils";
 import { BilingualHeading, ScaleBadge } from "@/components/shared/BilingualHeading";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
+import { resolveStudentPhotoUrl } from "@/lib/studentPhoto";
 import EditChildBiodataDialog from "@/components/parent/EditChildBiodataDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -204,43 +205,21 @@ export default function ParentHomePage() {
   useEffect(() => {
     let active = true;
     const resolvePhoto = async () => {
-      const raw = selectedChild?.photo_url;
-      if (!raw) {
+      if (!selectedChild) {
         if (active) setChildPhotoUrl(null);
         return;
       }
-      if (raw.startsWith("http")) {
-        if (active) setChildPhotoUrl(raw);
-        return;
-      }
-      const { data } = await supabase.storage
-        .from("student-portfolios")
-        .createSignedUrl(raw, 3600);
-      if (active) setChildPhotoUrl(data?.signedUrl ?? null);
+      const url = await resolveStudentPhotoUrl(
+        selectedChild.photo_url,
+        selectedChild.metadata
+      );
+      if (active) setChildPhotoUrl(url);
     };
-    resolvePhoto();
-    const buildEcosystemUrl = (baseUrl: string) => {
-    const params = new URLSearchParams();
-    if (profile?.name) params.set("name", profile.name);
-    if (profile?.phone) params.set("phone", profile.phone);
-    if (user?.email) params.set("email", user.email);
-    if (selectedChild?.full_name) params.set("student_name", selectedChild.full_name);
-    if (selectedChild?.nis) params.set("nis", selectedChild.nis);
-    params.set("source", "edu-tunas");
-
-    const hashParams = new URLSearchParams();
-    if (session?.access_token) hashParams.set("access_token", session.access_token);
-    if (session?.refresh_token) hashParams.set("refresh_token", session.refresh_token);
-    if (session?.access_token) hashParams.set("token_type", "bearer");
-
-    const hash = hashParams.toString();
-    return `${baseUrl}?${params.toString()}${hash ? `#${hash}` : ""}`;
-  };
-
-  return () => {
+    void resolvePhoto();
+    return () => {
       active = false;
     };
-  }, [selectedChild?.photo_url]);
+  }, [selectedChild?.id, selectedChild?.photo_url, selectedChild?.metadata]);
 
   useEffect(() => {
     let active = true;
@@ -524,7 +503,12 @@ export default function ParentHomePage() {
                     : "bg-white text-slate-700 border-teal-900/10 hover:border-teal-300"
                 )}
               >
-                <StudentAvatar name={child.full_name} photoUrl={child.photo_url} size="sm" />
+                <StudentAvatar
+                  name={child.full_name}
+                  photoUrl={child.photo_url}
+                  metadata={child.metadata}
+                  size="sm"
+                />
                 <div>
                   <p className="text-xs font-bold leading-tight">{child.full_name}</p>
                   <p
@@ -549,7 +533,8 @@ export default function ParentHomePage() {
             <div className="flex items-center gap-4">
               <StudentAvatar
                 name={selectedChild.full_name}
-                photoUrl={childPhotoUrl}
+                photoUrl={childPhotoUrl ?? selectedChild.photo_url}
+                metadata={selectedChild.metadata}
                 size="lg"
               />
               <div>

@@ -1122,6 +1122,7 @@ const TAHSIN_LEVELS = [
                 <StudentAvatar
                   name={selectedStudent.full_name}
                   photoUrl={selectedStudent.photo_url}
+                  metadata={selectedStudent.metadata}
                   size="lg"
                 />
                 <div>

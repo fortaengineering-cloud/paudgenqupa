@@ -532,6 +532,7 @@ export default function ParentBiodataPage() {
                 ) : (
                   <StudentAvatar
                     photoUrl={selectedChild.photo_url}
+                    metadata={selectedChild.metadata}
                     name={selectedChild.full_name}
                     className="w-full h-full rounded-none text-2xl"
                   />
