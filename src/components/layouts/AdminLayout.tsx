@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   GraduationCap,
   LayoutDashboard,
+  Printer,
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -69,6 +70,12 @@ const adminGroups: SidebarNavGroup[] = [
         labelId: "Kegiatan & Presensi Wali",
         labelEn: "Parent Events & Points",
         icon: CalendarCheck,
+      },
+      {
+        to: "/admin/cetak-label",
+        labelId: "Cetak Label & Pas Foto",
+        labelEn: "Print Labels & Photos",
+        icon: Printer,
       },
     ],
   },

@@ -28,6 +28,7 @@ import AdminAttendancePage from "./pages/admin/AdminAttendancePage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import AdminPeriodsPage from "./pages/admin/AdminPeriodsPage";
 import AdminKegiatanWaliPage from "./pages/admin/AdminKegiatanWaliPage";
+import AdminPrintLabelsPage from "./pages/admin/AdminPrintLabelsPage";
 
 import TeacherDashboardPage from "./pages/guru/TeacherDashboardPage";
 import TeacherChecklistPage from "./pages/guru/TeacherChecklistPage";
@@ -135,6 +136,7 @@ const App = () => (
                 <Route path="pengguna" element={<AdminUsersPage />} />
                 <Route path="periode" element={<AdminPeriodsPage />} />
                 <Route path="kegiatan-wali" element={<AdminKegiatanWaliPage />} />
+                <Route path="cetak-label" element={<AdminPrintLabelsPage />} />
               </Route>
             </Route>
 
@@ -150,6 +152,7 @@ const App = () => (
                 <Route path="absensi-guru" element={<TeacherAttendancePage />} />
                 <Route path="absensi-murid" element={<StudentQrAttendancePage />} />
                 <Route path="rapor-preview/:studentId" element={<TeacherReportPreviewPage />} />
+                <Route path="cetak-label" element={<AdminPrintLabelsPage />} />
               </Route>
             </Route>
 
