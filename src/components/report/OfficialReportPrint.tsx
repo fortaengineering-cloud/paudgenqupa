@@ -628,7 +628,19 @@ export default function OfficialReportPrint({
         @media print {
           @page {
             size: ${paperSize === "F4" ? "215mm 330mm" : "A4 portrait"};
-            margin: 12mm 14mm 14mm 17mm;
+            margin: 12mm 14mm 16mm 17mm;
+            @bottom-center {
+              content: "Halaman " counter(page) "/" counter(pages);
+              font-size: 8.5pt;
+              color: #333333;
+              vertical-align: top;
+              padding-top: 3mm;
+            }
+          }
+          @page :first {
+            @bottom-center {
+              content: none;
+            }
           }
         }
       `}</style>
