@@ -106,14 +106,48 @@ export default function ParentHomePage() {
     queryKey: ["parent-child-attendance", selectedChildId],
     enabled: Boolean(selectedChildId),
     queryFn: async () => {
-      const { data } = await supabase
-        .from("student_reports")
-        .select("attendance_present, attendance_sick, attendance_excused, attendance_absent")
-        .eq("student_id", selectedChildId)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      return data;
+      const [reportRes, dailyRes] = await Promise.all([
+        supabase
+          .from("student_reports")
+          .select("attendance_present, attendance_sick, attendance_excused, attendance_absent")
+          .eq("student_id", selectedChildId)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        (supabase as unknown as {
+          from: (t: string) => {
+            select: (c: string) => {
+              eq: (
+                k: string,
+                v: string
+              ) => Promise<{ data: Array<{ status?: string | null }> | null }>;
+            };
+          };
+        })
+          .from("student_attendance")
+          .select("status")
+          .eq("student_id", selectedChildId),
+      ]);
+
+      if (reportRes.data) {
+        return reportRes.data;
+      }
+
+      const counts = {
+        attendance_present: 0,
+        attendance_sick: 0,
+        attendance_excused: 0,
+        attendance_absent: 0,
+      };
+      for (const row of dailyRes.data ?? []) {
+        const st = String(row.status || "").toLowerCase();
+        if (st === "present" || st === "hadir") counts.attendance_present += 1;
+        else if (st === "sick" || st === "sakit") counts.attendance_sick += 1;
+        else if (st === "permission" || st === "excused" || st === "izin")
+          counts.attendance_excused += 1;
+        else if (st === "absent" || st === "alpa") counts.attendance_absent += 1;
+      }
+      return counts;
     },
   });
 
@@ -129,61 +163,61 @@ export default function ParentHomePage() {
       const publishedTermIds = (publishedTerms ?? []).map((t) => t.id);
       const isReportDistributed = publishedTermIds.length > 0;
 
-      if (!isReportDistributed) {
-        return {
-          isReportDistributed: false,
-          anthropometry: [] as StudentAnthropometry[],
-          latestReport: null as StudentReport | null,
-          latestSession: null as StudentChecklistSession | null,
-          checklistItems: [] as Array<
-            StudentChecklistItem & { indicator?: AssessmentIndicator }
-          >,
-          portfolios: [] as StudentPortfolio[],
-        };
-      }
-
       const [anthroRes, reportsRes, sessionsRes, portfoliosRes] = await Promise.all([
         supabase
           .from("student_anthropometry")
           .select("*")
           .eq("student_id", selectedChildId)
-          .in("term_id", publishedTermIds)
           .order("measured_at", { ascending: true }),
-        supabase
-          .from("student_reports")
-          .select("*")
-          .eq("student_id", selectedChildId)
-          .in("term_id", publishedTermIds)
-          .order("updated_at", { ascending: false })
-          .limit(1),
+        isReportDistributed
+          ? supabase
+              .from("student_reports")
+              .select("*")
+              .eq("student_id", selectedChildId)
+              .order("updated_at", { ascending: false })
+              .limit(1)
+          : Promise.resolve({ data: [] as StudentReport[] }),
         supabase
           .from("student_checklist_sessions")
           .select("*")
           .eq("student_id", selectedChildId)
-          .in("term_id", publishedTermIds)
           .order("assessment_date", { ascending: false })
-          .limit(1),
+          .order("created_at", { ascending: false })
+          .limit(10),
         supabase
           .from("student_portfolios")
           .select("*")
           .eq("student_id", selectedChildId)
-          .in("term_id", publishedTermIds)
           .order("activity_date", { ascending: true, nullsFirst: false })
           .order("created_at", { ascending: true })
           .limit(8),
       ]);
 
-      const latestSession = (sessionsRes.data?.[0] ?? null) as StudentChecklistSession | null;
+      const sessions = (sessionsRes.data ?? []) as StudentChecklistSession[];
+      let latestSession: StudentChecklistSession | null = sessions[0] ?? null;
       let checklistItems: Array<StudentChecklistItem & { indicator?: AssessmentIndicator }> = [];
 
-      if (latestSession) {
+      if (sessions.length > 0) {
+        const sessionIds = sessions.map((s) => s.id);
         const { data: items } = await supabase
           .from("student_checklist_items")
           .select("*, indicator:assessment_indicators(*)")
-          .eq("session_id", latestSession.id);
-        checklistItems = (items ?? []) as unknown as Array<
+          .in("session_id", sessionIds);
+
+        const allItems = (items ?? []) as unknown as Array<
           StudentChecklistItem & { indicator?: AssessmentIndicator }
         >;
+        const itemsBySession = new Map<string, typeof allItems>();
+        for (const item of allItems) {
+          const list = itemsBySession.get(item.session_id) ?? [];
+          list.push(item);
+          itemsBySession.set(item.session_id, list);
+        }
+
+        const sessionWithItems =
+          sessions.find((s) => (itemsBySession.get(s.id)?.length ?? 0) > 0) ?? sessions[0];
+        latestSession = sessionWithItems;
+        checklistItems = [...(itemsBySession.get(sessionWithItems.id) ?? [])];
         checklistItems.sort(
           (a, b) =>
             (a.indicator?.sort_order ?? Number.MAX_SAFE_INTEGER) -
@@ -192,7 +226,7 @@ export default function ParentHomePage() {
       }
 
       return {
-        isReportDistributed: true,
+        isReportDistributed,
         anthropometry: (anthroRes.data ?? []) as StudentAnthropometry[],
         latestReport: (reportsRes.data?.[0] ?? null) as StudentReport | null,
         latestSession,

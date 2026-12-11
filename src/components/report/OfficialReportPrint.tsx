@@ -143,7 +143,7 @@ export default function OfficialReportPrint({
   mode,
   initialStudentId,
 }: OfficialReportPrintProps) {
-  const { primaryRole } = useAuth();
+  const { primaryRole, isAdminUser } = useAuth();
   const { isRestrictedTeacher, filterClasses, filterStudents } = useTeacherScope();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -510,7 +510,11 @@ export default function OfficialReportPrint({
 
   const currentTerm = terms.find((t) => t.id === selectedTermId);
   const isParentBlockedBeforeDistribution =
-    mode === "parent" && Boolean(currentTerm) && !currentTerm?.is_published;
+    mode === "parent" &&
+    !isAdminUser &&
+    Boolean(currentTerm) &&
+    !currentTerm?.is_published &&
+    bundle?.report?.status !== "published";
   const student = bundle?.student;
   const report = bundle?.report;
 
